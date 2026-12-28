@@ -26,7 +26,7 @@ Anyone logged in can send feedback from any screen in one step, either as a form
    - textarea: no visible label; `aria-label="Feedback"`; no placeholder; `required`
    - `Name` with `optional` beside it, one line
    - buttons: `Cancel` and `Send` (Escape closes the dialog too)
-   - after sending: `Thanks, sent to the team` as the page's existing success message
+   - after sending: `Thanks, sent to the team` as the page's existing success message, or `Thanks, your feedback was saved` when email is not set up
 5. **Post-it notes.**
    - Note mode: the cursor over the page's main column is a crosshair, and a dark banner at the top of the window says `Click where you want the note · Esc to cancel`, with `Cancel`. Escape, `Cancel` or the Feedback button leave note mode.
    - The next click inside the main column opens a small yellow form at that spot with the text field focused: the text, `Name (optional)`, then `Cancel` and `Save`. While placing, that click follows no link and presses no button. Escape closes the form.
@@ -58,7 +58,7 @@ Anyone logged in can send feedback from any screen in one step, either as a form
 
 | Route | Who | What |
 | --- | --- | --- |
-| `POST /feedback` | logged in | Form fields `text`, `name`, `page`. Appends to `feedback.jsonl`, mails the Slack channel if set, redirects to the page with `msg=Thanks, sent to the team`. Empty text redirects back with nothing recorded. |
+| `POST /feedback` | logged in | Form fields `text`, `name`, `page`. Appends to `feedback.jsonl`, mails the Slack channel if set, redirects to the page with `msg=Thanks, sent to the team`, or `msg=Thanks, your feedback was saved` when email is not set up. Empty text redirects back with nothing recorded. |
 | `GET /feedback` | lab | The list page. |
 | `GET /notes?page=` | logged in | JSON `{"notes": [...]}` for that page, resolved ones included (the script hides them), deleted ones not. Each has `mine` when the viewer wrote it. 401 when logged out. |
 | `POST /notes` | logged in | JSON `{page, text, name, anchor, side, gap, ax, ay, x, y}`. Returns the saved note. 400 for empty text. |
