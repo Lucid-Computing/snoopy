@@ -501,7 +501,9 @@ async def send_feedback(
         return back(target)
     entry = await asyncio.to_thread(feedback.record, settings, who, target, text, name)
     feedback.notify(settings, entry, "form", public_origin(request))
-    return back(target, msg="Thanks, sent to the team")
+    if feedback.email_ready(settings):
+        return back(target, msg="Thanks, sent to the team")
+    return back(target, msg="Thanks, your feedback was saved")  # on this server's disk only
 
 
 @app.get("/feedback")
