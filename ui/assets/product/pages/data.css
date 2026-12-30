@@ -1,0 +1,58 @@
+/* Snoopy, the product: Data (templates/data.html). Needs tokens.css, base.css, parts.css.
+   Classes start with "data-". The chart of a month is the kit's (.daybars, parts.css). */
+
+.data-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s4); padding: 11px var(--s4); background: var(--band); border-bottom: 1px solid var(--line); }
+.data-head:last-child { border-bottom: 0; }
+.data-title { flex: 1; min-width: 200px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; font-size: var(--fs-block); line-height: var(--lh-block); font-weight: 400; letter-spacing: var(--ls-block); }
+.data-title code { font-size: 15px; font-weight: 600; }
+.data-title span { color: var(--ink-2); }
+.data-totals { display: flex; flex-wrap: wrap; gap: var(--s2) 0; }
+.data-totals > div { padding: 0 var(--s4); border-left: 1px solid var(--line); }
+.data-totals > div:last-child { padding-right: 0; }
+.data-totals dt { font-size: var(--fs-small); line-height: var(--lh-small); color: var(--ink-3); }
+.data-totals dd { font-weight: var(--w-name); }
+.data-lost { padding: 9px var(--s4); border-bottom: 1px solid var(--line-soft); }
+
+/* the months: columns with a line between */
+.data-months { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1px; background: var(--line); }
+.data-month { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; background: var(--block); }
+.data-month:target .data-month-head h3 { text-decoration: underline; text-decoration-color: var(--blue); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.data-month-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; padding: 14px var(--s4) 0; }
+.data-month-head h3 { font-size: 17px; line-height: 24px; font-weight: var(--w-name); letter-spacing: -.015em; }
+.data-figs { margin-left: auto; display: flex; gap: var(--s4); font-size: var(--fs-small); color: var(--ink-2); }
+.data-figs b { color: var(--ink); }
+.data-chart { padding: 20px var(--s4) 14px; }
+.data-chart figcaption { margin-top: 6px; }
+/* a share, not a slider: a short bar in the line, its figure after it */
+.data-share { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: 2px var(--s4) var(--s4); font-size: var(--fs-small); line-height: var(--lh-small); color: var(--ink-3); }
+.data-share .bar { width: 120px; height: 6px; }
+.data-share b { font-weight: var(--w-medium); color: var(--ink-2); }
+.data-covered { border-top: 1px solid var(--line); }
+.data-covered-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; min-height: 44px; padding: 7px var(--s4); background: var(--band); border-bottom: 1px solid var(--line-soft); }
+.data-covered-head h4 { font-size: var(--fs-small); line-height: var(--lh-small); font-weight: var(--w-medium); color: var(--ink-2); }
+.data-new { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.data-new .action { flex-wrap: nowrap; flex-direction: row-reverse; margin-left: 8px; }
+.data-run { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto 15px; align-items: center; gap: 12px; min-height: 48px; padding: 8px var(--s4); transition: background var(--t-fast) var(--ease); }
+a.data-run:hover { background: var(--row-hover); }
+a.data-run:focus-visible { outline-offset: -2px; }
+.data-runs li + li { border-top: 1px solid var(--line-soft); }
+.data-run-name { display: flex; align-items: baseline; gap: 0 10px; min-width: 0; }
+.data-run-name strong { white-space: nowrap; }
+.data-run-name > .pill { flex: none; align-self: center; }
+.data-run-plan { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-small); color: var(--ink-2); }
+.data-run > .pill { min-width: 74px; }
+.data-run time { font: 400 12px/20px var(--mono); color: var(--ink-3); white-space: nowrap; }
+.data-run > .ico { width: 15px; height: 15px; color: var(--ink-3); transition: transform var(--t-fast) var(--ease); }
+a.data-run:hover .data-run-name strong { color: var(--blue-ink); }
+a.data-run:hover > .ico { color: var(--blue-ink); transform: translateX(2px); }
+.data-none { padding: 13px var(--s4); color: var(--ink-3); }
+
+/* the time gives way before the name of the plan does */
+@media (max-width: 1410px) { .data-run { grid-template-columns: minmax(0, 1fr) auto auto 15px; } .data-run time { display: none; } }
+@media (max-width: 640px) {
+  .data-months { grid-template-columns: minmax(0, 1fr); }
+  .data-totals > div:first-child { padding-left: 0; border-left: 0; }
+  .data-figs { margin-left: 0; width: 100%; }
+  .data-run { grid-template-columns: minmax(0, 1fr) auto 15px; }
+  .data-run .ver { display: none; }
+}

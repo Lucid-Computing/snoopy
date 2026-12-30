@@ -1,0 +1,61 @@
+/* Snoopy, the product: a plan (its header and its tabs Reviews, Runs and Settings) and a commit
+   that did not build. The explorer of the Plan tab is in works.css. Needs tokens.css, base.css,
+   parts.css. Classes start with "plan-". */
+
+/* its name and its question; under them, where the plan stands */
+.plan-band { overflow: visible; }
+.plan-top { padding: 22px 24px 24px var(--s4); }
+.plan-question { max-width: 48em; margin-top: 4px; font-size: 15px; line-height: 22px; color: var(--ink-2); overflow-wrap: anywhere; }
+.plan-state { min-height: 53px; padding-block: 9px; border-radius: 0 0 var(--r-block) var(--r-block); font-size: var(--fs-body); line-height: var(--lh-body); gap: 8px var(--s3); }
+.plan-band-status { min-width: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+.plan-notice > .ico { color: var(--ink-3); }
+.plan-lines { display: grid; gap: var(--s2); }
+.plan-line { align-items: center; }
+.plan-line > .ico { margin-top: 0; }
+.plan-line-you > .ico { color: var(--blue-ink); }
+.plan-line-bad > .ico { color: var(--red); }
+.plan-change { display: flex; align-items: flex-start; gap: 9px; padding: 0 2px; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--ink-3); }
+.plan-change span, .plan-kept span { min-width: 0; overflow-wrap: anywhere; }
+
+/* tab Reviews */
+.check-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s3); }
+.plan-follow-text { min-width: 0; overflow-wrap: anywhere; }
+/* the sentence wraps, never the title; what the check says goes under them when it is long */
+.card-head:has(> .plan-follow-text) { flex-wrap: wrap; }
+.card-head > .t-section:has(+ .plan-follow-text) { flex: none; }
+.card-head > .plan-follow-text { flex: 1 1 260px; }
+.plan-review-subject { min-width: 240px; overflow-wrap: anywhere; }
+.plan-review-commit .ver b { color: var(--ink-2); }
+.plan-sigs { display: inline-flex; align-items: center; gap: 10px; }
+.plan-sigs > span { display: grid; }
+.plan-sig { font-size: var(--fs-small); line-height: 18px; color: var(--ink-3); white-space: nowrap; }
+.plan-sig.is-signed { color: var(--ink); }
+
+/* tab Settings */
+.plan-set-foot .check-line { flex: 1; justify-content: space-between; }
+.plan-remove { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s3) var(--s5); padding: 14px var(--s4); }
+.plan-kept { display: flex; gap: 9px; padding: 14px var(--s4); color: var(--ink-2); }
+.plan-kept .ico { margin-top: 2px; color: var(--ink-3); }
+
+/* a commit that did not build */
+.plan-commit-still { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--s3); }
+.plan-command { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: 5px 6px 5px 12px; background: var(--well); border: 1px solid var(--line); border-radius: var(--r-control); }
+.plan-command code { min-width: 0; overflow-wrap: anywhere; }
+
+/* the table of reviews keeps its columns: a narrower subject, the number alone names a version */
+@media (max-width: 1100px) {
+  .plan-review-subject { min-width: 150px; }
+  .plan-review-version .ver > code { display: none; }
+}
+@media (max-width: 960px) { .plan-sigs > .sealmark { display: none; } }
+@media (max-width: 860px) {
+  .plan-top { padding: 16px var(--s4); }
+}
+.reason { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px var(--s4) var(--s4); }
+.reason + .reason { border-top: 1px solid var(--line-soft); }
+.reason-head { display: flex; align-items: flex-start; gap: 10px; }
+.reason-head > .ico { width: 17px; height: 17px; margin-top: 2px; color: var(--red); }
+.reason-name { font-size: var(--fs-body); line-height: var(--lh-body); font-weight: var(--w-name); overflow-wrap: anywhere; }
+.reason-place { color: var(--ink-3); overflow-wrap: anywhere; }
+.reason-rule { max-width: 80ch; padding-left: 27px; }
+.reason > .code { margin-left: 27px; }

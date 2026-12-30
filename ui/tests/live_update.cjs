@@ -139,4 +139,12 @@ r = update(from, rows(["cyber", "bio"]));  // a row gone and the order changed
 assert.equal(show(from), show(rows(["cyber", "bio"])));
 assert.equal(find(from, "agreement-bio"), bio);
 
+// 9. The browser tab: renamed when the fresh copy has another title, otherwise not written.
+let named = 0;
+const tab = { said: "Running | Snoopy", get title() { return this.said; }, set title(v) { named++; this.said = v; } };
+live.rename(tab, "Running | Snoopy"); live.rename(tab, "");
+assert.equal(named, 0, "the same title, or none, is not written");
+live.rename(tab, "Not flagged | Snoopy");
+assert.deepEqual([tab.title, named], ["Not flagged | Snoopy", 1]);
+
 console.log("ok");

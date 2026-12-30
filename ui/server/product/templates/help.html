@@ -1,0 +1,9 @@
+{# One help topic, as the side panel and a dialog fetch it (GET /help/<topic>).
+   A fragment: one <section id="panel-body">, no page around it. ui.js puts it in the panel,
+   or takes its .panel-content for help shown in place inside a dialog. page: views.HelpTopic.
+   The panel ends with no link out: "How it works" is in the sidebar. #}
+{% import "_ui.html" as ui with context %}
+{% from "_topic.html" import topic with context %}
+{% call ui.panel_body(page.title) %}
+{{ topic(page, heading=0) }}
+{% endcall %}

@@ -1,111 +1,112 @@
 {% extends "base.html" %}
-{% from "_icons.html" import party_icon %}
-{% set active = "runs" %}
+{% from "_icons.html" import icon %}
+{% block title %}Runs | Snoopy{% endblock %}
+{% block top %}
+<div class="head"><div class="head-body"><div class="head-line"><h1>Runs</h1></div></div></div>
+{% endblock %}
 {% block content %}
-<h1>Runs</h1>
-
-<div class="stack">
-  {% if choices %}
-  <form method="get" action="/runs" class="logs-filters">
-    <input type="hidden" name="logs" value="{{ log_source.id }}">
-    <select name="agreement" aria-label="Agreement" onchange="this.form.submit()">{% for c in choices %}<option value="{{ c.id }}"{% if c.id == chosen %} selected{% endif %}>{{ c.plan_id }}</option>{% endfor %}</select>
-  </form>
-  {% else %}<p class="explain">No agreement is signed by both parties yet. Sign one under <a class="link" href="/agreements">Agreements</a>.</p>{% endif %}
-
-  <p class="runs-box">
-    {% if pre.release %}Box <span class="mono">{{ pre.release.host }}</span> · release <span class="mono">{{ pre.release.tag }}</span><br>
-    Plan to send <span class="mono">{{ plan_digest or "none chosen" }}</span><br>
-    {% if pre.ok %}<span class="selected-label ok">Ready</span>{% else %}<span class="selected-label bad">Not ready: {{ pre.missing | join("; ") }}</span>{% endif %}
-    {% else %}<span class="selected-label bad">Release pins not found: {{ pre.missing | join(", ") }}</span>{% endif %}
-  </p>
-
-  <form method="post" action="/runs/start" id="run-form" data-busy="Starting the run…"><input type="hidden" name="agreement" value="{{ chosen }}"><input type="hidden" name="logs" value="{{ log_source.id }}"><input type="hidden" name="source" value="sessions">{% for item in fits %}<input type="hidden" name="session" value="{{ item.session.id }}">{% endfor %}</form>
-
-  {% if show_bar %}
-  <section class="runs-send" aria-label="What this run sends">
-    <table class="kv">
-      <tr><th>Agreement</th><td>{{ agreement.title or agreement.plan_id }} <span class="mono text-muted" title="{{ agreement.digest }}">{{ agreement.digest[7:19] }}</span></td></tr>
-      {% if signers %}<tr><th>Signed</th><td>{% for s in signers %}{{ s.party | capitalize }}: {% if not s.ok %}<span class="selected-label bad">not signed</span>{% elif s.name %}{{ s.name }}{% if s.auto %} <span class="text-muted">(server key{% if s.authorized %}, authorized by {{ s.authorized }}{% endif %})</span>{% endif %}{% else %}signed{% if s.auto %} <span class="text-muted">(server key)</span>{% endif %}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>{% endif %}
-      <tr><th>Sends</th><td>{% if none_named %}<span class="selected-label bad">The agreement's Log Source names no session.</span>{% else %}{{ fits | length }} session{{ "s" if fits | length != 1 }} · {% if totals.on_hub %}{{ totals.kb }} KB on the hub{% else %}{{ totals.records }} records · {{ totals.kb }} KB{% endif %}{% if limit_mb %} <span class="text-muted">of {{ "%g" | format(limit_mb) }} MB</span>{% endif %} · from {{ (source_labels or [log_source.label]) | join(", ") }}{% if too_large %}<br><span class="selected-label bad">{{ too_large }}</span>{% endif %}{% endif %}</td></tr>
-    </table>
-    {% if fits %}
-    <div class="runs-send-list">
-    <table class="table">
-      <thead><tr><th>Session</th><th>Records</th><th>Size</th></tr></thead>
-      <tbody>
-      {% for item in fits %}
-      <tr><td>{{ item.session.title }}</td><td>{% if item.on_hub %}<span class="text-muted">on the hub</span>{% else %}{{ item.records }}{% endif %}</td><td>{{ item.kb }} KB</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    </div>
-    {% endif %}
-    {% if left_out or not_found %}
-    <details class="runs-left-out">
-      <summary>Left out: {{ left_out | length + not_found }} of the agreement's sessions</summary>
-      <ul>
-      {% for item in left_out %}<li>{{ item.session.title }} <span class="text-muted">· {{ item.notes | join("; ") }}</span></li>{% endfor %}
-      {% if not_found %}<li>{{ not_found }} session{{ "s" if not_found != 1 }} <span class="text-muted">· not in the logs you can see</span></li>{% endif %}
-      </ul>
-    </details>
-    {% endif %}
-  </section>
-  <p class="runs-start">{% if pre.ok and fits and not too_large %}<button class="btn btn--primary" form="run-form" id="run-start">Start the run</button><span class="runs-starting" hidden><span class="spinner spinner--sm" aria-hidden="true"></span> Starting…</span>{% else %}<button class="btn btn--primary" disabled title="{% if not pre.ok %}{{ pre.missing | join('; ') }}{% elif none_named %}the agreement's Log Source names no session{% elif too_large %}too much to send{% else %}nothing to send{% endif %}">Start the run</button>{% endif %}</p>
-  <script>
-    // Start sends once: the button is disabled and says it is starting until the run page
-    // opens. A page shown again from the back button gets the button back.
-    (function () {
-      var form = document.getElementById("run-form"), button = document.getElementById("run-start");
-      if (!form || !button) return;
-      var note = button.nextElementSibling;
-      form.addEventListener("submit", function (event) {
-        if (button.disabled) { event.preventDefault(); return; }
-        button.disabled = true; note.hidden = false;
-      });
-      window.addEventListener("pageshow", function () { button.disabled = false; note.hidden = true; });
-    })();
-  </script>
-  {% endif %}
-
-
-  {% if past.any %}
-  <div class="runs-past">
-  <form method="get" action="/runs" class="logs-filters">
-    <input type="hidden" name="agreement" value="{{ chosen }}">
-    <input type="hidden" name="logs" value="{{ log_source.id }}">
-    <select name="rby" onchange="this.form.submit()"><option value="">everyone</option>{% for w in past.bys %}<option value="{{ w }}" {% if w == past.by %}selected{% endif %}>{{ w }}</option>{% endfor %}</select>
-    <select name="rstate" onchange="this.form.submit()"><option value="">any state</option>{% for t in past.states %}<option value="{{ t }}" {% if t == past.state %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
-    <input name="rq" value="{{ past.q }}" placeholder="Search runs">
-    <button class="btn btn--ghost">Search</button>
-  </form>
-  <div class="runs-table">
-  <table class="table">
-    <thead><tr><th>Started</th><th>Agreement</th><th>Plan</th><th>By</th><th>State</th><th></th></tr></thead>
-    <tbody>
-    {% for r in past.shown %}
-    {% set name = r.agreement or (r.plan.agreement if r.plan else "") or r.transcript %}
-    <tr>
-      <td class="mono">{{ r.started[:16].replace("T", " ") }}</td>
-      <td title="{{ r.transcript }}">{{ name }}</td>
-      <td>{% if r.plan and r.plan.digest %}<a class="link mono" href="/runs/{{ r.id }}/plan" title="{{ r.plan.digest }} · {{ "signed by both" if r.plan.signed else "signatures not verified" }}">{{ r.plan.digest[7:15] }}</a>{% if not r.plan.signed %} <span class="text-muted">unsigned</span>{% endif %}{% else %}<span class="text-muted">—</span>{% endif %}</td>
-      <td><span class="party-icon" title="{{ r.by.party }}" aria-label="{{ r.by.party }}">{{ party_icon(r.by.party) }}</span>{{ r.by.user }}</td>
-      <td>{{ r.outcome.title }}{% if r.outcome.verified %} <span class="text-muted">· verified</span>{% endif %}</td>
-      <td class="actions"><a class="btn btn--ghost btn--sm" href="/runs/{{ r.id }}">Open</a></td>
-    </tr>
+{% macro why(item) %}{{ item.notes | join("; ") }}{% endmacro %}
+<div class="sheet">
+  <section class="sec">
+    <div class="sec-name"><h2>New run</h2></div>
+    <div class="sec-body">
+    {% if choices %}
+      <form method="get" action="/runs" class="field run-new">
+        <input type="hidden" name="logs" value="{{ log_source.id }}">
+        <select name="agreement" aria-label="Agreement" onchange="this.form.submit()">{% if not agreement %}<option value="" selected disabled>Choose an agreement</option>{% endif %}{% for c in choices %}<option value="{{ c.id }}"{% if c.id == chosen %} selected{% endif %}>{{ c.plan_id }}</option>{% endfor %}</select>
+      </form>
     {% else %}
-    <tr><td colspan="6" class="text-muted">No run matches.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-  {% if past.pages > 1 %}
-  <nav class="logs-pager">
-    {% if past.page > 1 %}<a class="link" href="/runs?rpage={{ past.page - 1 }}{{ past.filters }}">← newer</a>{% else %}<span></span>{% endif %}
-    <span class="text-muted">page {{ past.page }} of {{ past.pages }} · {{ past.matched }} runs</span>
-    {% if past.page < past.pages %}<a class="link" href="/runs?rpage={{ past.page + 1 }}{{ past.filters }}">older →</a>{% else %}<span></span>{% endif %}
-  </nav>
-  {% endif %}
-  </div>
-  {% endif %}
+      <div class="empty">
+        <p class="lead">No agreement is signed by both parties yet</p>
+        <p>A run sends a plan that the lab and the auditor have both signed.</p>
+        <a class="btn btn--ghost" href="/agreements">Go to Agreements</a>
+      </div>
+    {% endif %}
+
+    {# What the form below sends. The button is outside it: it belongs to what stands above. #}
+    <form method="post" action="/runs/start" id="run-form" data-loading="Starting the run"><input type="hidden" name="agreement" value="{{ chosen }}"><input type="hidden" name="logs" value="{{ log_source.id }}"><input type="hidden" name="source" value="sessions">{% for item in fits %}<input type="hidden" name="session" value="{{ item.session.id }}">{% endfor %}</form>
+
+    {% if show_bar %}
+      <dl class="kv" aria-label="What this run sends">
+        <dt>Plan</dt><dd>{{ agreement.title or agreement.plan_id }}, version <code title="Plan to send: {{ plan_digest or agreement.digest }}">{{ (plan_digest or agreement.digest) | short_hash }}</code></dd>
+        {% if signers %}<dt>Signed</dt><dd>{% for s in signers %}{{ s.party }}: {% if s.ok %}{{ s.text }}{% else %}<span class="run-unsigned">{{ s.text }}</span>{% endif %}{{ ". " if not loop.last }}{% endfor %}</dd>{% endif %}
+        <dt>Sends</dt>
+        <dd class="copy-line"><span>{% if none_named %}No session: the agreement names no session.{% else %}{{ fits | length | plural("session") }}, {% if totals.on_hub %}{{ totals.kb | size("KB") }} on the hub{% else %}{{ totals.records | plural("record") }}, {{ totals.kb | size("KB") }}{% endif %}{% if limit_mb %} of {{ limit_mb | size("MB") | replace(" ", "\u00a0") }}{% endif %}, from {{ (source_labels or [log_source.label]) | join(", ") }}{% endif %}</span>
+          {% if fits %}<details class="fold" id="run-sends"><summary>{% if fits | length > 8 %}Show all {{ fits | length }}{% else %}Show the {{ "session" if fits | length == 1 else "sessions" }}{% endif %}</summary>
+            <table class="table">
+              <colgroup><col><col style="width:200px"><col style="width:112px"><col style="width:112px"></colgroup>
+              <thead><tr><th>Session</th><th>Started (UTC)</th><th class="num">Records</th><th class="num">Size</th></tr></thead>
+              <tbody>
+              {% for item in fits %}<tr><td title="{{ item.session.title }}">{{ item.session.title.split(" · ")[0] }}</td><td class="q">{{ item.session.records[0].time | time_tag }}</td><td class="num">{% if item.on_hub %}<span class="qq">on the hub</span>{% else %}{{ item.records | number }}{% endif %}</td><td class="num">{{ item.kb | size("KB") }}</td></tr>{% endfor %}
+              </tbody>
+            </table>
+          </details>{% endif %}</dd>
+        {% if left_out or not_found %}
+        <dt>Left out</dt>
+        <dd class="copy-line"><span>{{ left_out | length + not_found }} of the agreement's sessions{% if not left_out %}, not in the logs you can see{% endif %}</span>
+          {% if left_out %}<details class="fold runs-left-out" id="run-left-out"><summary>Show why</summary>
+            <ul class="run-why">
+              {% for item in left_out %}<li>{{ item.session.title.split(" · ")[0] }}, {{ item.session.records[0].time | time_tag }} UTC: <span class="q">{{ why(item) }}</span></li>{% endfor %}
+              {% if not_found %}<li>{{ not_found | plural("session") }}: <span class="q">not in the logs you can see</span></li>{% endif %}
+            </ul>
+          </details>{% endif %}</dd>
+        {% endif %}
+        <dt>Box</dt><dd>{% if pre.release %}{{ pre.release.host }}, release {{ pre.release.tag }}{% else %}not known: release pins not found{% endif %}</dd>
+      </dl>
+      <div class="btn-row run-start">
+        {% if start.ok %}<button class="btn btn--primary" form="run-form" id="run-start">Start the run</button><span class="q">Ready</span>
+        {% else %}<button class="btn btn--primary" disabled aria-describedby="run-reasons">Start the run</button>
+        <div class="run-reasons" id="run-reasons">
+          <ul>{% for reason in start.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+        </div>{% endif %}
+      </div>
+      {% if start.files %}<details class="fold run-start" id="run-files"><summary>What is missing, and where</summary><ul>{% for f in start.files %}<li><code>{{ f }}</code></li>{% endfor %}</ul></details>{% endif %}
+    {% elif choices and chosen %}
+      <p class="form-message error run-start" role="alert"><span class="mark mark--bad">{{ chosen }} cannot run:</span> {{ pre.missing[0] if pre.missing else "it is not ready" }}. Choose another, or open <a class="link" href="/agreements">Agreements</a>.</p>
+    {% endif %}
+    </div>
+  </section>
 </div>
+
+{% if past.any %}
+{% set filtered = past.q or past.by or past.state %}
+<form method="get" action="/runs" class="tools" id="runs-tools">
+  <input type="hidden" name="agreement" value="{{ chosen }}">
+  <input type="hidden" name="logs" value="{{ log_source.id }}">
+  <div class="search">{{ icon("search") }}<input class="input" name="rq" value="{{ past.q }}" placeholder="Search runs" aria-label="Search runs"></div>
+  <select name="rby" aria-label="Started by" onchange="this.form.submit()"><option value="">Everyone</option>{% for w in past.bys %}<option value="{{ w }}" {% if w == past.by %}selected{% endif %}>{{ w }}</option>{% endfor %}</select>
+  <select name="rstate" aria-label="Outcome" onchange="this.form.submit()"><option value="">Any outcome</option>{% for t in past.states %}{% set o = t | outcome_parts %}<option value="{{ t }}" {% if t == past.state %}selected{% endif %}>{{ o.first }}</option>{% endfor %}</select>
+  <button class="sr">Search</button>
+  {% if filtered %}<span class="q">{{ past.matched | number }} of {{ past.total | number }}<span class="sr"> runs</span></span><a class="btn btn--quiet" href="/runs?agreement={{ chosen | urlencode }}&amp;logs={{ log_source.id | urlencode }}">Clear</a>
+  {% else %}<span class="q">{{ past.total | plural("run") }}</span>{% endif %}
+</form>
+<table class="list runs-list" id="runs-list">
+  <colgroup><col class="col-m"><col><col style="width:136px"><col style="width:192px"><col style="width:164px"><col class="hide-m" style="width:64px"><col class="hide-m" style="width:104px"><col style="width:16px"></colgroup>
+  <thead><tr><th></th><th>Outcome</th><th>Started (UTC)</th><th>Agreement</th><th>Plan</th><th class="hide-m">By</th><th class="hide-m">Report</th><th></th></tr></thead>
+  {% for group in past.months %}
+  <tbody>
+    <tr class="list-group"><th scope="rowgroup" rowspan="{{ group.runs | length + 1 }}"><div>{{ group.month }}<small>{% if past.pages > 1 %}{{ group.runs | length }} on this page{% else %}{{ group.runs | length | plural("run") }}{% endif %}</small></div></th><td></td></tr>
+    {% for r in group.runs %}
+    {% set o = r.outcome.title | outcome_parts %}
+    <tr id="run-{{ r.id }}">
+      <td class="outcome" title="{{ r.outcome.title }}">{% if o.tone == "run" %}<span class="spinner" aria-hidden="true"></span>{{ o.first }}{% if r.at %}, step {{ r.at }} of {{ r.steps | length }}{% endif %}{% elif o.tone %}<span class="mark{{ " mark--bad" if o.tone == "bad" }}">{{ o.first }}</span>{% else %}{{ o.first }}{% endif %}{% if o.rest and o.tone != "run" %}<span class="q">{{ o.rest }}</span>{% endif %}</td>
+      <td><a class="open" href="/runs/{{ r.id }}" aria-label="{{ o.first }}{% if o.rest %}, {{ o.rest }}{% endif %}, {{ r.name }}, {{ r.started | day_time }} UTC">{{ r.started | time_tag("day_time_short") }}</a></td>
+      <td><span class="run-cut" title="{{ r.transcript or r.name }}">{{ r.name }}</span></td>
+      <td>{% if r.digest %}<a class="link mono over hide-s" href="/runs/{{ r.id }}/plan" title="{{ r.plan.digest }}, {{ "signed by both parties" if r.plan.signed else "signatures not verified" }}">{{ r.digest | short_hash }}</a>{% if not r.plan.signed %}<span class="run-unsigned">signatures not verified</span>{% endif %}{% else %}<span class="small qq hide-s">not recorded</span>{% endif %}</td>
+      <td class="q hide-m"><span class="run-cut" title="{{ r.by.user }}, {{ r.by.party }}">{{ r.by.user }}</span></td>
+      <td class="small qq hide-m">{{ "verified" if r.outcome.verified else "not yet" if r.status == "running" else "not verified" }}</td>
+      <td>{{ icon("right", "chev") }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% endfor %}
+</table>
+{% if not past.months %}
+<div class="empty run-empty"><p class="lead">No run matches.</p><p>Search looks at the agreement, the run id and the plan's digest.</p><a class="btn btn--ghost" href="/runs?agreement={{ chosen | urlencode }}&amp;logs={{ log_source.id | urlencode }}">Clear filters</a></div>
+{% elif past.pages > 1 %}
+<div class="list-foot"><span>Runs {{ past.first }} to {{ past.last }} of {{ past.matched | number }}</span><span class="btn-row">{% if past.page > 1 %}<a class="btn btn--quiet" href="/runs?rpage={{ past.page - 1 }}{{ past.filters }}">Newer runs</a>{% endif %}{% if past.page < past.pages %}<a class="btn btn--quiet" href="/runs?rpage={{ past.page + 1 }}{{ past.filters }}">Older runs</a>{% endif %}</span></div>
+{% endif %}
+{% elif choices %}
+<div class="empty run-empty"><p class="lead">No run yet</p><p>Each run stays here with its outcome and its signed report.</p></div>
+{% endif %}
 {% endblock %}

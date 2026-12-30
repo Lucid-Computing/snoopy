@@ -1,0 +1,16 @@
+{# This server's copy of the repository is behind GitHub, or could not catch up: why, and the two
+   ways on. For the Agreements list and the Sign screen. The forms stand outside the paragraphs: a
+   browser moves a form out of a <p>, which would break the message in two. #}
+{% if copy and (copy.behind or copy.last_pull.error or copy.error) %}
+{% set failed = copy.last_pull.error or copy.error %}
+<div class="form-message copy-behind{% if failed %} error{% endif %}" role="{{ 'alert' if failed else 'status' }}">
+  <p><span class="mark{% if failed %} mark--bad{% endif %}">{% if copy.behind %}This server's copy is {{ copy.behind | plural("commit") }} behind GitHub.{% elif copy.last_pull.error %}This server's copy did not catch up with GitHub.{% else %}The state of this server's copy cannot be read.{% endif %}</span>
+    {%- if copy.head %} Branch <code>{{ copy.branch }}</code> is at <code>{{ copy.head }}</code>.{% endif %}
+    {%- if copy.last_pull.error %} Last catch-up failed: {{ copy.last_pull.error }}.{% elif copy.error %} {{ copy.error }}{% endif %}</p>
+  {% if copy.changes %}<p>Local changes in the copy:{% for line in copy.changes %} <code>{{ line }}</code>{% if not loop.last %},{% endif %}{% endfor %}{% if copy.dirty > copy.changes | length %} and {{ (copy.dirty - copy.changes | length) | number }} more{% endif %}.</p>{% endif %}
+  <div class="btn-row">
+    <form method="post" action="/copy/pull" data-loading="Catching up"><button class="btn btn--ghost">Catch up now</button></form>
+    {% if copy.dirty %}<form method="post" action="/copy/reset" data-confirm="This moves the copy's local changes into a git stash (nothing is deleted; git stash list shows them) and then catches up with GitHub." data-confirm-title="Reset this copy?" data-confirm-label="Reset this copy" data-confirm-tone="danger" data-loading="Setting them aside"><button class="btn btn--ghost">Set local changes aside and catch up</button></form>{% endif %}
+  </div>
+</div>
+{% endif %}

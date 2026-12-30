@@ -1,0 +1,211 @@
+{
+ "schema": "snoopy-review/v1",
+ "n": 1,
+ "opened": "2026-12-28T09:12:00Z",
+ "title": "Add the subscription-use audit plan",
+ "description": "",
+ "author": "Ines Moreau",
+ "base": null,
+ "versions": [
+  1,
+  2
+ ],
+ "current": 2,
+ "closed": {
+  "at": "2026-12-28T09:28:00Z",
+  "why": "agreed",
+  "n": 2
+ },
+ "events": [
+  {
+   "id": "e1",
+   "at": "2026-12-28T09:12:00Z",
+   "kind": "version",
+   "by": null,
+   "n": 1,
+   "replaces": null,
+   "commit": "7a5002526f02fb342da34b07ba56291e4f07202b",
+   "author": "Ines Moreau",
+   "thread": null,
+   "party": null,
+   "body": ""
+  },
+  {
+   "id": "e2",
+   "at": "2026-12-28T09:15:00Z",
+   "kind": "request",
+   "by": {
+    "party": "auditor",
+    "username": "samir",
+    "name": "Samir Haddad"
+   },
+   "n": 1,
+   "replaces": null,
+   "commit": null,
+   "author": null,
+   "thread": null,
+   "party": null,
+   "body": "Say what an unsure session is."
+  },
+  {
+   "id": "e3",
+   "at": "2026-12-28T09:18:00Z",
+   "kind": "request",
+   "by": {
+    "party": "auditor",
+    "username": "samir",
+    "name": "Samir Haddad"
+   },
+   "n": 1,
+   "replaces": null,
+   "commit": null,
+   "author": null,
+   "thread": null,
+   "party": null,
+   "body": "Say what an unsure session is, and where it is counted."
+  },
+  {
+   "id": "e4",
+   "at": "2026-12-28T09:22:00Z",
+   "kind": "version",
+   "by": null,
+   "n": 2,
+   "replaces": 1,
+   "commit": "8a30b8e9e2b9fa4559ed1c412d235bd8c31e6ec4",
+   "author": "Ines Moreau",
+   "thread": null,
+   "party": null,
+   "body": ""
+  },
+  {
+   "id": "e5",
+   "at": "2026-12-28T09:22:00Z",
+   "kind": "thread",
+   "by": {
+    "party": "auditor",
+    "username": "samir",
+    "name": "Samir Haddad"
+   },
+   "n": null,
+   "replaces": null,
+   "commit": null,
+   "author": null,
+   "thread": "t1",
+   "party": null,
+   "body": ""
+  },
+  {
+   "id": "e6",
+   "at": "2026-12-28T09:26:00Z",
+   "kind": "comment",
+   "by": {
+    "party": "lab",
+    "username": "ines",
+    "name": "Ines Moreau"
+   },
+   "n": null,
+   "replaces": null,
+   "commit": null,
+   "author": null,
+   "thread": null,
+   "party": null,
+   "body": "The threshold is 0.8 now, for every period."
+  },
+  {
+   "id": "e7",
+   "at": "2026-12-28T09:26:30Z",
+   "kind": "request",
+   "by": {
+    "party": "auditor",
+    "username": "samir",
+    "name": "Samir Haddad"
+   },
+   "n": 2,
+   "replaces": null,
+   "commit": null,
+   "author": null,
+   "thread": null,
+   "party": null,
+   "body": "Say in the title that sessions without an answer are left out."
+  },
+  {
+   "id": "e8",
+   "at": "2026-12-28T09:27:00Z",
+   "kind": "signed",
+   "by": {
+    "party": "lab",
+    "username": "ines",
+    "name": "Ines Moreau"
+   },
+   "n": 2,
+   "replaces": null,
+   "commit": null,
+   "author": null,
+   "thread": null,
+   "party": "lab",
+   "body": ""
+  },
+  {
+   "id": "e9",
+   "at": "2026-12-28T09:28:00Z",
+   "kind": "signed",
+   "by": {
+    "party": "auditor",
+    "username": "samir",
+    "name": "Samir Haddad"
+   },
+   "n": 2,
+   "replaces": null,
+   "commit": null,
+   "author": null,
+   "thread": null,
+   "party": "auditor",
+   "body": ""
+  },
+  {
+   "id": "e10",
+   "at": "2026-12-28T09:28:00Z",
+   "kind": "agreed",
+   "by": null,
+   "n": 2,
+   "replaces": null,
+   "commit": null,
+   "author": null,
+   "thread": null,
+   "party": null,
+   "body": ""
+  }
+ ],
+ "threads": [
+  {
+   "id": "t1",
+   "file": "steps/summary.py",
+   "line": 10,
+   "text": "    share = not_work / sessions if sessions else 0.0",
+   "n": 2,
+   "open": true,
+   "comments": [
+    {
+     "id": "c1",
+     "at": "2026-12-28T09:22:00Z",
+     "by": {
+      "party": "auditor",
+      "username": "samir",
+      "name": "Samir Haddad"
+     },
+     "body": "Which sessions does this leave out?"
+    },
+    {
+     "id": "c2",
+     "at": "2026-12-28T09:24:00Z",
+     "by": {
+      "party": "lab",
+      "username": "ines",
+      "name": "Ines Moreau"
+     },
+     "body": "Those the model did not label.\n\nThey are counted apart."
+    }
+   ]
+  }
+ ]
+}

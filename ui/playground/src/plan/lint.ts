@@ -63,10 +63,11 @@ export function lintPlan(plan: Plan, { agreement = false }: { agreement?: boolea
     issues.push({ severity: "warning", kind: "incomplete", nodeId, path, message });
 
   const reports = plan.nodes.filter(isReport);
+  // Still to add, not wrong: they stop a save like any error, and are told apart by their kind.
   if (!plan.nodes.some((n) => n.type === "input_logs"))
-    issues.push({ severity: "error", message: "The plan has no Log Source node" });
+    issues.push({ severity: "error", kind: "incomplete", message: "The plan has no Log Source node" });
   if (reports.length === 0)
-    issues.push({ severity: "error", message: "The plan has no report: nothing would be disclosed" });
+    issues.push({ severity: "error", kind: "incomplete", message: "The plan has no report: nothing would be disclosed" });
   if (reports.length > 1)
     reports.forEach((r) =>
       err(r.id, at(plan.nodes.indexOf(r)), "A plan has exactly one report: Report or Records report"),

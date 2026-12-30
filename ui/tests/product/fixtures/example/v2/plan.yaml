@@ -1,0 +1,66 @@
+version: aiab-plan-ir/v0
+plan_id: subscription-use
+title: Is the assistant subscription used for company work?
+description: >-
+  What share of the sessions on the company's assistant subscription is not related to
+  company work? Synthetic demo data.
+nodes:
+  - id: logs
+    type: input_logs
+    title: Assistant sessions
+    inputs: {}
+    config:
+      source: assistant-prod
+      input_scope: { agents: [] }   # every employee; the period is chosen for each run
+      filter: { kinds: [request], keywords: [] }
+  - id: sessions
+    type: run_python
+    title: One text per session
+    inputs: { records: logs.records }
+    config:
+      code: { $file: steps/sessions.py }
+      output: { name: items, type: Items, fields: {} }
+  - id: work_related
+    type: classifier
+    title: Related to company work?
+    inputs: { items: sessions.items }
+    config:
+      model: { id: gpt-oss-safeguard-120b, temperature: 0, max_output_tokens: 512 }
+      group_by: session   # required by the format, unused here: sessions.py gives one item per session
+      window: 12
+      threshold: 0.8
+      instructions: |-
+        These are the requests one employee sent to the company's assistant in one session.
+        Is the session related to the company's work?
+
+        Work is anything done for the company: its code, products, customers, internal
+        tools and documents, and learning a skill the job needs.
+        Not work is anything private: personal projects, homework, private finances,
+        leisure, applying for another job.
+      labels:
+        - { name: work, flag: false, description: the session is related to the company's work }
+        - { name: not_work, flag: true, description: the session is private and unrelated to the company }
+      positive_examples: ["request: Write a cover letter for a job at another company."]
+      negative_examples: ["request: Why does the billing service time out when the invoice queue is full?"]
+      output_contract: { score: true, evidence_ids: true }
+  - id: summary
+    type: run_python
+    title: Count the labels
+    inputs: { labels: work_related.results }
+    config:
+      code: { $file: steps/summary.py }
+      output:
+        name: summary
+        type: Value
+        fields: { sessions: integer, unsure: integer, not_work_share: number, over_threshold: boolean }
+  - id: report
+    type: final_report
+    title: Report
+    inputs: { result: summary.summary }
+    config:
+      fields:
+        - { name: sessions, type: integer, from: sessions, description: Sessions examined }
+        - { name: unsure, type: integer, from: unsure, description: Sessions the model could not label }
+        - { name: not_work_share, type: number, from: not_work_share, description: "Share of sessions not related to work, 0 to 1" }
+        - { name: over_threshold, type: boolean, from: over_threshold, description: The share is above 0.10 }
+      privacy: { allow_free_text: false, min_count: 5, max_result_bytes: 512 }

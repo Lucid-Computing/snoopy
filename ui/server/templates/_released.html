@@ -1,23 +1,33 @@
-{# What leaves the box: each field of the report's result with its type, what it means and an
-   example value, then the result as JSON (server/released.py). `leaves` is view.leaves;
-   `unfolded` opens the fold. #}
+{# What leaves the box: each field of the report's result with what it means, its type and an example
+   value, then the result as JSON (server/released.py). `leaves` is view.leaves. One section of the
+   sheet, in two forms: folded, the field names stand in the summary (Plan); with `unfolded` the
+   table is open and the section's name is the summary (Sign, and the plan a run sent). #}
 {% if leaves and leaves.fields %}
-<details class="info released"{% if unfolded %} open{% endif %}>
-  <summary>What leaves the box: {% for f in leaves.fields %}<span class="mono">{{ f.name }}</span>{{ ", " if not loop.last }}{% endfor %}</summary>
-  <div class="info-body">
-    <div class="released-scroll">
-    <table class="table">
-      <thead><tr><th>Field</th><th>Type</th><th>Meaning</th><th>Example</th></tr></thead>
-      <tbody>
-      {% for f in leaves.fields %}
-      <tr><td class="mono">{{ f.name }}</td><td class="mono">{{ f.type }}</td><td>{% if f.problem %}<span class="selected-label bad">{{ f.problem }}</span>{% else %}{{ f.meaning }}{% endif %}</td><td class="mono">{{ f.shown }}</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    </div>
-    {% if leaves.notes %}<p class="text-muted">{{ leaves.notes | join(" ") }}</p>{% endif %}
-    <p class="text-muted">The result in the signed report, with example values:</p>
-    <pre class="cmd released-json">{{ leaves.json }}</pre>
+{% set longest = leaves.fields | map(attribute="shown") | map("length") | max %}
+<section class="sec leaves{% if unfolded %} leaves--open{% endif %}">
+  {% if not unfolded %}<div class="sec-name"><h2>What leaves the box</h2></div>{% endif %}
+  <div class="sec-body">
+    <details class="info released"{% if unfolded %} open{% endif %}>
+      {% if unfolded %}<summary><h2>What leaves the box</h2></summary>
+      {% else %}<summary><span class="sr">What leaves the box:</span> {{ leaves.fields | length | plural("field") }}: {% for f in leaves.fields %}<code>{{ f.name }}</code>{{ ", " if not loop.last }}{% endfor %}</summary>{% endif %}
+      <div class="leaves-body">
+        <table class="table{% if longest > 10 %} leaves-wide{% endif %}">
+          <colgroup><col class="leaves-field"><col><col class="hide-s leaves-type"><col class="hide-s leaves-example"></colgroup>
+          <thead><tr><th>Field</th><th>Meaning</th><th class="hide-s">Type</th><th class="num hide-s">Example</th></tr></thead>
+          <tbody>
+          {% for f in leaves.fields %}
+          {# A list of records names its parts in its type: too long for the column, so it stands under the meaning. #}
+          {% set shape = f.type if f.type.startswith("list of {") else "" %}
+          <tr><td class="mono">{{ f.name | e | replace("_", "_<wbr>" | safe) }}</td><td>{% if f.problem %}<span class="mark mark--bad">{{ f.problem }}</span>{% else %}{{ f.meaning }}{% endif %}{% if shape %}<span class="leaves-shape">{{ shape }}</span>{% endif %}</td><td class="q hide-s">{{ "list" if shape else f.type }}</td><td class="{{ "mono" if f.shown else "q" }} num hide-s">{{ f.shown or "none" }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <div class="under">
+          <p>{{ leaves.notes | join(" ") }}</p>
+          <details class="fold"><summary>The result in the signed report, with example values</summary><pre class="leaves-json">{{ leaves.json }}</pre></details>
+        </div>
+      </div>
+    </details>
   </div>
-</details>
+</section>
 {% endif %}

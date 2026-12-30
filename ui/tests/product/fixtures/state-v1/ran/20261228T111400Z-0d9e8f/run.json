@@ -1,0 +1,95 @@
+{
+  "schema": "snoopy-run/v1",
+  "id": "20261228T111400Z-0d9e8f",
+  "mode": "demo",
+  "status": "interrupted",
+  "created": "2026-12-28T11:14:00Z",
+  "finished": "2026-12-28T11:14:00Z",
+  "by": {
+    "party": "auditor",
+    "username": "samir",
+    "name": "Samir Haddad"
+  },
+  "plan": {
+    "plan_id": "subscription-use",
+    "n": 2,
+    "digest": "sha256:f795ebca36b9710e0528dc502bd237dad6e0eb2832c77501c2e8482787585fe1",
+    "commit": "8a30b8e9e2b9fa4559ed1c412d235bd8c31e6ec4",
+    "title": "Is the assistant subscription used for company work?"
+  },
+  "signatures": {
+    "lab": {
+      "name": "Ines Moreau",
+      "at": "2026-12-28T09:27:00Z",
+      "key": "3KW4"
+    },
+    "auditor": {
+      "name": "Samir Haddad",
+      "at": "2026-12-28T09:28:00Z",
+      "key": "THMI"
+    },
+    "test_keys": true
+  },
+  "scope": {
+    "period": "2026-12",
+    "start": "2026-12-01T00:00:00Z",
+    "end": "2027-01-01T00:00:00Z",
+    "over": false,
+    "source_in_plan": "assistant-prod",
+    "source_id": "prod",
+    "sessions": 28,
+    "records": 1198,
+    "kept_sessions": 28,
+    "kept_records": 415,
+    "basis": "metadata",
+    "counted": "2026-12-28T11:14:00Z"
+  },
+  "stages": [
+    {
+      "key": "verify",
+      "state": "done",
+      "started": "2026-12-28T11:14:00Z",
+      "finished": "2026-12-28T11:14:00Z",
+      "code": null
+    },
+    {
+      "key": "attest",
+      "state": "not_done",
+      "started": null,
+      "finished": null,
+      "code": null
+    },
+    {
+      "key": "export",
+      "state": "not_done",
+      "started": null,
+      "finished": null,
+      "code": null
+    },
+    {
+      "key": "submit",
+      "state": "not_done",
+      "started": null,
+      "finished": null,
+      "code": null
+    },
+    {
+      "key": "report",
+      "state": "failed",
+      "started": "2026-12-28T11:14:00Z",
+      "finished": "2026-12-28T11:14:00Z",
+      "code": "interrupted"
+    },
+    {
+      "key": "offline",
+      "state": "waiting",
+      "started": null,
+      "finished": null,
+      "code": null
+    }
+  ],
+  "report": null,
+  "box": null,
+  "input": null,
+  "verification": null
+}

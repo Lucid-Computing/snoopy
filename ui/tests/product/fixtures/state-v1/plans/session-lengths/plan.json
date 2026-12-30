@@ -1,0 +1,40 @@
+{
+ "schema": "snoopy-plan/v1",
+ "plan_id": "session-lengths",
+ "created": "2026-12-28T15:00:00Z",
+ "created_by": {
+  "party": "lab",
+  "username": "ines",
+  "name": "Ines Moreau"
+ },
+ "repository": {
+  "url": "https://git.example/northwind/session-lengths",
+  "shown": "git.example/northwind/session-lengths",
+  "branch": "main",
+  "folder": ""
+ },
+ "source_id": null,
+ "head": "7a5002526f02fb342da34b07ba56291e4f07202b",
+ "failing": null,
+ "current": 1,
+ "versions": [
+  {
+   "n": 1,
+   "digest": "sha256:95d08eedf0d29f0673ba0bd34107233282c148ab409a4507ebbc7f1ccd5888ac",
+   "commit": "7a5002526f02fb342da34b07ba56291e4f07202b",
+   "built": "2026-12-28T09:12:00Z"
+  }
+ ],
+ "agreed": [],
+ "reviews": [
+  1
+ ],
+ "check": {
+  "at": "2026-12-28T10:09:00Z",
+  "ok": true,
+  "error": null,
+  "reached": "2026-12-28T10:09:00Z",
+  "failures": 0,
+  "next": null
+ }
+}

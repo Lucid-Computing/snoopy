@@ -1,0 +1,188 @@
+/* Runs: the list and one run. Rules for these pages only; shared parts are in aiab.css. */
+
+/* ---- one run: the title block ---- */
+/* The ring hangs in the gutter, so the word stays on the axis like every other outcome. */
+.run-head h1 { position: relative; }
+.run-head h1 .spinner { position: absolute; left: -31px; top: 17px; width: 20px; height: 20px; }
+.run-head h1 .q { margin-left: 4px; }
+.run-head--live .head-body { min-height: 176px; }  /* two lines of sentence and of facts: a new step does not move the sheet */
+.run-error { max-width: 720px; overflow-wrap: anywhere; }
+.run-unsigned { margin-left: 4px; font: var(--t-small); color: var(--bad); }
+
+/* ---- the report: a field, what it means, a drawing where its range is known, the value ---- */
+.table--facts td { height: 56px; padding-block: 5px; vertical-align: middle; }
+.table--facts .value { font: var(--t-lead); letter-spacing: -.012em; text-align: right; }
+.fact { display: flex; align-items: center; justify-content: space-between; gap: var(--s5); }
+.scale { display: block; width: 100%; height: 40px; overflow: visible; }
+.scale text { font: var(--t-small); fill: var(--ink-3); }
+.scale .rule { stroke: var(--blank); }
+.scale .at { stroke: var(--ink); stroke-width: 3; }
+.run-value { width: 80px; }
+.run-facts--wide .run-value { width: 416px; }
+.table--facts .value:has(> .small) { font: var(--t-small); letter-spacing: 0; }
+.table--facts .value.is-text { font: var(--t-text); letter-spacing: 0; }
+.fact > svg { width: 224px; }
+#run-checks .seat-line { height: 40px; }
+#run-checks .run-unsigned { margin-left: 0; white-space: nowrap; }
+
+/* released records: what and when under the field names, the text under the meanings */
+.run-session { margin-top: 20px; }
+.run-session .link { margin-left: 8px; font-weight: 400; color: var(--ink-2); overflow-wrap: anywhere; }
+.run-records { margin-top: 8px; }
+.run-record { display: grid; grid-template-columns: 168px minmax(0, 1fr); column-gap: var(--s5); padding: 12px 0; border-top: 1px solid var(--hair); }
+.run-record > div:first-child { padding-top: 8px; }
+.run-record pre + p { margin-top: 4px; }
+
+/* ---- steps: a row is a fold; its bar stands on one time scale with the others ---- */
+.run-step-row { display: grid; grid-template-columns: 232px minmax(0, 1fr) 88px 88px 16px; column-gap: var(--s5); align-items: center; min-height: calc(var(--row) - 1px); }  /* and its line */
+.run-steps-head { align-items: end; min-height: 0; padding: 2px 0 8px; font: var(--t-small); color: var(--ink-3); }
+.run-steps-head > * { white-space: nowrap; }
+.run-axis { position: relative; height: 20px; }
+.run-axis i { position: absolute; font-style: normal; }
+.run-step { border-top: 1px solid var(--hair); }
+.run-step > summary { position: relative; list-style: none; }
+.run-step > summary::-webkit-details-marker { display: none; }
+.run-step > summary::before { content: ""; position: absolute; inset: 0 -12px; border-radius: var(--r); transition: background var(--fast) linear; }
+.run-step > summary:hover::before { background: var(--hover); transition: none; }
+.run-step > summary:hover > .chev { color: var(--ink); }
+.run-step > summary:focus-visible { outline: 0; }
+.run-step > summary:focus-visible::before { outline: 2px solid var(--cobalt); outline-offset: -2px; }
+.run-step > summary > * { position: relative; }
+.run-step[open] > summary > .chev { transform: rotate(180deg); }
+.run-step-name small { display: inline-block; width: 14px; font: inherit; color: var(--ink-3); }  /* the text above speaks of "step 4" */
+.run-bar { align-self: stretch; }
+.run-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--hair); }
+.run-bar b { position: absolute; top: calc(50% - 2px); height: 4px; min-width: 4px; background: var(--ink); }
+.is-running .run-bar b { background: var(--cobalt); }
+.is-failed .run-bar b { background: var(--bad); }
+.is-cut .run-bar b { top: 50%; height: 0; background: none; border-top: 1px dashed var(--blank); }  /* nobody knows how long */
+.run-took, .run-ended { justify-self: end; white-space: nowrap; }  /* a longer time grows to the left */
+.run-ended .spinner { margin-right: 8px; vertical-align: -3px; }
+.run-ended .mark { margin-left: 0; }
+:is(.is-waiting, .is-not-run) .run-step-name { color: var(--ink-3); }
+.run-step-body { display: grid; gap: 8px; padding: 4px 0 24px; }
+.run-step-body > p { max-width: 720px; color: var(--ink-2); text-wrap: pretty; }
+.run-step-body > h3 { margin-top: 8px; }
+.run-step-body > pre { padding: 0; background: none; }  /* on the paper already */
+.run-travelled { padding-top: 12px; border-top: 1px solid var(--hair); }
+.run-travelled > .route-in { margin-top: 16px; }
+
+/* ---- the way a run takes: words and lines, so the text keeps its size on every screen ---- */
+.route-in { container-type: inline-size; }
+.route { display: grid; grid-template-columns: 112px minmax(0, 1fr) 176px minmax(0, 1fr) 312px; align-items: center; }
+.route-node { display: grid; align-content: center; justify-items: center; min-height: 64px; padding: 8px 12px; border-radius: var(--r); background: var(--sheet); font-weight: 600; text-align: center; }
+.route-box { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); align-items: center; min-height: 152px; padding: 32px 16px; border-radius: var(--r); background: var(--tone); }
+.route-box > p { position: absolute; left: 16px; top: 8px; font: var(--t-small); color: var(--ink-2); }
+.route-acts { margin-top: 4px; font: var(--t-small); font-weight: 400; text-align: left; }
+.route-acts li { color: var(--ink-3); }
+.route-acts li.is-done { color: var(--ink); }
+.route-acts li.is-running { color: var(--cobalt); }
+.route-acts li:is(.is-failed, .is-cut) { color: var(--bad); }
+.lanes { min-width: 0; padding: 0 4px; }
+.lane { position: relative; height: 40px; padding-top: 10px; border-bottom: 1px dashed var(--blank); font: var(--t-small); color: var(--ink-3); text-align: center; white-space: nowrap; }
+.route small { font: inherit; color: var(--ink-3); margin-right: 2px; }
+.lane > .icon { display: none; }
+.lane::after { content: ""; position: absolute; right: -4px; bottom: -8px; width: 16px; height: 16px; background: var(--ink-3); -webkit-mask: var(--i-right) center / 16px no-repeat; mask: var(--i-right) center / 16px no-repeat; }
+.lane--back::after { right: auto; left: -4px; transform: rotate(180deg); }
+.lane.is-done { border-bottom: 1px solid var(--ink); color: var(--ink); }
+.lane.is-done::after { background: var(--ink); }
+.lane.is-running { border-bottom: 2px solid var(--cobalt); color: var(--cobalt); }
+.lane.is-running::after { background: var(--cobalt); }
+.lane:is(.is-failed, .is-cut) { color: var(--bad); }
+.route > .lanes:has(> :only-child) { transform: translateY(-20px); }  /* one line: at the middle of its blocks */
+.route-box .lanes { padding: 0 6px; }
+.route-box .lane { height: 1px; padding: 0; }
+.route-box .lane.is-running { height: 2px; }
+.route-box .lane > i { display: none; }  /* too short a line for a packet */
+
+/* One packet on the line that is in use now. */
+.lane.is-running > i { position: absolute; bottom: -4px; left: 0; width: 10px; height: 6px; background: var(--cobalt); animation: travel 1600ms linear infinite; }
+.lane--back.is-running > i { animation-direction: reverse; }
+@keyframes travel { from { left: 0; } to { left: calc(100% - 10px); } }
+@media (prefers-reduced-motion: reduce) { .lane.is-running > i { display: none; } }
+
+/* ---- the list: the start of a run on the sheet, past runs on paper ---- */
+.run-new { display: block; }
+.run-new .sel { width: 100%; }
+#run-form + dl.kv { margin-top: 8px; }
+#run-form + dl.kv > .copy-line { align-items: flex-start; row-gap: 0; }
+.run-start { margin-top: 12px; }
+.run-reasons { min-width: 0; flex: 1 1 320px; color: var(--ink-2); text-wrap: pretty; }
+.run-reasons > * + * { margin-top: 4px; }
+.run-reasons li:first-child { color: var(--ink); }
+.run-why li + li { margin-top: 4px; }
+.run-why code { overflow-wrap: anywhere; }
+#run-sends td { border-bottom: 0; }  /* an old .kv rule draws and greys every cell inside */
+#run-sends td:not(.q) { color: var(--ink); }
+#run-sends > .table, #run-files > ul, #run-left-out > ul { margin: 8px 0 0; padding: 0; font: var(--t-text); color: var(--ink); }
+.run-cut { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.runs-list .run-unsigned { display: block; margin: 0; white-space: nowrap; }  /* under the digest: a rare row is taller, the words are the run page's own */
+@media (min-width: 721px) { .runs-list td:has(.run-unsigned) { padding-block: 6px; } }
+.runs-list td:nth-child(5) { padding-right: 8px; }  /* a login keeps all the room there is */
+.run-empty { margin: 48px 0 0 var(--axis); }
+.sheet + #runs-tools { margin-top: 40px; }
+
+/* ---- narrower: the drawing answers to the room it has, the rest to the window ---- */
+@container (max-width: 860px) {
+  .route { grid-template-columns: 80px minmax(0, 1fr) 144px minmax(0, 1fr) 208px; }
+  .route-node { padding-inline: 8px; }
+  .route-box { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); padding-inline: 8px; }
+  .route-box > p { left: 8px; }
+  .route-box .lanes { padding: 0 4px; }
+}
+/* Below the other: a line becomes a step in words with its arrow. */
+@container (max-width: 639px) {
+  .route { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+  .route > .lanes, .route > .lanes:has(> :only-child) { padding: 0; transform: none; }
+  .route > .lanes > .lane { display: flex; align-items: center; justify-content: center; gap: 8px; height: 28px; padding: 0; border: 0; }
+  .route > .lanes > .lane > .icon { display: block; transform: rotate(90deg); }
+  .route > .lanes > .lane::after, .route > .lanes > .lane > i { display: none; }
+  .route-box { grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); min-height: 0; padding: 36px 16px 16px; }
+  .route-box > p { left: 16px; }
+}
+@media (max-width: 1100px) {
+  .run-head h1 .spinner { left: -22px; top: 12px; width: 16px; height: 16px; }
+  .run-head--live .head-body { min-height: 154px; }
+  .fact > svg { display: none; }  /* the number is the fact */
+  .run-facts--wide .run-value { width: 240px; }
+  .run-step-row { column-gap: 16px; }
+  .run-record { grid-template-columns: 136px minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .run-head h1 .spinner { position: static; display: inline-block; margin-right: 10px; }
+  .run-head--live .head-body { min-height: 0; }
+  .run-head h1 .q { display: inline-block; margin-left: 0; }  /* the second half wraps whole */
+  .run-value, .run-facts--wide .run-value { width: auto; }
+  .table--facts tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; padding: 8px 0; border-top: 1px solid var(--hair); }
+  .table--facts tr:first-child { border: 0; }
+  .table--facts td { height: auto; padding: 0; border: 0; }
+  .table--facts td:first-child { grid-column: 1 / -1; }
+  .table--facts .value { white-space: nowrap; }
+  .run-facts--wide tr { grid-template-columns: minmax(0, 1fr); }
+  .run-facts--wide .value { margin-top: 4px; text-align: left; white-space: normal; }
+  .run-record { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+  .run-record > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; padding: 0; }
+  /* a step: its name and end, then its bar and how long it took */
+  .run-step-row { grid-template: "name ended chev" auto "bar took ." 20px / minmax(0, 1fr) 72px 16px; column-gap: 12px; padding: 8px 0; }
+  .run-steps-head { grid-template: "bar ended ." auto / minmax(0, 1fr) 72px 16px; padding: 0 0 8px; }
+  .run-steps-head > :is(:first-child, :nth-child(3), :last-child) { display: none; }
+  .run-step-row > :is(.run-bar, .run-axis) { grid-area: bar; }
+  .run-step-row > .run-took { grid-area: took; font: var(--t-small); }
+  .run-ended { grid-area: ended; }
+  .run-steps-head > :nth-child(4) { grid-area: ended; justify-self: end; }
+  .run-step-row > .chev { grid-area: chev; }
+  /* a session: who and what was sent, then when and what the Log Source step keeps */
+  .run-sessions thead { display: none; }
+  .run-sessions tbody, .run-sessions tfoot { display: block; }
+  .run-sessions tr { display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; column-gap: 12px; padding: 8px 0; border-top: 1px solid var(--hair); }
+  .run-sessions td { height: auto; padding: 0; border: 0; }
+  .run-sessions tbody td:nth-child(2) { grid-area: 2 / 1; }
+  .run-sessions td[data-name=records] { grid-area: 1 / 2; }
+  .run-sessions td[data-name=kept] { grid-area: 2 / 2; }
+  .run-sessions td[data-word]::after { content: " " attr(data-word); font-weight: 400; color: var(--ink-3); }
+  .run-sessions td:last-child { grid-area: 1 / 3; }
+  .run-sessions tfoot tr { border-top-color: var(--ink); }
+  .run-sessions tfoot td { border: 0; }
+  .run-empty { margin: 32px 0 0; }
+  .run-cut { white-space: normal; overflow-wrap: anywhere; }
+}

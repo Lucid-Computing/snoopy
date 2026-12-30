@@ -21,19 +21,24 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
 
 from server import (
+    agreement_rows,
     deploystatus,
+    display,
     editing,
     feedback,
     githubexport,
+    logview,
     plan_chat,
     planthub,
     plantlogs,
     proxylogs,
     publish,
+    run_page,
     runs,
     slackexport,
 )
 from server import plan_view as pv
+from server import product as product_app
 from server.auth import LoginError, OidcLogin, SessionSigner, Stamp, authenticate, pkce_pair
 from server.box import box_status
 from server.config import UI_ROOT, LogSource, Settings, load_settings
@@ -111,6 +116,8 @@ app = FastAPI(
 async def button_address_opened_as_a_page(request: Request, exc: Exception) -> Response:
     """A button's address opened as a page (an old link, or a login that returned to it):
     go to the page the button lives on instead of answering Method Not Allowed."""
+    if request.method != "HEAD" and (page := product.page_for(request.url.path)):
+        return RedirectResponse(page, 303)
     if request.method != "GET":
         return JSONResponse({"detail": "Method Not Allowed"}, status_code=405)
     found = re.match(r"^/a/([A-Za-z0-9][A-Za-z0-9_-]{0,127})/(sign)?", request.url.path)
@@ -122,11 +129,11 @@ async def button_address_opened_as_a_page(request: Request, exc: Exception) -> R
 
 app.mount("/assets", StaticFiles(directory=UI_ROOT / "assets"), name="assets")
 templates = Jinja2Templates(directory=UI_ROOT / "server" / "templates")
+display.register(templates.env)  # one form for dates, numbers, digests and messages
 COOKIE = "aiab_ui"
 LOGIN_COOKIE = "aiab_login"  # state, nonce and PKCE verifier while the provider has the browser
 ID_TOKEN_COOKIE = "aiab_idt"  # the provider's ID token, only so Log out can end its session too
 LOGS_PAGE_SIZE = 50  # sessions per page on the Logs screen
-LOGS_RECENT = 6  # messages of a call shown unfolded; earlier ones load when opened
 
 
 def pretty_json(text: str) -> str:
@@ -140,16 +147,6 @@ def pretty_json(text: str) -> str:
 
 
 templates.env.filters["pretty_json"] = pretty_json
-
-
-def preview(text: str, chars: int = 420, lines: int = 6) -> str:
-    """The start of a long text: at most `lines` lines and `chars` characters."""
-    head = "\n".join(text.split("\n")[:lines])[:chars]
-    return head.rstrip() + (" …" if len(head) < len(text) else "")
-
-
-def is_long(text: str) -> bool:
-    return len(text) > 700 or text.count("\n") > 10
 
 
 _INLINE = [
@@ -221,19 +218,14 @@ def md(text: str) -> Markup:
     return Markup("\n".join(out))
 
 
-templates.env.filters["preview"] = preview
-templates.env.filters["hhmm"] = lambda t: __import__("time").strftime(
-    "%H:%M", __import__("time").localtime(t)
-)
 templates.env.filters["md"] = md
-templates.env.tests["long"] = is_long
 CHANGE_KINDS = {  # filter name -> history "kind" values it covers
-    "plan": ("plan", "settings", "code", "prompt"),
+    "plan": (*agreement_rows.PLAN_KINDS, "created"),
     "signing": ("signature", "key"),
-    "runs": ("run", "created"),
+    "runs": ("run",),
 }
 FROZEN = "A valid signature exists for this version. Use Edit on the Agreements screen first."
-EDIT_WARNING = "Editing removes both signatures. Continue?"
+EDIT_WARNING = "Editing removes both signatures."
 
 
 # --------------------------------------------------------------------------- helpers
@@ -264,6 +256,22 @@ def back(path: str, *, msg: str | None = None, err: str | None = None) -> Redire
     return RedirectResponse(path, status_code=303)
 
 
+# The header's link for the pages that are not named after one.
+SECTION = {
+    "plan": "agreements",
+    "sign": "agreements",
+    "history": "agreements",
+    "new_agreement": "agreements",
+    "run": "runs",
+}
+
+
+def asset_version(folder: Path = UI_ROOT / "assets") -> int:
+    """The newest change to a stylesheet or script: the ?v= that keeps a browser from showing
+    a page with an older copy of any of them."""
+    return int(max(path.stat().st_mtime for path in folder.iterdir() if path.is_file()))
+
+
 def render(request: Request, template: str, **context: Any) -> Response:
     context.setdefault("chat_enabled", bool(settings.anthropic_api_key))
     context.setdefault("msg", request.query_params.get("msg"))
@@ -280,15 +288,28 @@ def render(request: Request, template: str, **context: Any) -> Response:
     context.setdefault("lab_sign", pv.server_signs(settings, "lab"))
     # A short word shown beside the name, so nobody mistakes dev for the demo (AIAB_ENV_TAG).
     context.setdefault("env_tag", os.environ.get("AIAB_ENV_TAG", "").strip()[:12])
+    name = template.removesuffix(".html")
+    # The plan a run sent is a page of that run, not of the agreement.
+    active = "runs" if context.get("snapshot") else SECTION.get(name, name)
     context.update(
         user=user_of(request),
         settings=settings,
-        active=template.removesuffix(".html"),
+        active=active,
         parties=PARTIES,
         edit_warning=EDIT_WARNING,
-        asset_version=int((UI_ROOT / "assets" / "aiab.css").stat().st_mtime),
+        asset_version=asset_version(),
     )
     return templates.TemplateResponse(request, template, context)
+
+
+# The product: Home, Plans, Runs, Logs, Settings and How this works, in server/product.
+# Settings and user are looked up at each call.
+product = product_app.create(
+    lambda: settings,
+    lambda request: user_of(request),
+    product_app.load_config(os.environ, settings),
+)
+product.install(app)
 
 
 def saved(actor: dict[str, str] | None) -> None:
@@ -360,14 +381,14 @@ def safe_next(value: str | None) -> str:
 
 @app.get("/login")
 async def login_form(request: Request) -> Response:
-    return render(request, "login.html", next=safe_next(request.query_params.get("next")))
+    return product.login(request, next=safe_next(request.query_params.get("next")))
 
 
 @app.get("/login/local")
 async def login_local_form(request: Request) -> Response:
     """The password form for local accounts, apart from the provider's sign-in."""
     next_path = safe_next(request.query_params.get("next"))
-    return render(request, "login.html", next=next_path, local=True)
+    return product.login(request, next=next_path, local=True)
 
 
 @app.get("/login/start")
@@ -375,14 +396,14 @@ async def login_start(request: Request) -> Response:
     """Send the browser to the provider. What must come back unchanged (state), what the ID
     token must carry (nonce) and the PKCE verifier travel in a short-lived signed cookie."""
     if oidc is None:
-        return back("/login", err="OpenID Connect login is not configured on this server.")
+        return back("/login?m=sso-off")
     state, nonce = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
     verifier, challenge = pkce_pair()
     redirect_uri = public_origin(request) + "/login/callback"
     try:
         url = await asyncio.to_thread(oidc.authorize_url, redirect_uri, state, nonce, challenge)
     except LoginError as exc:
-        return render(request, "login.html", next="/", err=str(exc))
+        return product.login(request, next="/", err=str(exc))
     response = RedirectResponse(url, status_code=303)
     sealed = stamp.seal(
         {"s": state, "n": nonce, "v": verifier, "next": safe_next(request.query_params.get("next"))}
@@ -396,13 +417,12 @@ async def login_callback(request: Request) -> Response:
     """The provider sent the browser back with a code: exchange it, check the ID token, map
     the groups to the party, and issue the UI's own cookie."""
     if oidc is None:
-        return back("/login", err="OpenID Connect login is not configured on this server.")
+        return back("/login?m=sso-off")
     pending = stamp.open(request.cookies.get(LOGIN_COOKIE))
     qp = request.query_params
     if pending is None or not qp.get("state") or qp.get("state") != pending.get("s"):
-        return render(
+        return product.login(
             request,
-            "login.html",
             next="/",
             err="This login attempt is not the one this browser started, or it took longer"
             " than ten minutes. Sign in again.",
@@ -410,16 +430,16 @@ async def login_callback(request: Request) -> Response:
     if qp.get("error"):
         detail = qp.get("error_description") or qp["error"]
         refused = f"{settings.oidc_provider_name} refused: {detail}"
-        return render(request, "login.html", next=pending["next"], err=refused)
+        return product.login(request, next=pending["next"], err=refused)
     if not qp.get("code"):
-        return render(request, "login.html", next=pending["next"], err="No login code came back.")
+        return product.login(request, next=pending["next"], err="No login code came back.")
     redirect_uri = public_origin(request) + "/login/callback"
     try:
         account, id_token = await asyncio.to_thread(
             oidc.login, qp["code"], redirect_uri, pending["v"], pending["n"]
         )
     except LoginError as exc:
-        response = render(request, "login.html", next=pending["next"], err=str(exc))
+        response = product.login(request, next=pending["next"], err=str(exc))
         response.delete_cookie(LOGIN_COOKIE)
         return response
     response = RedirectResponse(pending["next"], status_code=303)
@@ -441,8 +461,12 @@ async def login(
     target = safe_next(next)
     account = authenticate(settings.accounts_file, username.strip(), password)
     if account is None:
-        return render(
-            request, "login.html", next=target, local=True, err="Unknown account or wrong password."
+        return product.login(
+            request,
+            next=target,
+            local=True,
+            err="Unknown account or wrong password.",
+            username=username.strip(),
         )
     response = RedirectResponse(target, status_code=303)
     response.set_cookie(COOKIE, signer.issue(account), httponly=True, samesite="lax")
@@ -466,13 +490,6 @@ async def logout(request: Request) -> Response:
 
 
 # --------------------------------------------------------------------------- top level
-
-
-@app.get("/")
-async def index(request: Request) -> Response:
-    if user_of(request) is None:
-        return to_login(request)
-    return RedirectResponse("/how", status_code=303)
 
 
 @app.get("/how")
@@ -771,21 +788,41 @@ def _plan_sessions(plan: Any) -> set[str]:
         return set()
 
 
+def _session_size(s: Any) -> int | None:
+    """What the Size column shows, in bytes: what a run sends for the session, as in the
+    builder's picker, or how much the plant's hub holds of a part. None when not known."""
+    if proxylogs.on_hub(s.records):
+        return s.records[0].size
+    built = proxylogs.box_records(s.records)
+    return proxylogs.sent_bytes(s.records, built) if built else 0
+
+
 def _sort_sessions(sessions: list, by: str, order: str) -> list:
-    """The Logs table in the order its headers ask for, over the whole filtered list. Size
-    is what the Size column shows: a part's bytes on the plant's hub, else the record count;
-    a size not known goes last either way. Started is the first record's time. Ties keep
-    the default order (newest activity first), since the sort is stable."""
+    """The Logs table in the order its headers ask for, over the whole filtered list: by the
+    first record's time (Started), by how many records (`count`) or by what the Size column
+    shows. A size not known goes last either way. Ties keep the order they came in (newest
+    activity first), since the sort is stable."""
     if by == "started":
         return sorted(sessions, key=lambda s: s.records[0].time, reverse=order == "desc")
 
-    def size(s: Any) -> int | None:
-        return s.records[0].size if proxylogs.on_hub(s.records) else len(s.records)
+    sized = [(_session_size(s) if by == "size" else len(s.records), s) for s in sessions]
+    known = [pair for pair in sized if pair[0] is not None]
+    known.sort(key=lambda pair: pair[0], reverse=order == "desc")
+    return [s for _, s in known] + [s for size, s in sized if size is None]
 
-    known = [s for s in sessions if size(s) is not None]
-    return sorted(known, key=size, reverse=order == "desc") + [
-        s for s in sessions if size(s) is None
-    ]
+
+def _session_detail(source: LogSource, session: Any, chosen: Any) -> dict[str, Any]:
+    """What one session's page says and draws, by metadata only (server.logview)."""
+    calls = isinstance(chosen, proxylogs.Request)
+    return {
+        "title": logview.name(session),
+        "summary": "" if source.hub else logview.summary(session, source.kind),
+        "time_form": logview.time_form(session.records),
+        "strip": logview.strip(session.records, chosen) if calls else None,
+        "number": next(i for i, r in enumerate(session.records, 1) if r.id == chosen.id),
+        "models": len({r.model for r in session.records if r.model}) if calls else 0,
+        "posts": logview.posts(session) if source.chat else [],
+    }
 
 
 @app.get("/logs")
@@ -806,33 +843,41 @@ async def logs_page(request: Request) -> Response:
     show_empty = request.query_params.get("empty") == "1"
     matched = [s for s in all_sessions if not who or s.who == who]
     # A session with nothing the box could read (no text in any record) is hidden by default.
-    empty = sum(1 for s in matched if not proxylogs.sendable(s.records))
-    if not show_empty and empty:
-        matched = [s for s in matched if proxylogs.sendable(s.records)]
+    unread = {s.id for s in all_sessions if not proxylogs.sendable(s.records)}
+    empty = sum(1 for s in matched if s.id in unread)
+    if not show_empty:
+        matched = [s for s in matched if s.id not in unread]
     if q:
-        needle = q.lower()
-        matched = [s for s in matched if needle in s.title.lower()]
-    # A sort chosen by the table's headers; none, or an unknown one, keeps the default order.
+        matched = [s for s in matched if logview.matches(s, source.kind, q)]
+    # A sort chosen by the table's headers; none, or an unknown one, is the newest start first.
     sort = request.query_params.get("sort", "")
-    sort = sort if sort in ("size", "started") else ""
+    sort = sort if sort in ("size", "started", "count") else ""
     order = "asc" if sort and request.query_params.get("order") == "asc" else "desc"
-    if sort:
-        matched = _sort_sessions(matched, sort, order)
+    matched = _sort_sessions(matched, sort or "started", order)
     pages = max(1, -(-len(matched) // LOGS_PAGE_SIZE))
     try:
         page = min(max(1, int(request.query_params.get("page", "1"))), pages)
     except ValueError:
         page = 1
-    shown = matched[(page - 1) * LOGS_PAGE_SIZE : page * LOGS_PAGE_SIZE]
     # One session's page only when it was asked for; an unknown id falls back to the list.
     current = next((s for s in all_sessions if s.id == wanted), None) if wanted else None
+    before = (page - 1) * LOGS_PAGE_SIZE
+    rows = [
+        {
+            "session": s,
+            "name": logview.row_name(s, source.kind),
+            "marks": logview.marks(s, source.kind),
+            "size": _session_size(s),
+        }
+        for s in ([] if current else matched[before : before + LOGS_PAGE_SIZE])
+    ]
     req = None
     if current:
         picked = (
             next((r for r in current.records if r.id == wanted_req), None) or (current.records[-1])
         )
         # A proxied call is shown by its metadata only; its text is never read back here.
-        # Slack and GitHub posts are public, and shown whole.
+        # A post of an export is whole in the index; its page shows who, when and how long.
         req = (
             picked
             if isinstance(picked, proxylogs.Request)
@@ -843,9 +888,16 @@ async def logs_page(request: Request) -> Response:
         "logs.html",
         source=source,
         sources=settings.log_sources,
-        shown=shown,
+        rows=rows,
+        before=before,
         current=current,
         req=req,
+        detail=_session_detail(source, current, req) if current else None,
+        unit=logview.unit(source.kind),
+        failed=logview.failed,
+        months=logview.months,
+        place=logview.place,
+        run_and_part=logview.run_and_part,
         q=q,
         who=who,
         whos=whos,
@@ -853,8 +905,8 @@ async def logs_page(request: Request) -> Response:
         order=order,
         page=page,
         pages=pages,
-        recent=LOGS_RECENT,
         matched=len(matched),
+        everything=len(all_sessions) - (0 if show_empty else len(unread)),
         empty=empty,
         show_empty=show_empty,
         mine=mine,
@@ -945,10 +997,15 @@ async def _agreements_page(request: Request, **extra) -> Response:
     )
     for r in rows:
         r["editor"] = editing.holder(r["id"])
+    party = (user_of(request) or {}).get("party", "")
     return render(
         request,
         "agreements.html",
         rows=rows,
+        groups=agreement_rows.groups(
+            rows, party, keys["ready"], request.query_params.getlist("all")
+        ),
+        lease_seconds=editing.LEASE_SECONDS,
         archived=pv.list_archived(settings),
         box=box,
         keys=keys,
@@ -1100,6 +1157,16 @@ async def new_agreement_form(request: Request) -> Response:
     )
 
 
+def _by_field(errors: list[str]) -> dict[str, str]:
+    """plan_view.new_agreement's reasons ("name: ...") by the field each one stands under."""
+    fields = {"name": "plan_id", "copy from": "copy_from", "description": "problem"}
+    out = {}
+    for error in errors:
+        field, _, reason = error.partition(": ")
+        out[fields.get(field, "plan_id")] = reason[:1].upper() + reason[1:] + "."
+    return out
+
+
 @app.post("/agreements/new")
 async def new_agreement(request: Request) -> Response:
     if user_of(request) is None:
@@ -1122,7 +1189,8 @@ async def new_agreement(request: Request) -> Response:
             form=form,
             taken=pv.taken_names(settings),
             agreements=[r["id"] for r in pv.list_agreements(settings)],
-            err="; ".join(errors),
+            wrong=_by_field(errors),
+            err=None,
         )
     saved(user_of(request))
     chat = "&chat=1" if form.get("chat") == "1" else ""
@@ -1186,10 +1254,14 @@ def _past_runs(qp: Any, chosen: str, logs: str) -> dict:
     except ValueError:
         page = 1
     keep = {"agreement": chosen, "logs": logs, "rq": q, "rby": by, "rstate": state}
+    shown = matched[(page - 1) * RUNS_PAGE_SIZE : page * RUNS_PAGE_SIZE]
     return {
         "any": bool(every),
-        "shown": matched[(page - 1) * RUNS_PAGE_SIZE : page * RUNS_PAGE_SIZE],
+        "months": run_page.past_rows(shown),
         "matched": len(matched),
+        "total": len(every),
+        "first": (page - 1) * RUNS_PAGE_SIZE + 1,
+        "last": (page - 1) * RUNS_PAGE_SIZE + len(shown),
         "page": page,
         "pages": pages,
         "q": q,
@@ -1311,10 +1383,13 @@ async def runs_index(request: Request) -> Response:
     ]
     seen = {i["session"].id for i in fits + outside + empty}
     most = _most_sent()
+    chosen_row = next((c for c in choices if c["id"] == chosen), None)
+    too_large = proxylogs.too_large(most) if most and totals["kb"] * 1024 > most else None
     return render(
         request,
         "runs.html",
         pre=pre,
+        start=run_page.readiness(pre, chosen_row, bool(named), len(fits), too_large),
         choices=choices,
         chosen=chosen,
         log_source=source,
@@ -1328,14 +1403,14 @@ async def runs_index(request: Request) -> Response:
         totals=totals,
         left_out=left_out,
         not_found=len(named - seen),
-        signers=_signers(target) if target else [],
-        agreement=next((c for c in choices if c["id"] == chosen), None),
+        signers=run_page.signed_by(_signers(target)) if target else [],
+        agreement=chosen_row,
         limit_mb=settings.max_send_mb or None,
-        too_large=proxylogs.too_large(most) if most and totals["kb"] * 1024 > most else None,
+        too_large=too_large,
         none_named=folder is not None and not named,
         scope=runs.plan_scope(folder) if folder else None,
         past=_past_runs(qp, chosen, source.id),
-        show_bar=any(c["id"] == chosen for c in choices),
+        show_bar=chosen_row is not None,
         plan_digest=pre["plan_digest"],
     )
 
@@ -1415,8 +1490,29 @@ async def runs_start(request: Request) -> Response:
     return RedirectResponse(f"/runs/{run_id}", status_code=303)
 
 
+def _session_starts(sent: dict | None) -> dict[str, float]:
+    """When each session a run sent began, from the log index: a run's own record holds only
+    a title. The source the run names first, then the others an agreement may also name."""
+    wanted = {s["id"] for s in (sent or {}).get("sessions") or ()}
+    starts: dict[str, float] = {}
+    named = (sent or {}).get("source")
+    for source in sorted(settings.log_sources, key=lambda s: s.id != named):
+        if not wanted - starts.keys():
+            break
+        try:
+            index = proxylogs.load_index(settings, source)
+        except (OSError, ValueError):
+            continue
+        found: dict[str, float] = {}
+        for r in index:
+            if r.session_id in wanted:
+                found[r.session_id] = min(r.time, found.get(r.session_id, r.time))
+        starts = {**found, **starts}
+    return starts
+
+
 @app.get("/runs/{run_id}")
-async def run_page(request: Request, run_id: str) -> Response:
+async def show_run(request: Request, run_id: str) -> Response:
     if user_of(request) is None:
         return to_login(request)
     state = runs.load_run(settings, run_id)
@@ -1426,8 +1522,15 @@ async def run_page(request: Request, run_id: str) -> Response:
         request,
         "run.html",
         run=state,
-        result=runs.result_view(settings, state),
-        counts=runs.run_counts(settings, state),
+        page=run_page.build(
+            state,
+            runs.result_view(settings, state),
+            runs.run_counts(settings, state),
+            runs.frozen_plan(settings, state),
+            _session_starts(state.get("input")),
+            # live.js asks for the page it shows: the run ended in front of its reader.
+            watched=request.headers.get("x-live") == "1",
+        ),
     )
 
 
@@ -1479,13 +1582,16 @@ async def history_page(request: Request, aid: str) -> Response:
         return back(f"/a/{aid}/plan", err=error or "The plan does not load.")
     q = request.query_params
     who, kind, show_all = q.get("who", ""), q.get("kind", ""), q.get("changes") == "all"
+    who, kind = who if who in PARTIES else "", kind if kind in CHANGE_KINDS else ""
     history = list(view.history)
-    if who in PARTIES:
+    if who:
         history = [e for e in history if e.get("party") == who]
-    if kind in CHANGE_KINDS:
+    if kind:
         history = [e for e in history if e.get("kind") in CHANGE_KINDS[kind]]
+    shown = len(history) if show_all else agreement_rows.SHOWN
     changes = {
-        "entries": history if show_all else history[:20],
+        "months": agreement_rows.history(history, shown),
+        "shown": min(shown, len(history)),
         "total": len(history),
         "who": who,
         "kind": kind,
@@ -1512,6 +1618,7 @@ async def plan(request: Request, aid: str) -> Response:
         edit=edit,
         base=f"/a/{aid}",
         aid=aid,
+        just_signed=_just_signed(request, view),
         chat_enabled=bool(settings.anthropic_api_key),
         chat_initial=(
             "Create a plan for this question: " + view.description
@@ -1765,6 +1872,16 @@ async def plan_bundle(request: Request, aid: str) -> Response:
     )
 
 
+def _just_signed(request: Request, view: pv.PlanView | None) -> str | None:
+    """The party whose signature the message in the address says was just stored, when it is
+    there: the page then draws that signature's line, once (parts.js). Decoration only."""
+    msg = request.query_params.get("msg", "")
+    for party in PARTIES:
+        if msg.startswith((f"{party} signature verified", f"Signed as the {party} ")):
+            return party if view and view.signatures[party]["status"] == "ok" else None
+    return None
+
+
 def _sign_next(aid: str, next_path: str) -> str:
     """Where a signature action returns to: the page the Sign button was on, if it names
     one on this site, else the Sign screen."""
@@ -1814,6 +1931,7 @@ async def sign(request: Request, aid: str) -> Response:
             p: pv.server_problem(settings, p) or pv.issuer_problem(settings, p) for p in PARTIES
         },
         why=SIGN_WHY.get(request.query_params.get("why", "")),
+        just_signed=_just_signed(request, view),
     )
 
 

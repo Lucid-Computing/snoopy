@@ -1,0 +1,879 @@
+{# The components of the product, one macro each.
+
+       {% import "_ui.html" as ui with context %}
+
+   A page writes no component by hand but the few shells: a block with a table or a list in
+   it, the explorer, the stages of a run (_stages.html). _kit.html draws every macro (the
+   gallery, kit-a). The classes are those of assets/product/parts.css, base.css and code.css.
+
+   Everything printed here is escaped. The only markup taken as it is comes typed as Markup
+   from the view models (CodeLine.html, Comment.body, MonthDrawing.svg) and from draw_bits of
+   render.py. No macro writes a style attribute, an event attribute or a script: the content
+   policy of the pages allows none.
+
+   The signs, one meaning each:
+     a solid amber square     it leaves the box, or it left. Nothing else is amber
+     dashes, a hollow square  not run: simulated, a test key, no box
+     a cobalt field or edge   yours to act on now (class "beam"): one block a page
+   There is no picture of a plan and none of the box: a plan is named by its name. The one
+   ornament is the texture (texture(), below), and it stands for nothing. #}
+
+{# ------------------------------------------------------------------ icons and marks #}
+
+{# The symbols every icon() points at: Tabler Icons (MIT, assets/product/icons-LICENSE). base.html
+   and bare.html print it once, first in the body. Between the two marks: the same symbols as
+   assets/product/icons.svg (a test keeps them in step; tools/product/icons.py
+   writes both, and says which Tabler drawing each name takes). #}
+{% macro sprite() %}
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+{# icons:start #}
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></symbol>
+<symbol id="i-plans" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2"/><path d="M9 9l1 0"/><path d="M9 13l6 0"/><path d="M9 17l6 0"/></symbol>
+<symbol id="i-runs" viewBox="0 0 24 24"><path d="M7 4v16l13 -8l-13 -8"/></symbol>
+<symbol id="i-data" viewBox="0 0 24 24"><path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0"/><path d="M4 6v6a8 3 0 0 0 16 0v-6"/><path d="M4 12v6a8 3 0 0 0 16 0v-6"/></symbol>
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3 8l4 -16l3 8h4"/></symbol>
+<symbol id="i-how" viewBox="0 0 24 24"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12"/><path d="M19 16h-12a2 2 0 0 0 -2 2"/><path d="M9 8h6"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6l6 -6"/></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></symbol>
+<symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M6 15l6 -6l6 6"/></symbol>
+<symbol id="i-chevrons" viewBox="0 0 24 24"><path d="M8 9l4 -4l4 4"/><path d="M16 15l-4 4l-4 -4"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></symbol>
+<symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M17 7l-10 10"/><path d="M8 7l9 0l0 9"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6"/><path d="M11 13l9 -9"/><path d="M15 4h5v5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10"/></symbol>
+<symbol id="i-check-disc" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 12l2 2l4 -4"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></symbol>
+<symbol id="i-x-disc" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M10 10l4 4m0 -4l-4 4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5l0 14"/><path d="M5 12l14 0"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12l14 0"/></symbol>
+<symbol id="i-dot" viewBox="0 0 24 24"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></symbol>
+<symbol id="i-ring" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></symbol>
+<symbol id="i-pending" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></symbol>
+<symbol id="i-loader" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><path d="M5 13a7 7 0 1 0 14 0a7 7 0 0 0 -14 0"/><path d="M14.5 10.5l-2.5 2.5"/><path d="M17 8l1 -1"/><path d="M14 3h-4"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0"/><path d="M12 16h.01"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9"/><path d="M5 21v-7"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2"/><path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2"/><path d="M7 8v.01"/><path d="M7 16v.01"/></symbol>
+<symbol id="i-box-solid" viewBox="0 0 24 24"><path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2"/><path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2"/><path d="M7 8v.01"/><path d="M7 16v.01"/></symbol>
+<symbol id="i-box-sim" viewBox="0 0 24 24"><path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2"/><path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2"/><path d="M7 8v.01"/><path d="M7 16v.01"/></symbol>
+<symbol id="i-hatch" viewBox="0 0 24 24"><path d="M9 3l6 0"/><path d="M10 9l4 0"/><path d="M10 3v6l-4 11a.7 .7 0 0 0 .5 1h11a.7 .7 0 0 0 .5 -1l-4 -11v-6"/></symbol>
+<symbol id="i-leaves" viewBox="0 0 24 24"><path d="M20 12l-10 0"/><path d="M20 12l-4 4"/><path d="M20 12l-4 -4"/><path d="M4 4l0 16"/></symbol>
+<symbol id="i-enters" viewBox="0 0 24 24"><path d="M14 12l-10 0"/><path d="M14 12l-4 4"/><path d="M14 12l-4 -4"/><path d="M20 4l0 16"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"/></symbol>
+<symbol id="i-sign" viewBox="0 0 24 24"><path d="M3 17c3.333 -3.333 5 -6 5 -8c0 -3 -1 -3 -2 -3s-2.032 1.085 -2 3c.034 2.048 1.658 4.877 2.5 6c1.5 2 2.5 2.5 3.5 1l2 -3c.333 2.667 1.333 4 3 4c.53 0 2.639 -2 3 -2c.517 0 1.517 .667 3 2"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><path d="M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0"/><path d="M15 9h.01"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/></symbol>
+<symbol id="i-review" viewBox="0 0 24 24"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M11.102 17.957c-3.204 -.307 -5.904 -2.294 -8.102 -5.957c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6a19.5 19.5 0 0 1 -.663 1.032"/><path d="M15 19l2 2l4 -4"/></symbol>
+<symbol id="i-comment" viewBox="0 0 24 24"><path d="M8 9h8"/><path d="M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12"/></symbol>
+<symbol id="i-comment-plus" viewBox="0 0 24 24"><path d="M8 9h8"/><path d="M8 13h6"/><path d="M12.01 18.594l-4.01 2.406v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v5.5"/><path d="M16 19h6"/><path d="M19 16v6"/></symbol>
+<symbol id="i-changes" viewBox="0 0 24 24"><path d="M4 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M16 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M11 6h5a2 2 0 0 1 2 2v8"/><path d="M14 9l-3 -3l3 -3"/><path d="M13 18h-5a2 2 0 0 1 -2 -2v-8"/><path d="M10 15l3 3l-3 3"/></symbol>
+<symbol id="i-request" viewBox="0 0 24 24"><path d="M8 9h8"/><path d="M8 13h6"/><path d="M15 18l-3 3l-3 -3h-3a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v5.5"/><path d="M19 16v3"/><path d="M19 22v.01"/></symbol>
+<symbol id="i-commit" viewBox="0 0 24 24"><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M12 3l0 6"/><path d="M12 15l0 6"/></symbol>
+<symbol id="i-branch" viewBox="0 0 24 24"><path d="M5 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M7 8l0 8"/><path d="M9 18h6a2 2 0 0 0 2 -2v-5"/><path d="M14 14l3 -3l3 3"/></symbol>
+<symbol id="i-pull" viewBox="0 0 24 24"><path d="M4 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M16 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M6 8l0 8"/><path d="M11 6h5a2 2 0 0 1 2 2v8"/><path d="M14 9l-3 -3l3 -3"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3"/></symbol>
+<symbol id="i-repo" viewBox="0 0 24 24"><path d="M5 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M7 8l0 8"/><path d="M9 18h6a2 2 0 0 0 2 -2v-5"/><path d="M14 14l3 -3l3 3"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2"/><path d="M9 9l1 0"/><path d="M9 13l6 0"/><path d="M9 17l6 0"/></symbol>
+<symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2"/><path d="M10 13l-1 2l1 2"/><path d="M14 13l1 2l-1 2"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M7 8l-4 4l4 4"/><path d="M17 8l4 4l-4 4"/><path d="M14 4l-4 16"/></symbol>
+<symbol id="i-braces" viewBox="0 0 24 24"><path d="M7 4a2 2 0 0 0 -2 2v3a2 3 0 0 1 -2 3a2 3 0 0 1 2 3v3a2 2 0 0 0 2 2"/><path d="M17 4a2 2 0 0 1 2 2v3a2 3 0 0 0 2 3a2 3 0 0 0 -2 3v3a2 2 0 0 1 -2 2"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227"/></symbol>
+<symbol id="i-model" viewBox="0 0 24 24"><path d="M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12"/><path d="M9 9h6v6h-6l0 -6"/><path d="M3 10h2"/><path d="M3 14h2"/><path d="M10 3v2"/><path d="M14 3v2"/><path d="M21 10h-2"/><path d="M21 14h-2"/><path d="M14 21v-2"/><path d="M10 21v-2"/></symbol>
+<symbol id="i-count" viewBox="0 0 24 24"><path d="M18 16v2a1 1 0 0 1 -1 1h-11l6 -7l-6 -7h11a1 1 0 0 1 1 1v2"/></symbol>
+<symbol id="i-combine" viewBox="0 0 24 24"><path d="M8 7l4 -4l4 4"/><path d="M12 3v5.394a6.737 6.737 0 0 1 -3 5.606a6.737 6.737 0 0 0 -3 5.606v1.394"/><path d="M12 3v5.394a6.737 6.737 0 0 0 3 5.606a6.737 6.737 0 0 1 3 5.606v1.394"/></symbol>
+<symbol id="i-report" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2"/><path d="M9 17v-5"/><path d="M12 17v-1"/><path d="M15 17v-3"/></symbol>
+<symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9l14 0"/><path d="M5 15l14 0"/><path d="M11 4l-4 16"/><path d="M17 4l-4 16"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6"/><path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10"/><path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14"/><path d="M4 20h14"/></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14"/><path d="M3 10h18"/><path d="M10 3v18"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6l11 0"/><path d="M9 12l11 0"/><path d="M9 18l11 0"/><path d="M5 6l0 .01"/><path d="M5 12l0 .01"/><path d="M5 18l0 .01"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M12 7v5l3 3"/><path d="M13 20.94a9 9 0 1 0 -4.087 -.49"/><path d="M4 21h5v-5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13 -8l-13 -8"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14l-4 -4l4 -4"/><path d="M5 10h11a4 4 0 1 1 0 8h-1"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 9l5 -5l5 5"/><path d="M12 4l0 12"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2"/><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4"/><path d="M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -4"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></symbol>
+<symbol id="i-org" viewBox="0 0 24 24"><path d="M3 21l18 0"/><path d="M9 8l1 0"/><path d="M9 12l1 0"/><path d="M9 16l1 0"/><path d="M14 8l1 0"/><path d="M14 12l1 0"/><path d="M14 16l1 0"/><path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008"/></symbol>
+<symbol id="i-panel" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/><path d="M15 4l0 16"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 16v.01"/><path d="M12 13a2 2 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6l16 0"/><path d="M4 12l16 0"/><path d="M4 18l16 0"/></symbol>
+<symbol id="i-signout" viewBox="0 0 24 24"><path d="M10 8v-2a2 2 0 0 1 2 -2h7a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-2"/><path d="M15 12h-12l3 -3"/><path d="M6 15l-3 -3"/></symbol>
+{# icons:end #}
+</svg>
+{% endmacro %}
+
+{# icon("check"), icon("home", 20). 16 px in text (the default), 20 px in the sidebar. One
+   stroke weight at every size. An icon is never alone for a state: a word stands beside it,
+   or the control has an aria-label. #}
+{% macro icon(name, size=16, cls="") -%}
+<svg class="ico{% if cls %} {{ cls }}{% endif %}" width="{{ size }}" height="{{ size }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+
+{# Snoopy's mark: two halves of one box hold one square. Two organisations, one agreed
+   version. One colour, never tilted. seal_mark() is the same drawing used as a state. #}
+{% macro mark(size=20) -%}
+<svg class="mark" viewBox="0 0 24 24" width="{{ size }}" height="{{ size }}" fill="currentColor" aria-hidden="true" focusable="false"><path d="M19.211 3.163A6.5 6.5 0 0 0 15.5 2H8.5A6.5 6.5 0 0 0 2 8.5V15.5A6.5 6.5 0 0 0 3.163 19.211L6.444 15.93A2.1 2.1 0 0 1 6.4 15.5V8.5A2.1 2.1 0 0 1 8.5 6.4H15.5A2.1 2.1 0 0 1 15.93 6.444Z"/><path d="M4.789 20.837A6.5 6.5 0 0 0 8.5 22H15.5A6.5 6.5 0 0 0 22 15.5V8.5A6.5 6.5 0 0 0 20.837 4.789L17.556 8.07A2.1 2.1 0 0 1 17.6 8.5V15.5A2.1 2.1 0 0 1 15.5 17.6H8.5A2.1 2.1 0 0 1 8.07 17.556Z"/><path d="M10.3 9.3H13.7A1 1 0 0 1 14.7 10.3V13.7A1 1 0 0 1 13.7 14.7H10.3A1 1 0 0 1 9.3 13.7V10.3A1 1 0 0 1 10.3 9.3Z"/></svg>
+{%- endmacro %}
+
+{# seal_mark("lab", 16): who has signed a version. The left half is solid when the lab has
+   signed, the right half when the auditor has, the square when both have. signed: none, lab,
+   auditor, both (views.Seal.signed). A word always stands beside it. #}
+{% macro seal_mark(signed, size=16, cls="") -%}
+<svg class="sealmark{% if cls %} {{ cls }}{% endif %}" viewBox="0 0 24 24" width="{{ size }}" height="{{ size }}" aria-hidden="true" focusable="false"><path class="{{ "on" if signed in ("lab", "both") else "off" }}" d="M19.211 3.163A6.5 6.5 0 0 0 15.5 2H8.5A6.5 6.5 0 0 0 2 8.5V15.5A6.5 6.5 0 0 0 3.163 19.211L6.444 15.93A2.1 2.1 0 0 1 6.4 15.5V8.5A2.1 2.1 0 0 1 8.5 6.4H15.5A2.1 2.1 0 0 1 15.93 6.444Z"/><path class="{{ "on" if signed in ("auditor", "both") else "off" }}" d="M4.789 20.837A6.5 6.5 0 0 0 8.5 22H15.5A6.5 6.5 0 0 0 22 15.5V8.5A6.5 6.5 0 0 0 20.837 4.789L17.556 8.07A2.1 2.1 0 0 1 17.6 8.5V15.5A2.1 2.1 0 0 1 15.5 17.6H8.5A2.1 2.1 0 0 1 8.07 17.556Z"/><path class="{{ "on" if signed == "both" else "off" }}" d="M10.3 9.3H13.7A1 1 0 0 1 14.7 10.3V13.7A1 1 0 0 1 13.7 14.7H10.3A1 1 0 0 1 9.3 13.7V10.3A1 1 0 0 1 10.3 9.3Z"/></svg>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ the texture #}
+
+{# texture(): the one ornament of the product, a halftone of small squares in the top right
+   corner of the first block of a page. It is a ground: it stands for nothing, no word and no
+   figure lies on it, and there is one a page at most. Put it first in a block with class
+   "has-tex". assets/product/parts.css, group 6, holds the rule. #}
+{% macro texture() -%}
+<span class="tex" aria-hidden="true"></span>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ what leaves the box #}
+
+{# hd(): the amber square. It leaves the box, or it left. sample: hollow and grey, it did not. #}
+{% macro hd(sample=False) -%}
+<i class="hd{% if sample %} hd-no{% endif %}" aria-hidden="true"></i>
+{%- endmacro %}
+
+{# out("sessions"): the name of a value that leaves the box, behind its square. #}
+{% macro out(name, sample=False) -%}
+<span class="out{% if sample %} out-no{% endif %}">{{ hd(sample) }}<code>{{ name }}</code></span>
+{%- endmacro %}
+
+{# vals(figures, sample): released values in a row of a table: the value over its name. #}
+{% macro vals(figures, sample=False, more=0, most=4) -%}
+{% set rest = more + (figures|length - most if figures|length > most else 0) %}
+<span class="vals">{% for f in figures[:most] %}<span class="val"><b>{{ f.text }}</b>{{ out(f.name, sample) }}</span>{% endfor %}{% if rest %}<span class="val val-more"><b>+{{ rest }}</b><span>more</span></span>{% endif %}</span>
+{%- endmacro %}
+
+{# figs(figures, sample): up to three released values side by side: the name behind its
+   square, the value, large, what it means, its type. The value is printed exactly as it was
+   released. #}
+{% macro figs(figures, sample=False, head=False) -%}
+<div class="figs figs-{{ figures|length }}">
+{% for f in figures %}
+<div class="figc">
+<p class="fig-name">{{ out(f.name, sample) }}</p>
+<p class="fig{% if f.text|length > 9 %} fig-s{% elif f.text|length > 6 %} fig-m{% endif %}"><span class="fig-v">{{ f.text }}</span></p>
+<div class="fig-say">{% if f.has_meaning %}<p class="fig-mean">{{ f.meaning }}</p>{% endif %}<p class="fig-kind">{{ f.type }}{% if f.released_as %}, {{ f.released_as }}{% endif %}</p></div>
+</div>
+{% endfor %}
+</div>
+{%- endmacro %}
+
+{# prog(3): the five stages of a run as five small bars, the third under way. #}
+{% macro prog(at) -%}
+<span class="prog" role="img" aria-label="Stage {{ at }} of 5">{% for n in range(1, 6) %}<i{% if n < at %} class="is-done"{% elif n == at %} class="is-now"{% endif %}></i>{% endfor %}</span>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ versions #}
+
+{# version(2, "f795ebca..."): a version, named. Its number, then the short digest in mono
+   where identity matters. Use it wherever a version is named; no drawing stands for one. #}
+{% macro version(n, digest="") -%}
+<span class="ver"><b>v{{ n }}</b>{% if digest %}<code>{{ digest|short }}</code>{% endif %}</span>
+{%- endmacro %}
+
+{# seal(s, 40): kept for its name. It draws nothing: it prints the version's tag. s:
+   views.Seal. "v2" when s.number is set; the short digest in mono when s.digest is set and
+   size is 40 or more (the sizes that meant "identity"). Otherwise nothing at all.
+   quiet and tray are accepted and ignored. New work calls version(). #}
+{% macro seal(s, size=40, quiet=True, tray=False) -%}
+{% set shown = s and s.digest and size >= 40 %}
+{% if s and (s.number or shown) %}<span class="ver seal">{% if s.number %}<b>v{{ s.number }}</b>{% endif %}{% if shown %}<code>{{ s.digest|short }}</code>{% endif %}</span>{% endif %}
+{%- endmacro %}
+
+{# vtag(s, "Version 2", "Proposed on 29 Dec 2026"): a version's name, its short digest (size
+   40 or more) and one line. #}
+{% macro vtag(s, title, line="", size=40) -%}
+<span class="vtag"><span class="vtag-text"><strong>{{ title }}</strong>{% if s and s.digest and size >= 40 %}<code class="ver-d">{{ s.digest|short }}</code>{% endif %}{% if line %}<span>{{ line }}</span>{% endif %}</span></span>
+{%- endmacro %}
+
+{# digest("sha256:f795..."): the 64 characters in four groups, mono. The filter is render.py's. #}
+{% macro digest(value, id="") -%}
+<span class="digest"{% if id %} id="{{ id }}"{% endif %}>{% for part in value|groups %}<span>{{ part }}</span>{% endfor %}</span>
+{%- endmacro %}
+
+{# small_face(face): the box in one line of text, 16 px. The icon is the same when the run is
+   simulated: its accessible name says so, or, when quiet, the words beside it. #}
+{% macro box(face, size=20, quiet=False) -%}{{ small_face(face, size, quiet) }}{%- endmacro %}
+{% macro small_face(face, size=16, quiet=True) -%}
+{% set px = 16 if size <= 18 else 20 %}
+<svg class="ico face" width="{{ px }}" height="{{ px }}" data-state="{{ face.state }}"{% if face.simulated %} data-sim="true"{% endif %}{% if quiet %} aria-hidden="true"{% else %} role="img" aria-label="{{ face.label }}"{% endif %} focusable="false"><use href="#i-box-{{ "sim" if face.simulated else "solid" }}"/></svg>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ surfaces #}
+
+{# A call block: a plain block without a head. beam: the one that is yours to act on. #}
+{% macro field(s=None, side="", simulated=False, cls="", beam=False, id="", tag="section", tx="") -%}
+<{{ tag }} class="card{% if cls %} {{ cls }}{% endif %}{% if beam %} beam{% endif %}"{% if id %} id="{{ id }}"{% endif %}>
+{{ caller() }}
+</{{ tag }}>
+{%- endmacro %}
+
+{# The header block of an object page: a review, a run. Its name and state, one line, then a strip of facts. The page's actions are in the top bar.
+
+       {% call ui.band("Run 3", pills=(p,), facts=page.facts) %} ... {% endcall %}
+
+   facts: tuple of views.Fact (code=True: mono) or of (label, value) pairs. actions: tuple of
+   views.Action. The caller, if any, gives what stands under the lead. level: 1, the page's
+   one h1. #}
+{% macro band(title, pills=(), facts=(), actions=(), eyebrow="", lead="", tx="", id="", state="", level=1) -%}
+<header class="band has-tex"{% if id %} id="{{ id }}"{% endif %}>
+{{ texture() }}
+<div class="band-top">
+<div class="band-main">
+{% if eyebrow %}<p class="band-eyebrow">{{ eyebrow }}</p>{% endif %}
+<div class="band-title"><h{{ level }} class="t-title">{{ title }}</h{{ level }}>{% for p in pills %}{% if p %}{{ pill(p) }}{% endif %}{% endfor %}</div>
+{% if lead %}<p class="band-lead">{{ lead }}</p>{% endif %}
+{% if caller is defined %}<div class="band-more">{{ caller() }}</div>{% endif %}
+</div>
+{% if actions %}<div class="band-actions">{% for a in actions %}{% if a %}{{ action(a) }}{% endif %}{% endfor %}</div>{% endif %}
+</div>
+{% if facts %}
+<dl class="band-facts">
+{% for f in facts %}
+{% if f.label is defined %}<div><dt>{{ f.label }}</dt><dd{% if f.code %} class="mono"{% endif %}>{{ f["values"]|join(", ") }}{% if f.note %}<small>{{ f.note }}</small>{% endif %}</dd></div>
+{% else %}<div><dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd></div>{% endif %}
+{% endfor %}
+</dl>
+{% endif %}
+</header>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ states #}
+
+{# pill(p): a state, and only a state: a neutral tag, 24 px, the colour is in its glyph. Blue is
+   for what is the reader's, or what is pending. p: views.Pill(text, tone). tone: you, now
+   (running), ok, bad, sim (dashed: drawn, not run), quiet. The state of a version takes the
+   seal: give signed (views.Seal.signed), unless the words say it ("Agreed": both). mark:
+   another icon. #}
+{% macro pill(p, mark="", signed="") -%}
+{% set word = p.text|lower %}
+{% set tones = {"you": "dot", "ok": "check-disc", "bad": "x-disc", "quiet": "ring", "sim": "hatch", "now": "pull"} %}
+<span class="pill pill-{{ p.tone }}{% if word == "changes requested" %} pill-plain{% endif %}">
+{%- if mark %}{{ icon(mark) }}
+{%- elif p.tone == "sim" %}{{ icon("hatch") }}
+{%- elif p.tone == "bad" %}{{ icon("x-disc") }}
+{%- elif "no agreed" in word %}{{ seal_mark(signed or "none", 15) }}
+{%- elif "agreed" in word and p.tone == "ok" %}{{ seal_mark("both", 15) }}
+{%- elif "proposed" in word %}{% if signed %}{{ seal_mark(signed, 15) }}{% else %}{{ icon("pull") }}{% endif %}
+{%- elif "changes requested" in word %}{{ icon("request") }}
+{%- elif "running" in word or "checking" in word or "progress" in word or "under way" in word %}<span class="ring"></span>
+{%- elif "needs you" in word %}{{ icon("eye") }}
+{%- elif "pending" in word %}{{ icon("clock") }}
+{%- elif "not over" in word %}{{ icon("clock") }}
+{%- elif "replaced" in word %}{{ icon("history") }}
+{%- elif "commented" in word %}{{ icon("comment") }}
+{%- elif "signed" in word %}{{ icon("sign") }}
+{%- else %}{{ icon(tones.get(p.tone, "ring")) }}{% endif %}{{ p.text }}</span>
+{%- endmacro %}
+
+{# The mark of a simulated thing. Wherever a run, a stage or a value was not really made. #}
+{% macro simulated(text="Simulated") -%}
+<span class="pill pill-sim">{{ icon("hatch") }}{{ text }}</span>
+{%- endmacro %}
+
+{# The one honest line of a simulated thing: dashed, no wash. h: a views.HelpLink or None. #}
+{% macro sim_note(text, h=None) -%}
+{% set said = text.split(". ", 1) %}
+<p class="simnote">{{ icon("hatch") }}<span class="simnote-text"><span>{% if said|length == 2 and said[0]|length < 40 %}<b>{{ said[0] }}.</b> {{ said[1] }}{% else %}{{ text }}{% endif %}</span>{% if h %}{{ help(h) }}{% endif %}</span></p>
+{%- endmacro %}
+
+{# leaving("3 values leave the box"): amber, and nothing else is. #}
+{% macro leaving(text, sample=False) -%}
+<span class="leaving{% if sample %} leaving-no{% endif %}">{{ hd(sample) }}{{ text }}</span>
+{%- endmacro %}
+
+{# chip("Changed"): one word on a line of a list of changes: "New", "Removed", "Changed". Plain
+   small text in its own colour: it is not a control and not a state. #}
+{% macro chip(text, amber=False) -%}
+{% set word = text|lower %}
+<span class="tag{% if amber %} tag-amber{% elif word == "new" %} tag-new{% elif word == "removed" %} tag-removed{% elif "changed" in word %} tag-changed{% endif %}">{{ text }}</span>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ movement #}
+
+{# The breadcrumb. items: tuple of views.Link; the last one is the page and has no href. #}
+{% macro crumbs(items) -%}
+{% if items %}
+<nav class="crumbs" aria-label="Breadcrumb"><ol>
+{% for item in items %}
+<li>{% if item.href and not loop.last %}<a class="crumb" href="{{ item.href }}"><span>{{ item.text }}</span></a>{% else %}<span class="crumb"{% if loop.last %} aria-current="page"{% endif %}><span>{{ item.text }}</span></span>{% endif %}</li>
+{% endfor %}
+</ol></nav>
+{% endif %}
+{%- endmacro %}
+
+{# The tabs of one object: a track on the frame's tone, the chosen one raised. items:
+   tuple of views.Tab. #}
+{% macro tabs(items, label) -%}
+{% if items %}
+{% set marks = {"plan": "plans", "reviews": "pull", "versions": "pull", "runs": "runs", "settings": "settings", "changes": "changes", "discussion": "comment"} %}
+<nav class="tabs" aria-label="{{ label }}">
+{% for tab in items %}
+<a class="tab" href="{{ tab.href }}"{% if tab.current %} aria-current="page"{% endif %}>{% if marks.get(tab.key) %}{{ icon(marks[tab.key]) }}{% endif %}{{ tab.text }}</a>
+{% endfor %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{# A call block: a child row, or a child card. The whole of it is the link and it ends
+   with the chevron. Inside a row: a mark, then <span class="row-main"><strong>Name</strong>
+   <span>one line</span></span>, then pills. Only text and pictures inside: no other link. #}
+{% macro child(href, card=False, cls="", id="") -%}
+<a class="{{ "card card-child" if card else "row" }}{% if cls %} {{ cls }}{% endif %}" href="{{ href }}"{% if id %} id="{{ id }}"{% endif %}>
+{{ caller() }}
+<span class="chev{% if card %} card-chev{% endif %}" aria-hidden="true">{{ icon("chevron-right") }}</span>
+</a>
+{%- endmacro %}
+
+{# obj(o): a link to another object, an arrow behind it. o: views.Obj. block: it is the last
+   element of a row or card with class "leads", and the whole surface leads there. Without an
+   href the object is gone: the name only. #}
+{% macro obj(o, block=False) -%}
+{% if o.href %}<a class="obj{% if block %} obj-block{% endif %}" href="{{ o.href }}"><span class="obj-name">{{ o.text }}</span>{{ icon("arrow-right") }}</a>
+{%- else %}<span class="obj obj-gone"><span class="obj-name">{{ o.text }}</span></span>
+{%- endif %}
+{%- endmacro %}
+
+{# link_out(l): the one link at the foot of an opened detail, and the header link of a
+   Home section. l: views.Link. "Open steps/sessions.py in Code", with an arrow. #}
+{% macro link_out(l) -%}
+{% if l.href %}<a class="go" href="{{ l.href }}">{{ l.text }}{{ icon("arrow-right") }}</a>{% else %}<span class="t-2">{{ l.text }}</span>{% endif %}
+{%- endmacro %}
+
+{# help(h): the term itself, underlined with dots, with a circled question mark. It
+   opens the help panel on h.topic. Without a script it leads to that topic on "How it works". #}
+{% macro help(h) -%}
+<a class="help" href="/how-it-works#{{ h.entry or h.topic }}" data-help="{{ h.topic }}"{% if h.entry %} data-entry="{{ h.entry }}"{% endif %}>{{ h.text }}{{ icon("help") }}</a>
+{%- endmacro %}
+
+{# info(h): the small information icon beside the title of a thing. It opens the help panel
+   on h.topic, and h.text is its accessible name. Use it in place of an explanation block:
+   a work page says what is, the help says how to read it. h: views.HelpLink. #}
+{% macro info(h) -%}
+<a class="info" href="/how-it-works#{{ h.entry or h.topic }}" data-help="{{ h.topic }}"{% if h.entry %} data-entry="{{ h.entry }}"{% endif %} aria-label="{{ h.text }}">{{ icon("info") }}</a>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ actions #}
+
+{% macro _attrs(given) -%}
+{% for name, value in given.items() %}{% if value is sameas true %} {{ name|replace("_", "-") }}{% elif value is not none and value is not sameas false %} {{ name|replace("_", "-") }}="{{ value }}"{% endif %}{% endfor %}
+{%- endmacro %}
+
+{% macro _look(a, big=False, small=False) -%}
+btn{% if a.look == "main" %} btn-primary{% elif a.look == "quiet" %} btn-ghost{% elif a.look == "danger" %} btn-danger{% endif %}{% if big %} btn-lg{% elif small %} btn-s{% endif %}
+{%- endmacro %}
+
+{# action(a): one button. a: views.Action. It draws, by a.kind:
+     link      a link that looks like a button: it opens the page where the act is done
+     post      a form with one button; flow.js sends it in place
+     dialog    a link to ?dialog=<id> that ui.js opens in place
+     copy      a button that fills the clipboard and says "Copied" in the same width
+     download  a link that saves a file
+     print     a button for the browser's print dialog
+   a.off: it is shown, it cannot be pressed, and the reason stands beside it.
+   a.note: one line beside it. a.beam: this button is the one thing of the page that is
+   yours (nothing more is drawn for it: the main button is already blue).
+   big: 38 px. small: 28 px, inside a row or a line. main: drawn as the page's one main action,
+   ink on light and white on dark, whatever its look; second: the same action stands somewhere else on the page as the main one. #}
+{% macro action(a, big=False, small=False, main=False, second=False) -%}
+{% set look = "btn" if second else _look(a, big, small)|replace("btn btn-ghost", "btn")|replace("btn", "btn btn-primary", 1) if main and a.look != "main" and a.off is none else _look(a, big, small) %}
+{% if a.off is not none or a.note %}<span class="action">{% endif %}
+{%- if a.off is not none %}
+<button class="{{ look }}" type="button" disabled>{{ a.text }}</button>
+{%- elif a.kind == "post" %}
+<form class="inline-form" method="post" action="{{ a.href }}" data-flow{% if a.replace %} data-replace{% endif %}>
+{%- for name, value in a.fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor -%}
+<button class="{{ look }}" type="submit"{% if a.busy %} data-busy="{{ a.busy }}"{% endif %}>{{ a.text }}</button></form>
+{%- elif a.kind == "dialog" %}
+<a class="{{ look }}" href="{{ a.href }}" data-dialog="{{ a.dialog }}">{{ a.text }}</a>
+{%- elif a.kind == "copy" %}
+<button class="{{ look }}" type="button"{% if a.href[:1] == "/" %} data-copy-link="{{ a.href }}"{% else %} data-copy-text="{{ a.href }}"{% endif %}>{{ icon("link" if a.href[:1] == "/" else "copy") }}<span class="copy-label btn-label"><span>{{ a.text }}</span><span class="copy-done" aria-hidden="true">Copied</span></span></button>
+{%- elif a.kind == "download" %}
+<a class="{{ look }}" href="{{ a.href }}" download>{{ icon("download") }}<span class="btn-label">{{ a.text }}</span></a>
+{%- elif a.kind == "print" %}
+<button class="{{ look }}" type="button" data-print>{{ icon("print") }}<span class="btn-label">{{ a.text }}</span></button>
+{%- else %}
+<a class="{{ look }}" href="{{ a.href }}">{{ a.text }}{% if (a.look == "main" or main) and not second %}{{ icon("arrow-right", 17) }}{% endif %}</a>
+{%- endif %}
+{%- if a.off %}<span class="action-note">{{ a.off }}</span>{% endif %}
+{%- if a.note %}<span class="action-note">{{ a.note }}</span>{% endif %}
+{%- if a.off is not none or a.note %}</span>{% endif %}
+{%- endmacro %}
+
+{# button("Add to review", "main", data_busy="Adding"): a bare <button> inside a form of the
+   caller. look: main, plain, quiet, danger. Other arguments become attributes; an underscore
+   becomes a hyphen. type is "submit" unless given. size="s" or "lg". #}
+{% macro button(text, look="plain") -%}
+{% set given = dict(kwargs) %}
+{% set size = given.pop("size", "") %}
+{% set mark = given.pop("mark", "") %}
+{% if "type" not in given %}{% set _ = given.update({"type": "submit"}) %}{% endif %}
+<button class="btn{% if look == "main" %} btn-primary{% elif look == "quiet" %} btn-ghost{% elif look == "danger" %} btn-danger{% endif %}{% if size == "s" %} btn-s{% elif size == "lg" %} btn-lg{% endif %}"{{ _attrs(given) }}>{% if mark %}{{ icon(mark) }}{% endif %}{{ text }}</button>
+{%- endmacro %}
+
+{# copy(text="..."), copy(target="digest"), copy(link="/plans/x"): a small copy button with
+   no words (CP). label is its accessible name. The glyph turns to a check for a moment. #}
+{% macro copy(text="", target="", link="", label="Copy") -%}
+<button class="btn-icon" type="button" aria-label="{{ label }}"{% if target %} data-copy="{{ target }}"{% elif link %} data-copy-link="{{ link }}"{% else %} data-copy-text="{{ text }}"{% endif %}><span class="copy-label">{{ icon("copy") }}{{ icon("check", 16, "copy-done") }}</span></button>
+{%- endmacro %}
+
+{# check_line(c): lab only. "Checked 08:45 UTC." and its quiet button; after the button was
+   pressed its answer stands on the same line. c: views.CheckLine. #}
+{% macro check_line(c, id="check-line") -%}
+<div class="rowline check-line" id="{{ id }}" data-live>
+{% if c.answer %}<span class="{{ "said" if c.answer.tone == "error" else "t-2" }}" role="status">{{ c.answer.text }}</span>{% if c.answer.obj %}{{ obj(c.answer.obj) }}{% endif %}
+{% else %}<span class="t-meta">{{ c.text }}</span>{% endif %}
+{{ action(c.action, small=True) }}
+</div>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ the page frame #}
+
+{# The title row of a plain page: the one h1, what acts on the page at its right (its actions, or
+   a filter given as a call block), and one line under it.
+
+       {{ ui.page_head("Plans", actions=(page.connect,)) }}
+       {% call ui.page_head("Runs") %}<span class="filter-label">Plan</span> ... {% endcall %}
+
+   lead: one sentence under the title. #}
+{% macro page_head(title, pills=(), actions=(), status="", lead="", id="") -%}
+<header class="head"{% if id %} id="{{ id }}"{% endif %}>
+<div class="head-row">
+<div class="head-main">
+<div class="head-title"><h1 class="t-title">{{ title }}</h1>{% for p in pills %}{% if p %}{{ pill(p) }}{% endif %}{% endfor %}</div>
+{% if lead %}<p class="t-lead">{{ lead }}</p>{% endif %}
+</div>
+{% if caller is defined %}<div class="head-actions">{{ caller() }}</div>{% endif %}
+{% if actions %}<div class="head-actions">{% for a in actions %}{% if a %}{{ action(a) }}{% endif %}{% endfor %}</div>{% endif %}
+</div>
+{% if status %}<p class="head-status">{{ status }}</p>{% endif %}
+</header>
+{%- endmacro %}
+
+{# message(m): the answer of the last action, in place. m: views.Message or None. It always
+   writes <div id="message">, empty or not: flow.js puts the focus there after an action. #}
+{% macro message(m) -%}
+{% if m %}<div id="message" class="message{% if m.tone == "error" %} message-error{% endif %}" role="{{ "alert" if m.tone == "error" else "status" }}" tabindex="-1">{{ icon("alert" if m.tone == "error" else "check-disc") }}<div class="message-text"><span>{{ m.text }}</span>{% if m.obj %}{{ obj(m.obj) }}{% endif %}</div></div>
+{%- else %}<div id="message" class="message" tabindex="-1"></div>
+{%- endif %}
+{%- endmacro %}
+
+{# A call block: a block, with one subject. Everything on the sheet is in one, and its name is
+   in its band. title: an h2 unless level says otherwise. help: a views.HelpLink beside it.
+   note: a caption. link: a views.Link at the right of the band ("All plans"). pad: 16 px
+   around the content; leave it out for a table or a list. Never a card in a card. #}
+{% macro card(title="", note="", link=None, cls="", id="", level=2, pad=False, help=None) -%}
+<section class="card{% if cls %} {{ cls }}{% endif %}"{% if id %} id="{{ id }}"{% endif %}>
+{% if title or note or link %}
+<header class="card-head">{% if title %}<h{{ level }} class="t-section">{{ title }}</h{{ level }}>{% endif %}{% if help %}{{ info(help) }}{% endif %}{% if note %}<p class="t-meta">{{ note }}</p>{% endif %}{% if link %}{{ link_out(link) }}{% endif %}</header>
+{% endif %}
+{% if pad %}<div class="card-in">{{ caller() }}</div>{% else %}{{ caller() }}{% endif %}
+</section>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ in place #}
+
+{# A call block: a detail that opens in place. Only for something substantial: a code
+   block, or more than about six lines. Less than that is shown, or deleted. id: so that an
+   address can open it (#claim-cutoff) and flow.js keeps it open. meta: one line under the
+   title. chip: a word at its right ("Changed"). mark: an icon before the title. plain: a
+   quiet line, for "5 unchanged". #}
+{% macro disclosure(id, title, meta="", chip="", open=False, mark="", plain=False, amber=False) -%}
+{% if plain %}
+<details class="plain" id="{{ id }}"{% if open %} open{% endif %}>
+<summary>{{ icon("chevron-right", 16, "caret") }}<span>{{ title }}</span>{% if meta %}<span class="t-meta">{{ meta }}</span>{% endif %}</summary>
+<div class="open-body">{{ caller() }}</div>
+</details>
+{% else %}
+<details class="open" id="{{ id }}"{% if open %} open{% endif %}>
+<summary>{{ icon("chevron-right", 16, "caret") }}{% if mark %}{{ icon(mark) }}{% endif %}<span class="sum-main"><strong>{{ title }}</strong>{% if meta %}<span>{{ meta }}</span>{% endif %}</span>{% if chip %}{{ _chip(chip, amber) }}{% endif %}</summary>
+<div class="open-body">{{ caller() }}</div>
+</details>
+{% endif %}
+{%- endmacro %}
+{% macro _chip(text, amber) -%}{{ chip(text, amber) }}{%- endmacro %}
+
+{# A call block: what goes into the help panel. It is the <section id="panel-body"> that
+   ui.js takes from /help/<topic>. Help only: code is never read in a side panel (a plan's
+   steps and files open in the explorer's wide pane). title: its h2. line: one line under it.
+   close: the address of the page without the panel; without it a button. #}
+{% macro panel_body(title, line="", close="") -%}
+<section class="panel-body" id="panel-body" aria-labelledby="panel-title" tabindex="-1">
+<header class="panel-head">
+<div><h2 class="t-section" id="panel-title">{{ title }}</h2>{% if line %}<p class="t-meta">{{ line }}</p>{% endif %}</div>
+{% if close %}<a class="btn-icon" href="{{ close }}" data-close aria-label="Close">{{ icon("x") }}</a>
+{% else %}<button class="btn-icon" type="button" data-close aria-label="Close">{{ icon("x") }}</button>{% endif %}
+</header>
+<div class="panel-content">
+{{ caller() }}
+</div>
+</section>
+{%- endmacro %}
+
+{# A call block: a dialog. Only for signing, finishing or discarding a review, removing a
+   plan, forgetting a key. open: drawn open by the server (?dialog=<id>); ui.js then makes it
+   modal. close: the address of the page without it, for a reader without a script. The
+   caller ends with <div class="dialog-actions">. A refusal is written in [data-said]. #}
+{% macro dialog(id, title, open=False, close="", wide=False) -%}
+<dialog class="dialog{% if wide %} dialog-wide{% endif %}" id="{{ id }}" aria-labelledby="{{ id }}-title"{% if open %} open{% endif %}>
+<header class="dialog-head">
+<h2 class="t-section" id="{{ id }}-title" tabindex="-1">{{ title }}</h2>
+<a class="btn-icon" href="{{ close or "?" }}" data-close aria-label="Close">{{ icon("x") }}</a>
+</header>
+<div class="dialog-body">
+{{ caller() }}
+</div>
+</dialog>
+{%- endmacro %}
+
+{# confirm(d): a dialog that asks once before something is removed. d: views.ConfirmDialog.
+   "Cancel" closes it; the other button is d.confirm, in red. #}
+{% macro confirm(d, close="") -%}
+{% call dialog(d.id, d.title, d.open, close) %}
+<p class="t-2">{{ d.text }}</p>
+<p class="said" data-said role="alert"></p>
+<div class="dialog-actions"><a class="btn btn-ghost" href="{{ close or "?" }}" data-close>Cancel</a>{{ action(d.confirm) }}</div>
+{% endcall %}
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ lists and figures #}
+
+{# empty(e): an empty place: the icon of what will stand there, one sentence that says what
+   will appear, and the way to make it. e: views.Empty(text, action, caption). mark: the icon.
+   small: inside a block, the sentence alone. #}
+{% macro empty(e, mark="", small=False) -%}
+<div class="empty{% if small %} empty-s{% endif %}">
+{% if not small and mark %}<span class="empty-mark">{{ icon(mark, 20) }}</span>{% endif %}
+<p class="empty-text">{{ e.text }}</p>
+{% if e.action %}{{ action(e.action) }}{% endif %}
+{% if e.caption %}<p class="t-meta">{{ e.caption }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{# facts(rows): a list of facts. rows: tuple of views.Fact(label, values, code, note).
+   code=True: plain mono text. #}
+{% macro facts(rows) -%}
+<dl class="kv">
+{% for row in rows %}
+<dt>{{ row.label }}</dt>
+<dd>{% for value in row.values %}<span>{% if row.code %}<code class="chip">{{ value }}</code>{% else %}{{ value }}{% endif %}</span>{% endfor %}{% if row.note %}<span class="t-meta">{{ row.note }}</span>{% endif %}</dd>
+{% endfor %}
+</dl>
+{%- endmacro %}
+
+{# figure(f): one released value, as a readout: the value in mono with tabular figures (28 px
+   for "poster", 24 for "figure", 20 for "small"), over what it means, then the field's name
+   and type in plain mono. It reads as the output of a computation. f: views.Figure. The value
+   is printed exactly as it was released. simulated: the words "sample value" follow the type;
+   say it once a page instead where you can. #}
+{% macro figure(f, size="figure", simulated=False) -%}
+<div class="stat stat-{{ size }} readout readout-{{ "l" if size == "poster" else "s" if size == "small" else "m" }}">
+<div class="stat-value"><span class="readout-v">{{ f.text }}</span>{% if f.released_as %}<span class="stat-as">{{ f.released_as }}</span>{% endif %}</div>
+{% if f.has_meaning %}<p class="stat-cap">{{ f.meaning }}</p>{% endif %}
+<p class="stat-sub"><code class="chip">{{ f.name }}</code><span>{{ f.type }}</span>{% if simulated %}<span class="stat-sample">sample value</span>{% endif %}</p>
+</div>
+{%- endmacro %}
+
+{# readout("0.071", "share of sessions"): one measured value over a small label, when there is
+   no views.Figure: a count on Home, a total on Data. unit: a few letters after the value.
+   size: "s" 20 px, "m" 24, "l" 28. Put several in <div class="readouts">. #}
+{% macro readout(value, label, unit="", size="m") -%}
+<div class="readout readout-{{ size }}"><span class="readout-v">{{ value }}{% if unit %}<span class="readout-u">{{ unit }}</span>{% endif %}</span><span class="readout-label">{{ label }}</span></div>
+{%- endmacro %}
+
+{# bar(28): a share of a whole, 0 to 100, as an <svg>. limit: where a limit stands, 0 to 100,
+   with limit_text over it. Draw a limit only when the server knows one. #}
+{% macro bar(share, limit=None, limit_text="", simulated=False, label="") -%}
+<svg class="bar{% if simulated %} bar-sim{% endif %}" width="100%" height="8" role="img" aria-label="{{ label or (share ~ " of 100") }}" focusable="false"><rect class="bar-track" x="0" y="0" width="100%" height="8"/><rect class="bar-fill" x="0" y="0" width="{{ share }}%" height="8"/>{% if limit is not none %}<rect class="bar-limit" x="{{ limit }}%" y="-6" width="1" height="20"/>{% if limit_text %}<text class="bar-limit-text" x="{{ limit }}%" y="-10" text-anchor="middle">{{ limit_text }}</text>{% endif %}{% endif %}</svg>
+{%- endmacro %}
+
+{# bars([3, 0, 5, 12], "Sessions a day, December 2026"): blue bars standing on one
+   line. label: its accessible name. labels: the few words under it, spread from left to right
+   ("9 Nov 2026", "27 Dec 2026"). titles: the figure of each bar, for its <title>. height: of the
+   tallest bar, in px. The drawing takes the width of its place: x is in percent, so a bar
+   keeps its corners. #}
+{% macro bars(values, label, labels=(), tone="", height=84, titles=()) -%}
+{% set top = [(values|max) if values else 0, 1]|max %}
+{% set step = 100 / ([values|length, 1]|max) %}
+<figure class="chart">
+<svg class="chart-bars" fill="url(#bar-ink)" width="100%" height="{{ height + 1 }}" role="img" aria-label="{{ label }}" focusable="false">
+{% for v in values %}{% set x = loop.index0 * step %}{% if v > 0 %}{% set h = [(v / top * height)|round|int, 2]|max %}<rect class="chart-bar" x="{{ (x + step * 0.1)|round(2) }}%" y="{{ height - h }}" width="{{ (step * 0.8)|round(2) }}%" height="{{ h }}" rx="1.5">{% if titles %}<title>{{ titles[loop.index0] }}</title>{% endif %}</rect>{% endif %}{% endfor %}
+<line class="chart-zero" x1="0" x2="100%" y1="{{ height + 0.5 }}" y2="{{ height + 0.5 }}"/>
+</svg>
+{% if labels %}<figcaption class="chart-axis">{% for text in labels %}<span>{{ text }}</span>{% endfor %}</figcaption>{% endif %}
+</figure>
+{%- endmacro %}
+
+{# month(d): a month drawn on the server, one column a day. d: views.MonthDrawing. #}
+{% macro month(d, caption=True) -%}
+<figure class="month">{{ d.svg }}{% if caption %}<figcaption class="t-meta">{{ d.caption }}</figcaption>{% endif %}</figure>
+{%- endmacro %}
+
+{# leaves(title, fields, note): what leaves the box. Amber, and only this is. fields: tuple
+   of views.ExitField(name, type, new). #}
+{% macro leaves(title, fields, note="") -%}
+<div class="leaves">
+<div class="leaves-head">{{ icon("leaves") }}<span>{{ title }}</span></div>
+<ul class="leaves-list">
+{% for f in fields %}<li class="leaves-item"><code>{{ f.name }}</code><span>{{ f.type }}</span>{% if f.new %}{{ chip("New") }}{% endif %}</li>{% endfor %}
+</ul>
+{% if note %}<p class="leaves-note">{{ note }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{# quote(text, by): words of someone else (a commit message, a description), as a quotation.
+   by: the line that says whose words they are. text may be Markup (prose.py). #}
+{% macro quote(text, by="") -%}
+<figure class="quote">{% if by %}<figcaption class="t-meta">{{ by }}</figcaption>{% endif %}<blockquote>{{ text }}</blockquote></figure>
+{%- endmacro %}
+
+{# event(r): a row of Activity. r: views.ActivityRow. A small tile with the event's icon (green
+   when something is agreed, finished or resolved, red when it failed), the sentence, the plan
+   when the sentence does not name it,
+   the link to its object (the whole row leads there), the time. Put the rows of one day in
+   <ol class="activity">. #}
+{% macro event(r, plan=True) -%}
+{% set marks = {"connected": "plus", "proposed": "commit", "back": "undo", "reverted": "undo", "not_built": "alert", "source": "data", "removed": "trash", "reviewed": "review", "requested": "request", "withdrew": "undo", "commented": "comment", "line": "comment", "resolved": "check", "signed": "sign", "approved": "sign", "agreed": "lock", "started": "play", "finished": "check", "stopped": "x-disc", "interrupted": "x-disc"} %}
+{% set tones = {"agreed": "ok", "finished": "ok", "resolved": "ok", "not_built": "bad", "stopped": "bad", "interrupted": "bad"} %}
+<li class="act{% if r.obj and r.obj.href %} leads{% endif %}{% if r.failed %} act-failed{% elif tones.get(r.kind) %} act-{{ tones.get(r.kind) }}{% endif %}">
+<span class="act-mark">{{ icon(marks.get(r.kind, "dot")) }}</span>
+<span class="act-text">{{ r.text }}{% if plan and r.plan and r.plan not in r.text %} <span class="act-plan">{{ r.plan }}</span>{% endif %}</span>
+{% if r.obj %}{{ obj(r.obj, block=True) }}{% endif %}
+<time datetime="{{ r.at }}">{{ r.time }}</time>
+</li>
+{%- endmacro %}
+
+{# A call block: one entry of a discussion. e: views.Entry. What somebody wrote is a box: the
+   avatar, a head with who, what, when and the outcome, then the text, then what the caller
+   gives, its threads. What merely happened is one slim line. Put them in <div class="entries">. #}
+{% macro entry(e) -%}
+{% set marks = {"proposed": "commit", "back": "undo", "review": "review", "comment": "comment", "line": "comment", "signed": "sign", "withdrew": "undo", "agreed": "lock", "replaced": "history", "ended": "minus", "resolved": "check"} %}
+{% set named = e.who and e.text.startswith(e.who) %}
+{% if e.who and (e.body or caller is defined) %}
+<article class="entry entry-box entry-{{ e.kind }}" id="{{ e.id }}">
+{{ avatar(e.initials, e.party) }}
+<div class="entry-card">
+<header class="entry-head"><p class="entry-text">{% if named %}<strong>{{ e.who }}</strong>{{ e.text[e.who|length:] }}{% else %}{{ e.text }}{% endif %}</p><span class="t-meta">{% if e.org %}{{ e.org }}, {% endif %}<time datetime="{{ e.at }}">{{ e.at|moment }}</time></span>{% if e.pill %}{{ pill(e.pill) }}{% endif %}</header>
+{% if e.body %}<div class="entry-body comment-body">{{ e.body }}</div>{% endif %}
+{% if caller is defined %}{{ caller() }}{% endif %}
+</div>
+</article>
+{% else %}
+<div class="entry entry-event entry-{{ e.kind }}" id="{{ e.id }}">
+<span class="entry-mark">{{ icon(marks.get(e.kind, "dot")) }}</span>
+<p class="entry-text">{% if named %}<strong>{{ e.who }}</strong>{{ e.text[e.who|length:] }}{% else %}{{ e.text }}{% endif %}</p>{% if e.pill %}{{ pill(e.pill) }}{% endif %}
+<time class="t-meta" datetime="{{ e.at }}">{{ e.at|moment }}</time>{% if e.obj %}{{ obj(e.obj) }}{% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ people and comments #}
+
+{% macro avatar(initials, party="", small=False) -%}
+<span class="avatar{% if small %} avatar-s{% endif %}{% if party %} avatar-{{ party }}{% endif %}" aria-hidden="true">{{ initials }}</span>
+{%- endmacro %}
+
+{# people(c): who wrote a comment and when. c: views.Comment. #}
+{% macro people(c) -%}
+<div class="comment-head">{{ avatar(c.initials, c.party, small=True) }}<strong>{{ c.who }}</strong><span class="t-meta">{{ c.org }}, <time datetime="{{ c.at }}">{{ c.at|moment }}</time></span>{% if caller is defined %}{{ caller() }}{% endif %}</div>
+{%- endmacro %}
+
+{# comment(c): one comment: who, when, and what was said. #}
+{% macro comment(c) -%}
+<div class="comment">{{ people(c) }}<div class="comment-body">{{ c.body }}</div></div>
+{%- endmacro %}
+
+{# A call block: the card of a thread or of a pending comment. pending: a dashed blue
+   border, only its author sees it. resolved: an outline. Under a line of code, put it in
+   <div class="under">. #}
+{% macro thread_frame(id, pending=False, resolved=False, cls="") -%}
+<div class="thread{% if pending %} thread-pending{% endif %}{% if resolved %} thread-resolved{% endif %}{% if cls %} {{ cls }}{% endif %}" id="{{ id }}">
+{{ caller() }}
+</div>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ forms #}
+
+{# A text field with its label. hint: one line under it. error: what was refused, under the
+   field, and the field is marked. Other arguments become attributes of the <input>
+   (type, placeholder, autocomplete, required, id, mono=True for an address or a path). #}
+{% macro text_field(name, label, value="", hint="", error="") -%}
+{% set given = dict(kwargs) %}
+{% set id = given.pop("id", "f-" ~ name) %}
+{% set mono = given.pop("mono", False) %}
+{% if "type" not in given %}{% set _ = given.update({"type": "text"}) %}{% endif %}
+<div class="form-row">
+<label class="label" for="{{ id }}">{{ label }}</label>
+<input class="input{% if mono %} input-mono{% endif %}" id="{{ id }}" name="{{ name }}" value="{{ value }}"{% if error %} aria-invalid="true"{% endif %}{% if error or hint %} aria-describedby="{{ id }}-{{ "error" if error else "hint" }}"{% endif %}{{ _attrs(given) }}>
+{% if error %}<p class="error" id="{{ id }}-error">{{ icon("alert", 16) }}<span>{{ error }}</span></p>
+{% elif hint %}<p class="hint" id="{{ id }}-hint">{{ hint }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{# A text area with its label. Other arguments become attributes (rows, placeholder, id,
+   hint="one line under it"). #}
+{% macro text_area(name, label, value="", error="", required=False) -%}
+{% set given = dict(kwargs) %}
+{% set id = given.pop("id", "f-" ~ name) %}
+{% set hint = given.pop("hint", "") %}
+<div class="form-row">
+<label class="label" for="{{ id }}">{{ label }}</label>
+<textarea class="textarea" id="{{ id }}" name="{{ name }}"{% if required %} required{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if error or hint %} aria-describedby="{{ id }}-{{ "error" if error else "hint" }}"{% endif %}{{ _attrs(given) }}>{{ value }}</textarea>
+{% if error %}<p class="error" id="{{ id }}-error">{{ icon("alert", 16) }}<span>{{ error }}</span></p>
+{% elif hint %}<p class="hint" id="{{ id }}-hint">{{ hint }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{# A call block: a radio card, one choice among a few. The caller gives
+   <strong>Title</strong><span>one sentence</span>. off: the reason it cannot be chosen,
+   printed in the card. Other arguments become attributes of the <input> (data_outcome=...).
+   Put the cards in <div class="choices" role="radiogroup" aria-label="...">. #}
+{% macro choice(name, value, checked=False, off=None) -%}
+<label class="choice"><input type="radio" name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %}{% if off is not none %} disabled{% endif %}{{ _attrs(kwargs) }}><span class="choice-mark"></span><span class="choice-text">{{ caller() }}{% if off %}<span class="choice-off">{{ off }}</span>{% endif %}</span></label>
+{%- endmacro %}
+
+{# check("viewed", "Viewed"): a checkbox with its label. #}
+{% macro check(name, label, checked=False, value="1") -%}
+<label class="check"><input type="checkbox" name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %}{{ _attrs(kwargs) }}>{{ label }}</label>
+{%- endmacro %}
+
+{# period(p): a radio card of the period picker. p: views.PeriodCard. The month's name, the
+   month as a small chart, two counts in mono, its state. Put the cards in
+   <div class="periods" role="radiogroup" aria-label="Period">. The chosen card has a blue
+   border. #}
+{% macro period(p, name="period") -%}
+<label class="period"><input type="radio" name="{{ name }}" value="{{ p.id }}"{% if p.chosen %} checked{% endif %}{{ _attrs(kwargs) }}>
+<span class="period-head"><span class="period-month">{{ p.month }}<small>{{ p.year }}</small></span><span class="period-mark"></span></span>
+{% if p.days %}{{ p.days.svg }}{% endif %}
+<span class="period-figs"><span><b>{{ p.sessions|number }}</b><span>{{ "session" if p.sessions == 1 else "sessions" }}</span></span><span><b>{{ p.records|number }}</b><span>{{ "record" if p.records == 1 else "records" }}</span></span></span>
+{% if p.pill %}<span class="period-note">{{ icon("clock") }}{{ p.pill.text }}</span>{% endif %}
+</label>
+{%- endmacro %}
+
+{# filters(choices, "Kind"): a filter of this page, as a segmented control. choices:
+   tuple of views.FilterChoice(text, href, current). Never tabs. #}
+{% macro filters(choices, label) -%}
+{% if choices %}
+<nav class="seg" aria-label="{{ label }}">
+{% for c in choices %}<a class="seg-item" href="{{ c.href }}"{% if c.current %} aria-current="true"{% endif %}>{{ c.text }}</a>{% endfor %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{# picker(choices, "Version"): one of a few, behind a field that opens: a version selector, a
+   base to compare with. choices: tuple of views.BaseChoice or FilterChoice (text, href,
+   current). mark: an icon before the current choice ("branch" for a version selector). #}
+{% macro picker(choices, label, mark="") -%}
+{% if choices %}
+<details class="menu picker" data-menu>
+<summary aria-label="{{ label }}{% for c in choices %}{% if c.current %}: {{ c.text }}{% endif %}{% endfor %}">{% if mark %}{{ icon(mark) }}{% endif %}{% for c in choices %}{% if c.current %}<span>{{ c.text }}</span>{% endif %}{% endfor %}{{ icon("chevron-down", 16) }}</summary>
+<div class="menu-pop">
+{% for c in choices %}<a class="menu-item" href="{{ c.href }}"{% if c.current %} aria-current="true"{% endif %}><span>{{ c.text }}</span>{{ icon("check", 16, "menu-tick") }}</a>{% endfor %}
+</div>
+</details>
+{% endif %}
+{%- endmacro %}
+
+{# explorer_item("Sessions", "?item=step-1", current=True, n="1"): one line of the explorer's
+   list (plan.html has the shell around it). n: a step's number. mark: an icon name instead.
+   meta: a few characters at the right ("python", "+3"). mono: the text is a path.
+   tone="amber": a value that leaves the box. #}
+{% macro explorer_item(text, href, current=False, n="", mark="", meta="", mono=False, tone="") -%}
+<a title="{{ text }}" class="explorer-item{% if tone %} explorer-{{ tone }}{% endif %}" href="{{ href }}"{% if current %} aria-current="true"{% endif %}>{% if n %}<span class="explorer-n">{{ n }}</span>{% elif tone == "amber" %}{{ hd() }}{% elif mark %}{{ icon(mark) }}{% endif %}<span class="explorer-name{% if mono %} mono{% endif %}">{{ text }}</span>{% if meta %}<span class="explorer-meta">{{ meta }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ code #}
+
+{# count(3, 2): lines added and removed. #}
+{% macro count(added, removed) -%}
+<span class="count count-add" aria-label="{{ added }} added">+{{ added }}</span><span class="count count-del" aria-label="{{ removed }} removed">&minus;{{ removed }}</span>
+{%- endmacro %}
+
+{# Code lines. hunks: tuple of views.Hunk. diff: two gutters and a sign, else one gutter.
+   As a call block with one argument it gets each line and gives what stands under it:
+
+       {% call(line) ui.code_lines(f.hunks, f.diff, file=f.path, anchor=f.anchor, action=form.action) %}
+       {% if line.threads or line.pending %}<div class="under"> ... </div>{% endif %}
+       {% endcall %}
+
+   anchor: the id of the file; a line then has the id "<anchor>-L<n>". A line that
+   can_comment has its number as a button with data-line, data-file and data-action, which
+   pages/version.js reads. #}
+{% macro code_lines(hunks, diff=False, file="", anchor="", action="") -%}
+<div class="{{ "diff" if diff else "lines" }} highlight">
+{% for hunk in hunks %}
+{% if hunk.title %}<div class="ln-hunk">{{ hunk.title }}</div>{% endif %}
+{% for line in hunk.lines %}
+{% set n = line.new if line.new is not none else line.old %}
+<div class="ln{% if line.sign == "+" %} ln-add{% elif line.sign == "-" %} ln-del{% endif %}{% if line.marked %} is-marked{% endif %}{% if line.ranged %} is-ranged{% endif %}"{% if anchor and line.new is not none %} id="{{ anchor }}-L{{ line.new }}"{% endif %}>
+{%- if diff %}<span class="ln-n">{{ line.old if line.old is not none else "" }}</span>{% endif -%}
+<span class="ln-n">{% if line.can_comment %}<button class="ln-btn" type="button" data-line="{{ n }}" data-file="{{ file }}"{% if action %} data-action="{{ action }}"{% endif %} aria-label="Comment on line {{ n }}">{{ n }}</button>{% else %}{{ line.new if line.new is not none else "" }}{% endif %}</span>
+{%- if diff %}<span class="ln-s"{% if line.sign == "+" %} title="Added"{% elif line.sign == "-" %} title="Removed"{% endif %}>{% if line.sign == "+" %}+{% elif line.sign == "-" %}&minus;{% endif %}</span>{% endif -%}
+<span class="ln-t">{{ line.html }}</span></div>
+{% if caller is defined %}{{ caller(line) }}{% endif %}
+{% endfor %}
+{% endfor %}
+</div>
+{%- endmacro %}
+
+{# excerpt(e): the few lines behind a claim, a value, a step, a thread or a reason.
+   e: views.Excerpt(path, place, diff, hunks). #}
+{% macro excerpt(e) -%}
+<div class="code">
+<div class="code-head">{{ icon("file-code" if ".py" in e.place else "file") }}<span class="code-name">{{ e.place }}</span></div>
+{{ code_lines(e.hunks, e.diff) }}
+</div>
+{%- endmacro %}
+
+{# file_bar(f): the bar of a file, which folds it. It is the <summary> of
+   <details class="file" id="{{ f.anchor }}"{% if f.open %} open{% endif %}>. f: views.FileView.
+   The file's whole text stands in a hidden <pre> beside the bar, for its copy button. #}
+{% macro file_bar(f) -%}
+<summary class="file-head">{{ icon("chevron-right", 16, "caret") }}<span class="code-name">{{ f.path }}</span><span class="code-note">{{ f.note }}</span>{% if f.diff %}{{ count(f.added, f.removed) }}{% endif %}{{ copy(target=f.anchor ~ "-text", label="Copy " ~ f.path) }}{% if f.download %}{{ action(f.download, small=True) }}{% endif %}</summary>
+<pre id="{{ f.anchor }}-text" hidden>{{ f.text }}</pre>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------ kept for their names #}
+
+{# flow_side(side, "in"): kept for its name. What goes into the box, or what comes out of it,
+   as three plain lines. side: views.FlowSide(label, figure, state, real). New work says this
+   in a band's facts and in the list of stages. #}
+{% macro flow_side(side, way="in") -%}
+<div class="io io-{{ way }} {{ "is-real" if side.real else "is-hollow" }}">
+<span class="io-label">{{ icon("enters" if way == "in" else "leaves") }}{{ side.label }}</span>
+<strong class="io-figure">{{ side.figure }}</strong>
+<span class="io-state">{{ side.state }}</span>
+</div>
+{%- endmacro %}
+
+{# stage_io(face, goes_in, comes_out): kept for its name. The two sides in a row; the box is
+   no longer drawn. face and size are accepted and ignored. #}
+{% macro stage_io(face, goes_in, comes_out, size=0) -%}
+<div class="stage-io">
+{{ flow_side(goes_in, "in") }}
+{{ flow_side(comes_out, "out") }}
+</div>
+{%- endmacro %}

@@ -1,0 +1,44 @@
+{# The request for changes : a thing of its own on the version, above the
+   tabs, on every tab. Never a comment.
+
+       {% from "_request.html" import request with context %}
+       {{ request(head.request) }}      r: views.RequestBlock
+
+   Open: who asked, their words as a quotation, how many comments are open, then the part for
+   the reader. The lab reads what to do and can look for the commit that answers it. The
+   auditor can withdraw it. Withdrawn or answered: one line that opens in place.
+   version.html wraps it in <div id="request-block" data-live>. Styles: pages/version.css. #}
+{% import "_ui.html" as ui with context %}
+
+{% macro request(r) %}
+{% set there = page.tab == "discussion" %}{# the link leads there #}
+{% if r.open %}
+<section class="card ver-request" aria-labelledby="request-title">
+<header class="card-head">{{ ui.icon("request") }}<h2 class="t-section" id="request-title">{{ r.title }}</h2><p class="t-meta">{{ r.who }}, <time datetime="{{ r.at }}">{{ r.at|moment }}</time></p></header>
+<div class="ver-request-text">
+<blockquote class="ver-request-quote">{{ r.text }}</blockquote>
+{% if r.comments %}<p class="ver-request-open">{{ ui.icon("comment") }}<span>{{ r.comments }}</span></p>{% endif %}
+</div>
+{% if r.todo or r.check or (r.out and not there) or r.withdraw or r.copy %}
+<div class="card-foot ver-request-foot">
+{% if r.todo %}<p class="ver-request-todo">{{ r.todo }}</p>{% endif %}
+<div class="ver-request-acts end">
+{% if r.check %}{{ ui.check_line(r.check) }}{% endif %}
+{% if r.withdraw %}{{ ui.action(r.withdraw, small=True) }}{% endif %}
+{% if r.copy %}{{ ui.action(r.copy, small=True) }}{% endif %}
+{% if r.out and not there %}{{ ui.link_out(r.out) }}{% endif %}
+</div>
+</div>
+{% endif %}
+</section>
+{% else %}
+<details class="card plain ver-request-ended" id="request-{{ r.id }}">
+<summary>{{ ui.icon("chevron-right", 16, "caret") }}{{ ui.icon("request") }}<span>{{ r.title }}</span>{% if r.ended %} <span class="t-meta">{{ r.ended }}</span>{% endif %}</summary>
+<div class="open-body">
+<p class="t-meta">{{ r.who }}, <time datetime="{{ r.at }}">{{ r.at|moment }}</time></p>
+<blockquote class="ver-request-quote">{{ r.text }}</blockquote>
+{% if r.ended_obj %}<p>{{ ui.obj(r.ended_obj) }}</p>{% endif %}
+</div>
+</details>
+{% endif %}
+{% endmacro %}

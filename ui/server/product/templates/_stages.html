@@ -1,0 +1,51 @@
+{# The five stages of a run.
+
+       {% import "_stages.html" as st with context %}
+       {{ st.stages(page.stages, page.live, simulated, took) }}
+
+   run: views.RunStages. A stage: views.StageView. One row a stage: its number in a tile, the
+   tiles joined by a line because they run in order; its name; what it recorded; its state in a
+   word with a mark; how long it took. Blue is under way, red failed, a dashed tile simulated,
+   grey not done or still to come. The stage a run is at carries aria-current="step".
+
+   took: how long the whole run took. A real run that finished opens with a bar of its time,
+   five parts in true proportion, and the total above it.
+
+   Styles: assets/product/pages/run.css. #}
+{% import "_ui.html" as ui with context %}
+
+{# The five parts of a run's time, in percent of the whole, and a gap of 0.25 between two. A part
+   is never less than about 0.4 %; what that adds is taken from all, so that they fill the bar. #}
+{% macro _measure(stages, took) -%}
+{% set at = namespace(x=0, whole=0, sum=0) %}
+{% for s in stages %}{% set at.whole = at.whole + s.took|seconds %}{% endfor %}
+{% if at.whole > 0 %}
+{% for s in stages %}{% set at.sum = at.sum + [100 * s.took|seconds / at.whole, 0.4]|max %}{% endfor %}
+<div class="run-measure">
+<p class="run-took"><span>Time of each stage</span><span>Total <b>{{ took }}</b></span></p>
+<svg class="run-segs" width="100%" height="26" role="img" aria-label="The time of each stage, in proportion" focusable="false">
+{% for s in stages %}{% set share = [100 * s.took|seconds / at.whole, 0.4]|max * (100 - 0.25 * (stages|length - 1)) / at.sum %}<rect x="{{ at.x|round(2) }}%" y="0" width="{{ share|round(2) }}%" height="26" rx="3"><title>{{ s.title }}: {{ s.took }}</title></rect>{% if share > 20 %}<text x="{{ (at.x + 0.9)|round(2) }}%" y="17.5">{{ s.title }}</text>{% endif %}{% set at.x = at.x + share + 0.25 %}{% endfor %}
+</svg>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro stages(run, live=False, simulated=False, took="") -%}
+{% set marks = {"done": "check", "simulated": "hatch", "failed": "alert"} %}
+<section class="card" aria-labelledby="run-stages-title">
+<header class="card-head"><h2 class="t-section" id="run-stages-title">Stages</h2>{{ ui.info(run.help) }}{% if run.leave_note %}<p class="t-meta head-end">{{ run.leave_note }}</p>{% endif %}</header>
+{% if not simulated and run.stages|rejectattr("state", "equalto", "done")|list|length == 0 %}{{ _measure(run.stages, took) }}{% endif %}
+<div id="run-stages"{% if live %} data-live{% endif %}>
+<ol class="stages">
+{% for s in run.stages %}
+<li class="stage-line" id="stage-{{ s.n }}" data-state="{{ s.state }}"{% if s.current %} aria-current="step"{% endif %}>
+<span class="stage-n">{{ s.n }}</span>
+<span class="stage-name"><strong>{{ s.title }}</strong>{% for line in s.recorded %}<span class="stage-rec">{{ line }}</span>{% endfor %}</span>
+<span class="stage-state">{% if s.state == "running" %}<span class="ring"></span>{% elif marks.get(s.state) %}{{ ui.icon(marks[s.state]) }}{% endif %}{{ s.word }}</span>
+<span class="stage-time">{{ s.took }}</span>
+</li>
+{% endfor %}
+</ol>
+</div>
+</section>
+{%- endmacro %}

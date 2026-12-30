@@ -1,0 +1,34 @@
+/* Snoopy, the product: the table of runs (templates/_runrow.html), on Home, Runs and a plan.
+   Needs tokens.css, base.css, parts.css. Classes start with "runs-". */
+
+.runs-said { font-size: var(--fs-small); line-height: 18px; color: var(--ink-2); display: block; max-width: 44ch; }
+.runs-said.is-bad { color: var(--red); }
+.runs-t .vals { flex-wrap: nowrap; }
+.runs-t .val > b { white-space: nowrap; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; }
+/* a very long name is cut, so that the state and the time stay in sight: the run's page has it whole */
+.runs-t .val .out { max-width: 18ch; }
+.runs-t .val .out code, .runs-t td > .sub { overflow: hidden; text-overflow: ellipsis; }
+.runs-t td > .sub { max-width: 20ch; white-space: nowrap; }
+.runs-t td > .sub:has(code) { max-width: 15ch; }
+.runs-t td.r > .sub { margin-left: auto; }
+.runs-t .pills { flex-wrap: nowrap; }
+/* a row holds two lines already: a table that is short of room, and only then, may take both for a
+   month, a date (it breaks before its time) and the signs of a state */
+@media (max-width: 1500px) {
+  .runs-t td.nw:not(:first-child, :has(.table-link)), .runs-t td.nw:not(:first-child, :has(.table-link)) time { white-space: normal; }
+  .runs-t td.r time { display: inline-block; min-width: 82px; }
+  .runs-t .pills { flex-wrap: wrap; }
+  .runs-t .vals { gap: 6px 16px; }
+  /* the three values, then "+1 more" under them */
+  .runs-t .vals:has(> .val-more) { flex-wrap: wrap; max-width: 330px; }
+}
+@media (max-width: 1290px) {
+  .runs-t .vals { gap: 6px 12px; }
+  .runs-t .val .out { max-width: 15ch; }
+  .runs-t td > .sub { max-width: 15ch; }
+}
+@media (max-width: 1180px) {
+  .runs-t .vals { column-gap: 10px; }
+  .runs-t .val .out { max-width: 13ch; }
+  .runs-t td > .sub, .runs-t td > .sub:has(code) { max-width: 13ch; }
+}

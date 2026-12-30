@@ -1,0 +1,101 @@
+{# The review of one version. Its page exists for ever, and shows only what belongs to the
+   review: nothing that the Plan tab already shows.
+
+   One header for both tabs: "Version 2", its state behind its seal, the
+   lab's commit subject, who acts next; then a strip with its digest, the two signatures, the
+   one link out, "Browse the plan at version 2", and the one action. A blue edge when it is
+   the reader's turn. Then, in this order: the answer of the last
+   action, the standing notices, the request for changes, the tabs, the tab.
+
+   Tabs: Changes (what changes in plain words, then the files as diffs at full width) and
+   Discussion. They move sideways and keep everything above them. Signing, finishing and
+   discarding a review are dialogs; with no script a dialog is drawn open by ?dialog=<id>.
+
+   Live regions (flow.js): version-head (it carries data-seen), version-notices,
+   request-block, version-tabs. The tab itself is never swapped.
+
+   page: views.VersionPage. Partials: _summary.html, _code.html, _discussion.html,
+   _request.html, _threads.html, _sign.html, _finish.html. Styles: pages/version.css, and
+   parts.css for a help topic shown in place. Scripts: pages/version.js, pages/sign.js. #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% from "_planhead.html" import ver with context %}
+{% from "_request.html" import request with context %}
+{% from "_sign.html" import sign_dialog with context %}
+{% from "_finish.html" import finish_dialog with context %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ asset("pages/version.css") }}">
+{# A help topic in a dialog brings this sheet. Linked from the start, so that flow.js can put a
+   page with such a dialog in the place of one without. #}
+<link rel="stylesheet" href="{{ asset("pages/help.css") }}">
+{% endblock %}
+
+{% block scripts %}
+<script src="/assets/sign.js?v={{ shell.assets }}" defer></script>
+<script src="{{ asset("pages/sign.js") }}" defer></script>
+<script src="{{ asset("pages/version.js") }}" defer></script>
+{% endblock %}
+
+{% block content %}
+{% set head = page.head %}
+{% set tab_now = head.tabs | selectattr("current") | list %}
+{% set here = tab_now[0].href if tab_now else head.tabs[0].href %}
+
+{% set bar = page.code.bar if page.tab == "changes" and page.code else None %}
+{% set signs = head.signatures.split(". ") %}
+<div class="stack" id="version-head" data-live data-seen="{{ head.seen }}">
+<header class="band has-tex ver-band{% if head.yours and head.action and not bar %} beam{% endif %}">
+{{ ui.texture() }}
+<div class="band-top">
+<div class="band-main">
+<div class="band-title"><h1 class="t-title">{{ head.title }}</h1>{{ ui.pill(head.pill, signed=(head.seal.signed if head.seal else "")) }}</div>
+{% if head.subject %}<p class="band-lead ver-subject">{{ head.subject }}</p>{% endif %}
+<p class="ver-band-status">{{ head.status }}</p>
+</div>
+</div>
+<div class="band-facts ver-strip">
+{% if head.digest %}<dl><dt>Digest</dt><dd>{{ ver(head.n, head.digest) }}</dd></dl>{% endif %}
+<dl class="ver-signs"><dt>Signatures</dt><dd class="ver-head-signs">{{ ui.seal_mark(head.seal.signed if head.seal else "none", 20) }}<span>{% if signs|length == 2 and ": " in signs[0] and ": " in signs[1] %}{% for one in signs %}<span class="ver-sign-one">{{ one }}{% if not loop.last %}. {% endif %}</span>{% endfor %}{% else %}{{ head.signatures }}{% endif %}</span></dd></dl>
+<div class="ver-strip-end">
+{% if head.own_signature %}{{ ui.action(head.own_signature) }}{% endif %}
+{% if head.browse %}{{ ui.link_out(head.browse) }}{% endif %}
+{% if head.action %}{{ ui.action(head.action, second=bar is not none) }}{% endif %}
+</div>
+</div>
+</header>
+</div>
+
+{{ ui.message(message) }}
+
+<div class="ver-notices" id="version-notices" data-live{% if not head.notices %} hidden{% endif %}>
+{% for n in head.notices %}
+<div class="notice" id="{{ n.key }}">
+{{ ui.icon("info") }}
+<p class="notice-main">{{ n.text }}</p>
+<div class="ver-notice-end">
+{% for a in n.actions %}{{ ui.action(a, small=True) }}{% endfor %}
+{% if n.out %}{{ ui.link_out(n.out) }}{% endif %}
+{% if n.obj %}{{ ui.obj(n.obj) }}{% endif %}
+</div>
+</div>
+{% endfor %}
+</div>
+
+<div class="stack" id="request-block" data-live{% if not head.request %} hidden{% endif %}>
+{% if head.request %}{{ request(head.request) }}{% endif %}
+</div>
+
+<div class="tabs-row" id="version-tabs" data-live>{{ ui.tabs(head.tabs, head.title) }}</div>
+
+{% if page.tab == "changes" and page.summary and page.code %}
+{% include "_summary.html" %}
+{% include "_code.html" %}
+{% elif page.discussion %}
+{% include "_discussion.html" %}
+{% endif %}
+
+{% if head.sign %}{{ sign_dialog(head.sign, here) }}{% endif %}
+{% if head.finish %}{{ finish_dialog(head.finish, here) }}{% endif %}
+{% if head.discard %}{{ ui.confirm(head.discard, close=here) }}{% endif %}
+{% endblock %}

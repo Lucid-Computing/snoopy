@@ -1,23 +1,34 @@
 {% extends "base.html" %}
-{% from "_icons.html" import party_icon %}
+{% from "_icons.html" import icon %}
+{% block title %}Feedback | Snoopy{% endblock %}
+{% block top %}
+<div class="head"><div class="head-body">
+  <div class="head-line"><h1>Feedback</h1></div>
+  {% if items %}<p class="facts">What people sent, and the notes they left on pages. Times are in UTC.</p>{% endif %}
+</div></div>
+{% endblock %}
 {% block content %}
-<h1>Feedback</h1>
-<div class="table-wrap feedback-list">
-<table class="table">
-  <thead><tr><th>Time</th><th>From</th><th>Page</th><th>Text</th><th></th></tr></thead>
+{% if items %}
+<table class="list list--two feedback-list">
+  <colgroup><col class="col-m"><col><col style="width:16px"></colgroup>
+  {% for name, group in [("Open", items | rejectattr("resolved") | list), ("Resolved", items | selectattr("resolved") | list)] if group %}
   <tbody>
-  {% for e in items %}
-  <tr>
-    <td class="mono">{{ e.time[:16].replace("T", " ") }}</td>
-    <td><span class="party-icon" title="{{ e.party }}" aria-label="{{ e.party }}">{{ party_icon(e.party) }}</span>{{ e.user }}{% if e.name %} <span class="text-muted">· {{ e.name }}</span>{% endif %}</td>
-    <td class="page"><a class="link mono" href="{{ e.page }}{% if e.kind == 'note' %}#note={{ e.id }}{% endif %}">{{ e.page }}</a></td>
-    <td class="text">{{ e.text }}</td>
-    <td class="text-muted">{% if e.kind == "note" %}Note{% if e.edited %} · edited{% endif %}{% if e.resolved %} · resolved{% endif %}{% else %}Form{% endif %}</td>
-  </tr>
-  {% else %}
-  <tr><td colspan="5" class="text-muted">Nothing yet.</td></tr>
-  {% endfor %}
+    <tr class="list-group"><th scope="rowgroup" rowspan="{{ group | length + 1 }}"><div>{{ name }}<small>{{ group | length | number }}</small></div></th><td></td></tr>
+    {% for e in group %}
+    {% set who = e.name ~ " (" ~ e.user ~ ", " ~ e.party ~ ")" if e.name else e.user ~ " (" ~ e.party ~ ")" %}
+    <tr>
+      <td><a class="open feedback-text" href="{{ e.page }}{% if e.kind == 'note' %}#note={{ e.id }}{% endif %}">{{ e.text }}</a>
+        <p class="list-sub">{{ who }}, {% if e.kind == "note" %}a note on{% else %}from{% endif %} {{ e.page }}, {{ e.time | time_tag }}{% if e.edited %}, edited{% endif %}</p></td>
+      <td>{{ icon("right", "chev") }}</td>
+    </tr>
+    {% endfor %}
   </tbody>
+  {% endfor %}
 </table>
-</div>
+{% else %}
+<div class="sec empty"><div class="sec-body">
+  <p class="lead">No feedback yet</p>
+  <p>What people send with "Feedback" in the header, and the notes they leave on pages, appear here.</p>
+</div></div>
+{% endif %}
 {% endblock %}

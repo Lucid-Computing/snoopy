@@ -333,6 +333,9 @@
     importPrivate: importPrivate,
     publicKeyOf: publicKeyOf,
     sign: sign,
+    loadKey: loadKey,
+    storeKey: storeKey,
+    forgetKey: forgetKey,
     encryptBackup: encryptBackup,
     decryptBackup: decryptBackup,
     b64: b64,
@@ -343,19 +346,23 @@
 
   // ---- the Sign screen ----
 
-  function confirmDialog(text) {
-    var dialog = document.getElementById("confirm");
-    if (!dialog || !dialog.showModal) return Promise.resolve(root.confirm(text));
-    return new Promise(function (resolve) {
-      document.getElementById("confirm-text").textContent = text;
-      dialog.returnValue = "";
-      dialog.addEventListener("close", function () { resolve(dialog.returnValue === "ok"); }, { once: true });
-      dialog.showModal();
-    });
+  // The site's dialog (AiabConfirm in parts.js): the act as a question, its consequence, and
+  // a button that names the act. The browser's own question stands in when it is not there.
+  function confirmDialog(what) {
+    if (root.AiabConfirm) return root.AiabConfirm(what);
+    return Promise.resolve(root.confirm([what.title, what.text, what.digest].filter(Boolean).join("\n\n")));
   }
 
-  function signQuestion(digest, party) {
-    return "Sign this version, digest " + digest + ", as the " + party + "? Check the digest against the plan zip first if you want to.";
+  // What the party is about to sign: the whole digest, and which agreement it belongs to.
+  // `address` is a path under /a/<agreement>/.
+  function signQuestion(digest, party, address) {
+    var found = /\/a\/([^\/?#]+)/.exec(address || "");
+    return {
+      title: "Sign as the " + party + "?",
+      text: "You sign this version" + (found ? " of " + decodeURIComponent(found[1]) : "") + ", and no other.",
+      label: "Sign this version",
+      digest: digest,
+    };
   }
 
   function download(name, text) {
@@ -391,21 +398,42 @@
     var certInput = document.getElementById("cert-" + party);
     var verdict = box.querySelector(".browser-key-verdict");
     var signButton = box.querySelector(".browser-sign");
+    var line = box.querySelector(".browser-line");
     var submitButton = box.querySelector(".browser-submit-root");
     var continueButton = box.querySelector(".browser-continue");
 
     function show(state) {
       states.forEach(function (el) { el.hidden = el.dataset.state !== state; });
+      if (state !== "ready") signButton.hidden = continueButton.hidden = true;
+      drawLine(state === "none" || !signButton.hidden || !continueButton.hidden);
     }
 
-    function tell(text, bad) {
+    // The seat's line: cobalt when the next act is this person's and stands here, dashed
+    // while there is nothing to press (the box does not trust the key yet).
+    function drawLine(yours) {
+      if (!line) return;
+      line.classList.toggle("seat-line--yours", yours);
+      line.classList.toggle("seat-line--blank", !yours);
+    }
+
+    // One line at the foot of the seat, always there, so a message moves nothing. A problem
+    // with a password marks its field and puts the cursor there.
+    function tell(text, bad, field) {
+      box.querySelectorAll(".is-invalid").forEach(function (el) {
+        el.classList.remove("is-invalid");
+        el.removeAttribute("aria-invalid");
+      });
+      if (field) {
+        field.classList.add("is-invalid");
+        field.setAttribute("aria-invalid", "true");
+        field.focus();
+      }
       if (!note) return;
       note.textContent = text || "";
-      note.hidden = !text;
       note.classList.toggle("field-hint--error", !!bad);
     }
 
-    function short(key) { return key ? key.slice(0, 8) + "…" : "none"; }
+    function short(key) { return key ? key.slice(0, 8) : "none"; }
 
     var VERDICT = {
       ready: ["Ready to sign.", "ok"],
@@ -423,7 +451,7 @@
         }
         box.querySelector(".browser-public-key").textContent = entry.publicKey;
         verdict.textContent = VERDICT[state][0];
-        verdict.className = "browser-key-verdict selected-label " + VERDICT[state][1];
+        verdict.className = "browser-key-verdict " + VERDICT[state][1];
         signButton.hidden = state !== "ready";
         submitButton.hidden = state !== "waiting";
         continueButton.hidden = state !== "old";
@@ -439,13 +467,18 @@
     // release that builds it into the box. Every page then waits until the box trusts it.
     function submitRoot(rootPublicKey) {
       if (!keyForm || !keyInput) { tell("The root form is missing on this page.", true); return Promise.resolve(); }
+      // One question for one act: the form's own warning, with the two keys named.
       var question = trusted
-        ? "The box trusts another " + party + " key (" + short(trusted) + "). Replace it with yours (" + short(rootPublicKey) +
-          ")? Signatures approved by the old key stop counting after the release."
-        : "Submit your " + party + " key (" + short(rootPublicKey) + ")? The box trusts it after a release of a few minutes.";
+        ? { title: "Replace the " + party + "'s root key?", label: "Submit root key", tone: "danger",
+            text: "The box trusts another " + party + " key, which starts with " + short(trusted) + ". Yours starts with " +
+              short(rootPublicKey) + ". " + (keyForm.dataset.confirm || "") +
+              " Signatures approved by the old key stop counting after the release." }
+        : { title: "Submit your " + party + " key?", label: "Submit my key",
+            text: "Your key starts with " + short(rootPublicKey) + ". The box trusts it after a release of a few minutes." };
       return confirmDialog(question).then(function (ok) {
         if (!ok) { tell("Not submitted. Submit it whenever you are ready."); return; }
         keyInput.value = rootPublicKey;
+        keyForm.dataset.confirmed = "1";  // answered above: base.html must not ask again
         keyForm.requestSubmit();
       });
     }
@@ -453,9 +486,9 @@
     function setUpHere(event) {
       event.preventDefault();
       var form = event.target, password = form.elements.password.value, again = form.elements.again.value;
-      if (!password) { tell("Choose a password first.", true); return; }
-      if (password !== again) { tell("The two passwords differ.", true); return; }
-      tell("Setting up…");
+      if (!password) { tell("Choose a password first.", true, form.elements.password); return; }
+      if (password !== again) { tell("The two passwords differ.", true, form.elements.again); return; }
+      tell("Setting up");
       var made;
       setUp(party, password).then(function (result) {
         made = result;
@@ -474,7 +507,7 @@
       event.preventDefault();
       var form = event.target, file = form.elements.backup.files[0], password = form.elements.password.value;
       if (!file) { tell("Choose your key file first.", true); return; }
-      tell("Opening the key file…");
+      tell("Opening the key file");
       readFile(file).then(function (text) {
         var keyFile = JSON.parse(text);
         if (keyFile.party && keyFile.party !== party) throw new Error("that is the " + keyFile.party + "'s key file");
@@ -511,9 +544,9 @@
         if (!entry) { tell("There is no key in this browser.", true); return; }
         return standing(entry, party, trusted).then(function (state) {
           if (state !== "ready") { tell("This browser cannot sign yet.", true); return; }
-          return confirmDialog(signQuestion(digest, party)).then(function (ok) {
+          return confirmDialog(signQuestion(digest, party, uploadForm && uploadForm.getAttribute("action"))).then(function (ok) {
             if (!ok) return;
-            tell("Signing…");
+            tell("Signing");
             return sign(entry.privateKey, digest).then(function (signature) {
               if (!uploadForm || !sigInput || !certInput) throw new Error("the upload form is missing");
               sigInput.value = signature;
@@ -526,9 +559,12 @@
     }
 
     function forget() {
-      confirmDialog(
-        "Forget the " + party + " key in this browser? Your key file and its password set it up again."
-      ).then(function (ok) {
+      confirmDialog({
+        title: "Forget the " + party + " key in this browser?",
+        text: "Your key file and its password set it up again.",
+        label: "Forget this key",
+        tone: "danger",
+      }).then(function (ok) {
         if (!ok) return;
         return forgetKey(party).then(function () { tell("Forgotten."); return refresh(); });
       });
@@ -574,8 +610,7 @@
   function wireQuickSign(link) {
     if (link.dataset.wired) return;
     link.dataset.wired = "1";
-    var party = link.dataset.party, digest = link.dataset.digest, trusted = link.dataset.trusted || "";
-    var certifyUrl = link.dataset.certify || "";
+    var party = link.dataset.party, certifyUrl = link.dataset.certify || "";
 
     function postJson(body) {
       return root.fetch(certifyUrl, {
@@ -596,8 +631,11 @@
 
     link.addEventListener("click", function (event) {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!link.classList.contains("quick-sign")) return;  // a refresh made it another link
       event.preventDefault();
       if (link.dataset.busy) return;
+      // Read now, not when it was wired: a refresh may have brought another version since.
+      var digest = link.dataset.digest, trusted = link.dataset.trusted || "", upload = link.dataset.upload;
       link.dataset.busy = "1";
       supported().then(function (ok) {
         if (!ok || !root.indexedDB) { fallBack("unsupported"); return; }
@@ -614,10 +652,10 @@
             return entry;
           }).then(function (entry) {
             if (!entry) return;
-            return confirmDialog(signQuestion(digest, party)).then(function (yes) {
+            return confirmDialog(signQuestion(digest, party, upload)).then(function (yes) {
               if (!yes) { delete link.dataset.busy; return; }
               return sign(entry.privateKey, digest).then(function (signature) {
-                postForm(link.dataset.upload, {
+                postForm(upload, {
                   party: party,
                   signature: signature,
                   certificate: certificateText(entry.certificate),

@@ -1,0 +1,41 @@
+{# A commit that did not build, lab only: why the newest commit gave no version, and what to
+   fix. There is no main action: the act is a push.
+
+   page: views.CommitPage. The header block: the title, the commit's subject (the lab's words),
+   when it was found, which version still stands (an object link), and "Check for new commits",
+   whose answer stands on its own line. Then the reasons, each with its lines, and the one
+   command that checks a folder before a push. Live region: check-line. #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% from "_reasons.html" import reasons with context %}
+{% block head %}<link rel="stylesheet" href="{{ asset("pages/plan.css") }}">{% endblock %}
+
+{% block content %}
+<header class="band has-tex">
+{{ ui.texture() }}
+<div class="band-top">
+<div class="band-main">
+<div class="band-title"><h1 class="t-title">{{ page.title }}</h1></div>
+{% if page.subject %}<p class="band-lead">&ldquo;{{ page.subject }}&rdquo;</p>{% endif %}
+<p class="band-lead">{{ page.status }}</p>
+</div>
+</div>
+<dl class="band-facts">
+<div><dt>Found</dt><dd>{{ page.found }}</dd></div>
+{% if page.still %}<div><dt>Still stands</dt><dd class="plan-commit-still"><span>{{ page.still }}</span>{% if page.still_obj %}{{ ui.obj(page.still_obj) }}{% endif %}</dd></div>{% endif %}
+</dl>
+</header>
+{{ ui.message(message) }}
+
+<section class="card" aria-labelledby="plan-why-title">
+<header class="card-head"><h2 class="t-section" id="plan-why-title">Why</h2>{% if page.why %}<p class="t-meta">{{ page.why }}</p>{% endif %}</header>
+{{ reasons(page.reasons) }}
+{% if page.stages_note %}<p class="card-foot">{{ page.stages_note }}</p>{% endif %}
+</section>
+
+<section class="card" aria-labelledby="plan-commit-title">
+<header class="card-head"><h2 class="t-section" id="plan-commit-title">Check a folder before you push</h2></header>
+<div class="card-in"><div class="plan-command"><code id="check-command">{{ page.command }}</code>{{ ui.copy(target="check-command", label="Copy the command") }}</div></div>
+<div class="card-foot plan-set-foot">{{ ui.check_line(page.check) }}</div>
+</section>
+{% endblock %}

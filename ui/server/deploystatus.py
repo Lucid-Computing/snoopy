@@ -349,12 +349,24 @@ async def keys(
         info["label"], info["tone"], info["busy"] = _key_summary(
             info, trust is not None, out["github_why"], asked=has_token()
         )
+        info["running"] = info["busy"] and _key_running(info)
         out["parties"][party] = info
     # When GitHub does not answer, the copy's keys stand in: that must not turn every
     # Run button grey, the verdict line says what happened instead.
     out["ready"] = all(p["ui"] for p in out["parties"].values())
     out["busy"] = any(p["busy"] for p in out["parties"].values())
     return out
+
+
+def _key_running(info: dict[str, Any]) -> bool:
+    """Whether something works on the key right now: the check of its pull request, the merge
+    after it, or a release. A key that waits for the next release is on its way, but nothing
+    runs, so a page must not turn a spinner for it."""
+    pr, release = info["pr"], info["release"]
+    pending = pr is not None and info["submitted"] not in (None, info["production"])
+    if pending:
+        return pr["state"] == "open"
+    return bool(release) and release["status"] != "completed"
 
 
 def _key_summary(

@@ -55,11 +55,13 @@ export interface PageState {
 /**
  * The aiab-plan message for the plan page. digest, hold and caution describe the saved
  * version, so they are absent until the plan has loaded and change on each save, not on each
- * edit.
+ * edit. height is what the bar and the whole diagram take, in px, for a plan that is only read:
+ * the page then gives the frame no more than that.
  */
-export const pageMessage = (state: PageState, saved: { digest: string; checks: SignChecks | null }) => ({
+export const pageMessage = (state: PageState, saved: { digest: string; checks: SignChecks | null }, height: number | null = null) => ({
   type: "aiab-plan" as const,
   ...state,
+  ...(height === null ? {} : { height }),
   ...(saved.checks && saved.digest ? { digest: saved.digest, ...saved.checks } : {}),
 });
 export interface ServerIssue {

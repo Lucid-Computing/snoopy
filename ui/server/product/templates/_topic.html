@@ -1,0 +1,92 @@
+{# One help topic: a section of "How it works", the content of the help panel, and help shown
+   in place inside a dialog. Any topic draws the same way: a title, a few short paragraphs,
+   an optional list.
+
+       {% from "_topic.html" import topic, info with context %}
+       {{ topic(t) }}                           a title and the text
+       {{ topic(t, heading=0) }}                the text alone: the caller wrote the title
+       {{ info("run-output", "Output of a run") }}   the information icon beside a title: it
+                                                opens the help panel on that topic
+
+   t: views.HelpTopic. In order: the lead (the box's status sentence, in the panel), the
+   three captions of the box, the five steps, the paragraphs, the list, the five stages of a
+   run, the check of a digest with its command, the words. Everything is printed open:
+   nothing here hides behind a disclosure.
+   heading      the level of the title; 0 writes none
+   disclosures  kept for its callers; nothing folds any more
+   wide         the page's own layout, whose head links pages/help.css. The panel and a
+                dialog are narrow, leave it False, and get that sheet from the topic itself:
+                they open on pages that do not link it
+   simulated    kept for its callers; no box is drawn
+   anchors      pairs (old id, id): an empty anchor for an address of the first round
+
+   Ids: a term has its key ("bits"), a stage "stage-<n>", the check "check-seal", its command
+   "command-<topic>". #}
+{% import "_ui.html" as ui with context %}
+
+{% macro info(key, label) -%}
+<a class="info" href="/how-it-works#{{ key }}" data-help="{{ key }}" aria-label="About: {{ label }}">{{ ui.icon("info", 16) }}</a>
+{%- endmacro %}
+
+{% macro _command(t) -%}
+<div class="code plain-cmd">
+<div class="code-head">{{ ui.icon("code", 16) }}<span class="code-name">In static/ of a Snoopy checkout</span><span class="push">{{ ui.action({"kind": "copy", "text": "Copy", "href": t.command, "look": "plain", "beam": false, "off": none, "note": none}, small=True) }}</span></div>
+<pre class="plain-cmd-text" id="command-{{ t.key }}" tabindex="0"><code>{{ t.command }}</code></pre>
+</div>
+{%- endmacro %}
+
+{% macro _anchors(anchors, key) -%}
+{% for old, now in anchors %}{% if now == key %}<span class="plain-old-id" id="{{ old }}"></span>{% endif %}{% endfor %}
+{%- endmacro %}
+
+{% macro topic(t, heading=2, disclosures=True, wide=False, simulated=False, anchors=()) -%}
+{% if not wide %}<link rel="stylesheet" href="{{ asset("pages/help.css") }}">{% endif %}
+{% if heading %}<h{{ heading }} class="t-section">{{ t.title }}</h{{ heading }}>{% endif %}
+<div class="plain-doc{% if wide %} is-wide{% endif %}">
+{{ _anchors(anchors, t.key) }}
+{% if t.lead %}<p class="plain-doc-lead">{{ t.lead }}</p>{% endif %}
+
+{% if t.steps %}
+<ol class="plain-seq">
+{% for s in t.steps %}
+<li class="plain-seq-item"><span class="stage-n" aria-hidden="true">{{ loop.index }}</span><span class="plain-seq-text"><strong>{{ s.word }}</strong> <span>{{ s.text }}</span></span></li>
+{% endfor %}
+</ol>
+{% endif %}
+
+{% if t.paragraphs %}<div class="prose plain-doc-text">{% for p in t.paragraphs %}<p>{{ p }}</p>{% endfor %}</div>{% endif %}
+
+{% if t.points %}<ul class="plain-points">{% for p in t.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+
+{% if t.captions and not wide %}
+<ol class="plain-doc-caps">{% for c in t.captions %}{% if c %}<li>{{ c }}</li>{% endif %}{% endfor %}</ol>
+{% endif %}
+
+{% if t.stages %}
+<ol class="plain-seq">
+{% for s in t.stages %}
+<li class="plain-seq-item" id="stage-{{ s.n }}"><span class="stage-n" aria-hidden="true">{{ s.n }}</span><div class="plain-seq-more"><strong><span class="sr-only">Stage {{ s.n }}: </span>{{ s.title }}</strong><span class="plain-seq-what">{{ s.what }}</span><span class="plain-seq-why">{{ s.why }}</span></div></li>
+{% endfor %}
+</ol>
+{% endif %}
+
+{% if t.check %}
+<div class="plain-check-seal" id="check-seal">
+{{ _anchors(anchors, "check-seal") }}
+<h3 class="plain-sub">Check a digest yourself</h3>
+<div class="prose plain-doc-text">{% for p in t.check %}<p>{{ p }}</p>{% endfor %}</div>
+{% if t.command %}{{ _command(t) }}{% endif %}
+</div>
+{% elif t.command %}
+{{ _command(t) }}
+{% endif %}
+
+{% if t.terms %}
+<dl class="plain-terms">
+{% for term in t.terms %}
+<div class="plain-term{% if t.open == term.key %} is-asked{% endif %}" id="{{ term.key }}"><dt>{{ term.word }}</dt><dd>{{ term.text }}</dd></div>
+{% endfor %}
+</dl>
+{% endif %}
+</div>
+{%- endmacro %}

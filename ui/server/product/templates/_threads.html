@@ -1,0 +1,89 @@
+{# What is said under a line of code and in Discussion: a thread, a
+   pending comment, and the form that comments on a line.
+
+       {% from "_threads.html" import thread, pending, line_form with context %}
+       {{ thread(t) }}             t: views.Thread. In Changes it stands under its line.
+       {{ thread(t, place=True) }} in Discussion: with the file and line, and the lines around it
+       {{ pending(p) }}            p: views.Pending. Only its author sees it.
+       {{ line_form(f, 9, "line-comment-9", cancel) }}   f: views.LineForm
+
+   Every act is a real form: reply, resolve, save, delete, comment. flow.js sends them in
+   place. pages/version.js opens the line form under a line number (from the <template> that
+   _code.html writes) and keeps what was typed. Styles: pages/version.css. #}
+{% import "_ui.html" as ui with context %}
+
+{# The comments of a thread, its reply field while the version takes comments, and its foot. #}
+{% macro _inside(t, place) %}
+{% if t.excerpt %}{{ ui.excerpt(t.excerpt) }}
+{% elif place %}<div class="code-head thread-place">{{ ui.icon("file-code" if ".py" in t.place else "file") }}<code>{{ t.place }}</code></div>
+{% elif t.lines and not t.folded %}<p class="thread-lines">{{ t.lines }}</p>
+{% endif %}
+{% if t.written_on %}<p class="t-meta ver-thread-from">{{ t.written_on }}</p>{% endif %}
+{% for c in t.comments %}{{ ui.comment(c) }}{% endfor %}
+{% if t.reply or t.resolve or t.code %}
+<div class="thread-foot">
+{% if t.reply %}
+<form class="ver-reply" method="post" action="{{ t.reply.href }}" data-flow>
+<div class="thread-reply">
+<textarea class="textarea" name="body" rows="1" placeholder="Reply" aria-label="Reply in this thread" required>{{ t.draft }}</textarea>
+{{ ui.button(t.reply.text, size="s", data_busy=t.reply.busy or none, data_needs_text=True) }}
+</div>
+<p class="said" data-said role="alert"></p>
+</form>
+{% endif %}
+{% if t.resolve %}<div class="thread-actions">{{ ui.action(t.resolve, small=True) }}</div>{% endif %}
+{% if t.code %}<span class="push">{{ ui.link_out(t.code) }}</span>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{# A thread. Open: a block. Resolved: one line that opens in place. #}
+{% macro thread(t, place=False) %}
+{% if t.folded %}
+<details class="plain ver-folded" id="{{ t.id }}">
+<summary>{{ ui.icon("chevron-right", 16, "caret") }}{{ ui.icon("check") }}<span>{{ t.folded }}</span>{% if place or t.lines %} <span class="t-meta">{{ t.place if place else t.lines }}</span>{% endif %}</summary>
+<div class="thread thread-resolved ver-thread">
+{{ _inside(t, False) }}
+</div>
+</details>
+{% else %}
+{% call ui.thread_frame(t.id, cls="ver-thread") %}
+{{ _inside(t, place) }}
+{% endcall %}
+{% endif %}
+{% endmacro %}
+
+{# A pending comment: a blue line, with "Edit" and "Delete" in place. The reader is its author. #}
+{% macro pending(p) %}
+{% call ui.thread_frame(p.id, pending=True, cls="ver-pending") %}
+{% if p.lines %}<p class="thread-lines">{{ p.lines }}</p>{% endif %}
+<div class="comment"><div class="comment-head">{{ ui.avatar(shell.initials, shell.org.party, small=True) }}<strong>{{ shell.person }}</strong><span class="t-meta">Only you see this.</span>{{ ui.pill({"text": "Pending", "tone": "you"}, mark="clock") }}</div>
+<div class="comment-body">{{ p.body }}</div></div>
+<div class="thread-foot ver-pending-actions">
+<details class="ver-edit" data-edit>
+<summary class="btn btn-s">Edit</summary>
+<form class="ver-edit-form" method="post" action="{{ p.edit.href }}" data-flow>
+<label class="sr-only" for="edit-{{ p.id }}">Your comment on {{ p.lines|lower if p.lines else "line " ~ p.line }}</label>
+<textarea class="textarea" id="edit-{{ p.id }}" name="body" rows="3" required>{{ p.text }}</textarea>
+<p class="said" data-said role="alert"></p>
+<div class="form-actions">{{ ui.button(p.edit.text, size="s", data_busy=p.edit.busy or none, data_needs_text=True) }}{{ ui.button("Cancel", "quiet", size="s", type="button", data_cancel_edit=True) }}</div>
+</form>
+</details>
+{{ ui.action(p.delete, small=True) }}
+</div>
+{% endcall %}
+{% endmacro %}
+
+{# The form under a line. blank: the copy in <template id="line-form">, which version.js
+   fills (the file, the line, the first line of a range, the label). cancel: the page without the form. #}
+{% macro line_form(f, line=None, id="line-comment", cancel="?", blank=False) %}
+<form class="ver-line-form" method="post" action="{{ f.action }}" data-flow data-comment-form>
+<input type="hidden" name="file" value="{{ "" if blank else f.file }}">
+<input type="hidden" name="line" value="{{ "" if blank or line is none else line }}">
+<input type="hidden" name="first" value="{{ "" if blank or not f.first else f.first }}">
+<label class="label" for="{{ id }}">{% if blank or line is none %}Comment on this line{% elif f.first %}Comment on lines {{ f.first }} to {{ line }}{% else %}Comment on line {{ line }}{% endif %}</label>
+<textarea class="textarea" id="{{ id }}" name="body" rows="3" required{% if f.error and not blank %} aria-invalid="true"{% endif %}>{{ "" if blank else f.text }}</textarea>
+<p class="said" data-said role="alert">{{ "" if blank or not f.error else f.error }}</p>
+<div class="form-actions">{{ ui.button(f.button, data_busy="Sending", data_needs_text=True) }}<a class="btn btn-ghost" href="{{ cancel }}" data-cancel-comment>Cancel</a></div>
+</form>
+{% endmacro %}

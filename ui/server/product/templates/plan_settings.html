@@ -1,0 +1,41 @@
+{# A plan, tab Settings, lab only: where the plan comes from, and its removal. The data a run
+   reads is chosen on New run, never here.
+
+   page: views.PlanSettingsPage. Two blocks: Repository (facts and the check line) and Removal.
+   "Remove plan" opens the one dialog (ui.confirm); without a script its link leads to
+   ?dialog=remove and the server draws the dialog open. A plan with signed versions stays:
+   page.remove is None and page.kept says why.
+   Live regions: plan-head, check-line. #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% from "_planhead.html" import plan_head with context %}
+{% block head %}
+<link rel="stylesheet" href="{{ asset("pages/plan.css") }}">
+{% endblock %}
+
+{% block content %}
+{{ plan_head(page.head, message) }}
+{% set here = (page.head.tabs|selectattr("current")|map(attribute="href")|first) or "?" %}
+
+{% call ui.card("Repository", id="plan-repository") %}
+<dl class="kv">
+<dt>Address</dt><dd class="mono">{{ page.repository }}</dd>
+<dt>Branch</dt><dd class="mono">{{ page.branch }}</dd>
+<dt>Folder</dt><dd class="mono">{{ page.folder }}</dd>
+</dl>
+<div class="card-foot plan-set-foot">{{ ui.check_line(page.check) }}</div>
+{% endcall %}
+
+{% call ui.card("Removal", id="plan-removal") %}
+{% if page.remove %}
+<div class="plan-remove">
+<p class="t-2">Snoopy stops following the repository. Your repository is not touched.</p>
+<a class="btn btn-danger" href="{{ here }}?dialog={{ page.remove.id }}" data-dialog="{{ page.remove.id }}">{{ ui.icon("trash") }}Remove plan</a>
+</div>
+{% elif page.kept %}
+<p class="plan-kept">{{ ui.icon("lock") }}<span>{{ page.kept }}</span></p>
+{% endif %}
+{% endcall %}
+
+{% if page.remove %}{{ ui.confirm(page.remove, close=here) }}{% endif %}
+{% endblock %}

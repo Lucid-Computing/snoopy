@@ -18,12 +18,17 @@ dependencies = [
     # The Slack export bundle: AES-256-GCM (server.slackexport); also PyJWT's crypto extra.
     "cryptography>=48,<52",
     "zstandard>=0.25.0",
+    # The product (server/product): plan.yaml, read as PyYAML's events, and code highlighting.
+    "pyyaml>=6.0.2,<7",
+    "pygments>=2.19,<3",
 ]
 
 [dependency-groups]
 dev = [
     "ruff>=0.9,<1",
     "pytest>=8,<10",
+    # The product's tests are many: they run on every processor (see tool.pytest below).
+    "pytest-xdist>=3.6,<4",
 ]
 
 [tool.uv.sources]
@@ -32,6 +37,13 @@ aiab-introspection = { path = "../static", editable = true }
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+# Plan files whose digests the tests check, byte for byte.
+extend-exclude = ["tests/product/fixtures"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+# One process for each processor: about 4,400 tests, 7 minutes on one process. For one process,
+# for example under a debugger, add `-n 0`.
+addopts = "-n auto"

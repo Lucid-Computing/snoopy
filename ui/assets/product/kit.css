@@ -1,0 +1,49 @@
+/* Snoopy, the product: the layout of the kit page (templates/_kit.html), which the gallery
+   draws. No page of the product links this file: a component's own look is in parts.css,
+   base.css and code.css. */
+.kit-sec { display: grid; gap: 2px; margin-top: var(--s8); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.kit-sec .t-meta { max-width: 100ch; }
+.kit-cap { font: 400 12px/16px var(--mono); color: var(--ink-3); }
+.kit-gap { margin-top: 10px; }
+.kit-top { align-items: start; }
+.kit-faces { gap: 8px 24px; }
+.kit-objs { gap: 8px 20px; }
+.type-rows { display: grid; }
+.type-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: baseline; padding: 12px var(--s4); }
+.type-row + .type-row { border-top: 1px solid var(--line); }
+.sw { display: flex; align-items: center; gap: 10px; }
+.sw-chip { width: 28px; height: 28px; border-radius: var(--r-tag); flex: none; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.sw-row { display: flex; gap: 6px; }
+.sw-text { display: grid; line-height: 16px; min-width: 0; }
+.sw-text strong { font-weight: 500; }
+.sw-text code { color: var(--ink-3); font-size: 12px; }
+.sw-text span { color: var(--ink-3); font-size: 12px; }
+.sw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.sw-frame { background: var(--frame); }
+.sw-sheet { background: var(--sheet); }
+.sw-block { background: var(--block); }
+.sw-band { background: var(--band); }
+.sw-well { background: var(--well); }
+.sw-line { background: var(--line); }
+.sw-ink { background: var(--ink); }
+.sw-ink-2 { background: var(--ink-2); }
+.sw-ink-3 { background: var(--ink-3); }
+.sw-blue { background: var(--blue); }
+.sw-amber { background: var(--amber); }
+.sw-green { background: var(--green); }
+.sw-red { background: var(--red); }
+.kit-static { position: static !important; width: auto !important; border-radius: var(--r-block); }
+.kit-static .panel-head { position: static; }
+.kit-clip { max-height: 320px; overflow: hidden auto; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 2px; }
+.icon-tile { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-tag); color: var(--ink); min-width: 0; }
+.icon-tile span { font: 400 12px/1 var(--mono); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon-tile:hover { background: var(--row-hover); }
+@media (max-width: 640px) {
+  .type-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
+.kit-sec .eyebrow { font: 400 12px/16px var(--mono); color: var(--ink-3); }
+.rowline { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.stack-s { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+.page:has(.kit-sec) .card.stack, .page:has(.kit-sec) .card.form { padding: var(--s4); }

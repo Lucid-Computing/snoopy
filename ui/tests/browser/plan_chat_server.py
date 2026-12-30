@@ -1,5 +1,8 @@
 """Local browser fixture: temporary drafts, fixed test account, no real provider calls.
 
+No page of the site includes the chat today (templates/plan.html), so this server puts
+plan_chat.html where it goes, over the builder, on its own plan page.
+
 From the repository root:
   PYTHONPATH=ui uv run --project ui python ui/tests/browser/plan_chat_server.py
 """
@@ -12,6 +15,7 @@ from pathlib import Path
 
 import httpx
 import uvicorn
+from jinja2 import ChoiceLoader, DictLoader
 
 from server import app as web
 from server import plan_chat
@@ -82,7 +86,21 @@ async def provider(request):
     )
 
 
+def show_the_chat():
+    """The plan page with the chat in it, for this server only."""
+    env = web.templates.env
+    source = env.loader.get_source(env, "plan.html")[0]
+    place = '<iframe class="builder"'
+    assert source.count(place) == 1
+    chat = '{% if edit %}{% include "plan_chat.html" %}{% endif %}'
+    env.loader = ChoiceLoader(
+        [DictLoader({"plan.html": source.replace(place, chat + place)}), env.loader]
+    )
+    env.cache.clear()
+
+
 def main():
+    show_the_chat()
     with tempfile.TemporaryDirectory(prefix="aiab-chat-browser-") as temp:
         root = Path(temp)
         web.settings = replace(

@@ -1,0 +1,39 @@
+{# A page without the shell: sign in, and "Not found", "Something went wrong" or the locked
+   storage when nobody is signed in. The same surfaces, the same components, no sidebar.
+
+       {% extends "bare.html" %}
+       {% import "_ui.html" as ui with context %}
+       {% block content %} ... {% endblock %}
+
+   Optional blocks: head (the page's stylesheets), scripts. shell is none here; theme comes
+   from the cookie (render.py). The page gives page.frame.title, the whole browser title. #}
+{% import "_ui.html" as ui with context %}
+<!doctype html>
+<html lang="en-GB" data-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="{{ "light" if theme == "light" else "light dark" if theme == "system" else "dark" }}">
+<title>{{ page.frame.title }}</title>
+<link rel="icon" type="image/svg+xml" href="{{ asset("icon.svg") }}">
+<link rel="preload" href="/assets/product/fonts/uncut-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/product/fonts/commit-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ asset("tokens.css") }}">
+<link rel="stylesheet" href="{{ asset("base.css") }}">
+<link rel="stylesheet" href="{{ asset("parts.css") }}">
+<link rel="stylesheet" href="{{ asset("code.css") }}">
+{% block head %}{% endblock %}
+<link rel="stylesheet" href="{{ asset("juice.css") }}">
+<script src="{{ asset("ui.js") }}" defer></script>
+{% block scripts %}{% endblock %}
+</head>
+<body class="bare">
+<a class="skip" href="#main">Skip to content</a>
+{{ ui.sprite() }}
+<div class="bare-top"><a class="brand" href="/" aria-label="Snoopy, Home"><span class="brand-mark">{{ ui.mark() }}</span><span class="brand-name">Snoopy</span></a></div>
+<main class="bare-main" id="main" tabindex="-1">
+{% block content %}{% endblock %}
+</main>
+<div class="sr-only" id="announce" role="status" aria-live="polite"></div>
+</body>
+</html>

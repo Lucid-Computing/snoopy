@@ -77,8 +77,11 @@ export function toggleOne(value: string[], id: string, size: SizeOf, limit: numb
   return tick(value, [id], size, limit);
 }
 
-/** "1.4 MB", "320 KB": a size as the picker shows it. */
+/** "0.7 KB", "36.4 KB", "1.4 MB", "50 MB": a size as every page writes it (ui/server/display.py, size). */
 export function sizeText(bytes: number): string {
-  if (bytes >= 1 << 20) return `${(bytes / (1 << 20)).toFixed(1)} MB`;
-  return `${Math.max(bytes ? 1 : 0, Math.round(bytes / 1024))} KB`;
+  if (bytes <= 0) return "0 KB";
+  const kilo = bytes / 1024;
+  if (kilo < 0.05) return "under 0.1 KB";
+  if (Number(kilo.toFixed(1)) < 1024) return `${kilo.toFixed(1)} KB`;
+  return `${(kilo / 1024).toFixed(1)} MB`.replace(".0 MB", " MB");
 }

@@ -1,0 +1,187 @@
+/* Snoopy: the tokens, the base and the controls (buttons, fields, the dropdown). The first
+   stylesheet of every page, and the builder's too (playground/src/main.tsx).
+
+   Layers: `base` holds the reset and the plain elements, `legacy` holds swiss.css (the rules
+   the old templates still need). Rules outside a layer win over both, whatever their
+   specificity, so a class of this file, of aiab.css or of an area's stylesheet never has to
+   fight an old rule. */
+@layer base, legacy;
+
+/* Geist and Geist Mono, served from this folder (SIL Open Font License: fonts/OFL.txt). */
+@font-face { font-family: "Geist"; src: url("fonts/geist.woff2") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("fonts/geistmono.woff2") format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap; }
+
+/* ---- 1. tokens ---- */
+:root {
+  /* ground: --paper the page, --sheet the one white sheet, fields and what floats,
+     --tone the secondary button, --hover a row under the pointer */
+  --paper: #F3F4F0; --sheet: #FFFFFF; --tone: #E7E8E2; --tone-2: #DBDCD5; --hover: rgba(7, 8, 12, .045);
+  /* ink: --ink text and proven facts, --ink-2 secondary text, --ink-3 labels and hints */
+  --ink: #07080C; --ink-hover: #2A2C35; --ink-2: #4B5064; --ink-3: #61677F;
+  /* lines: --hair between rows, --blank a missing signature and the border of a field,
+     --tick one mark per request or item */
+  --hair: rgba(7, 8, 12, .13); --blank: rgba(7, 8, 12, .5); --tick: rgba(7, 8, 12, .46);
+  /* meaning: --cobalt your turn or where you are, --mark a finding, an older version or a
+     disclosure, --mark-bad failed or refused, --bad destructive, --note post-its only.
+     There is no green: "Not flagged" is not an all-clear. */
+  --cobalt: #1B3BFF; --mark: #F6E3A1; --mark-bad: #F6D0C8; --bad: #A82C17; --bad-hover: #9B2815; --note: #FFF0A8;
+  /* type: six sizes. Geist for language, Geist Mono for digests, identifiers and code */
+  --sans: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --t-title: 500 44px/52px var(--sans); --t-title-2: 500 32px/40px var(--sans);
+  --t-lead: 400 22px/30px var(--sans); --t-text: 400 16px/24px var(--sans); --t-small: 400 14px/20px var(--sans);
+  --t-mono: 400 14px/20px var(--mono);
+  /* space */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 40px; --s8: 56px; --s9: 96px;
+  /* page: a measure of 1200 with --bleed on each side; the body starts --axis from its left */
+  --measure: 1200px; --margin: 208px; --gutter: 32px; --axis: 240px; --bleed: 40px;
+  --bar: 64px; --control: 40px; --row: 40px; --row-2: 64px;
+  /* shape and motion */
+  --r: 6px; --r-mark: 3px; --shadow: 0 1px 2px rgba(7, 8, 12, .06), 0 16px 48px rgba(7, 8, 12, .16);
+  --scrim: rgba(243, 244, 240, .84);
+  --fast: 120ms; --base: 180ms; --write: 320ms; --ease: cubic-bezier(.3, .6, .2, 1);
+  /* the icons CSS draws itself, as masks (the others are in templates/_icons.html) */
+  --i-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E");
+  --i-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --i-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+@media (max-width: 1100px) { :root { --margin: 152px; --gutter: 24px; --axis: 176px; --bleed: 24px; --t-title: var(--t-title-2); } }
+@media (max-width: 720px) { :root { --axis: 0px; } }
+
+/* Old names, read only by the `legacy` layer (swiss.css, and the old run map in aiab.css): they go
+   with it. The builder uses the names above. */
+:root {
+  --paper-1: var(--sheet); --paper-2: var(--paper); --paper-3: var(--tone);
+  --ink-1: var(--ink); --rule-strong: var(--blank);
+  --accent: var(--cobalt); --accent-ink: var(--cobalt); --amber-ink: var(--cobalt);
+  --accent-tint: #EDF0FF; --destructive: var(--bad); --warn: #7A610F;
+  --border-hairline: 1px solid var(--hair); --border-strong: 1px solid var(--blank);
+  --font-sans: var(--sans); --font-mono: var(--mono); --text-xs: 12px; --text-sm: 14px; --text-base: 16px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+}
+
+/* ---- 2. base: plain elements ---- */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; }
+  html { background: var(--paper); scroll-padding-top: calc(var(--bar) + 16px); scrollbar-color: rgba(7, 8, 12, .28) transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { font: var(--t-text); color: var(--ink); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  h1 { font: var(--t-title); letter-spacing: -.035em; overflow-wrap: anywhere; }
+  h2, h3, h4, th, strong { font-size: inherit; line-height: inherit; font-weight: 600; }
+  a { color: inherit; text-decoration: none; }
+  ul, ol { list-style: none; }
+  img { display: block; max-width: 100%; }
+  svg { display: block; flex: none; }
+  fieldset { border: 0; min-width: 0; }
+  code, pre { font: var(--t-mono); }
+  pre { background: var(--paper); border-radius: var(--r); padding: 12px 16px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+  button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+  button { background: none; border: 0; cursor: pointer; }
+  button:disabled { cursor: default; }
+  summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; border-radius: var(--r); }
+  ::selection { background: #D6DCFF; color: var(--ink); }
+}
+@supports not (scrollbar-color: auto) {  /* Safari before 18.2 */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { border-radius: 4px; background: rgba(7, 8, 12, .28); }
+  ::-webkit-scrollbar-track { background: none; }
+}
+[hidden] { display: none !important; }  /* whatever display a class sets */
+
+/* words */
+.lead { font: var(--t-lead); letter-spacing: -.012em; text-wrap: pretty; }
+.small { font: var(--t-small); }
+.mono { font: var(--t-mono); }
+.q { color: var(--ink-2); }
+.qq { color: var(--ink-3); }
+.num { text-align: right; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--blank); }
+.link:hover { text-decoration-color: currentColor; }
+.icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The marker: words that must be read twice. It hangs 6 px outside the text on both sides,
+   so the words stay on the axis (12 px in a title). */
+.mark { background: var(--mark); border-radius: var(--r-mark); padding: 1px 6px; margin: 0 -6px; color: var(--ink); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.mark--bad { background: var(--mark-bad); }
+p .mark { margin-right: 0; }  /* a sentence goes on after it: the space between them shows */
+.mark + .q { margin-left: 16px; }
+h1 .mark { padding: 0 12px 2px; margin: 0 0 0 -12px; border-radius: 4px; }
+h1 .mark + .q { margin-left: 4px; }
+
+/* ---- 3. buttons: three weights, one height ---- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--control); padding: 0 18px; border: 0; border-radius: var(--r); font: 500 16px/24px var(--sans); color: var(--ink); background: none; white-space: nowrap; cursor: pointer; transition: background var(--fast) linear; }
+.btn:hover { transition: none; }  /* a hover shows at once and fades out */
+.btn:active { transform: translateY(1px); }
+.btn--primary { background: var(--ink); color: #fff; }
+.btn--primary:hover { background: var(--ink-hover); }
+.btn--ghost { background: var(--tone); }
+.btn--ghost:hover { background: var(--tone-2); }
+.btn--quiet { padding: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--blank); }
+.btn--quiet:hover { text-decoration-color: currentColor; }
+.btn--danger { background: var(--bad); color: #fff; }
+.btn--danger:hover { background: var(--bad-hover); }
+.btn--quiet.btn--danger { background: none; color: var(--bad); }
+/* Off, or at work (parts.js sets is-loading and keeps the width): no fill, a hairline. */
+.btn:disabled, .btn:disabled:hover, .btn[aria-disabled="true"], .btn[aria-disabled="true"]:hover { background: none; color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--hair); cursor: default; transform: none; }
+.btn--quiet:disabled, .btn--quiet:disabled:hover, .btn--quiet[aria-disabled="true"], .btn--quiet[aria-disabled="true"]:hover { box-shadow: none; text-decoration: none; }
+.btn.is-loading, .btn.is-loading:hover { color: var(--ink-2); cursor: progress; }
+.btn.is-loading:not(.btn--quiet) { padding-inline: 4px; }  /* the act in progress is often longer: it fits in the same width */
+.btn-row { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
+.icon-btn { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border: 0; border-radius: var(--r); background: none; color: var(--ink-2); cursor: pointer; transition: background var(--fast) linear; }
+.icon-btn:hover, .menu[open] > .icon-btn { background: var(--hover); color: var(--ink); transition: none; }
+.icon-btn:active { transform: translateY(1px); }
+.icon-btn:disabled, .icon-btn:disabled:hover { background: none; color: var(--ink-3); opacity: .6; cursor: default; transform: none; }
+.icon-btn.is-danger:hover { color: var(--bad); }
+
+/* ---- 4. fields ---- */
+.field { display: grid; gap: 6px; align-content: start; max-width: 464px; }
+.field + .field { margin-top: 12px; }
+.field > label:not(.choice), .field > .label, .field > legend { font: var(--t-text); font-weight: 600; color: var(--ink); }
+.field > .opt, label > .opt { font-weight: 400; color: var(--ink-3); }
+.input, .field > input, .field > textarea, .field > select, .tools select, .sel-btn { width: 100%; min-width: 0; height: var(--control); padding: 0 12px; border: 1px solid var(--blank); border-radius: var(--r); background: var(--sheet); font: var(--t-text); color: var(--ink); transition: border-color var(--fast) linear; }
+textarea.input, .field > textarea { display: block; height: auto; min-height: 96px; max-height: 60vh; padding: 7px 12px; resize: vertical; field-sizing: content; }
+/* the native select, before select.js or without scripts: the same box, so the swap moves nothing */
+select.input, .field > select, .tools select { appearance: none; padding-right: 40px; background: var(--sheet) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2307080C' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center / 16px no-repeat; cursor: pointer; }
+.input::placeholder, .field > input::placeholder, .field > textarea::placeholder { color: var(--ink-3); opacity: 1; }
+.input:hover, .field > input:hover, .field > textarea:hover, .field > select:hover, .tools select:hover, .sel-btn:hover { border-color: var(--ink); transition: none; }
+.input:focus, .field > input:focus, .field > textarea:focus, .field > select:focus, .tools select:focus, .sel-btn:focus-visible, .sel.is-open > .sel-btn { outline: 2px solid var(--cobalt); outline-offset: -1px; border-color: var(--cobalt); }
+.input.is-invalid, .field > .is-invalid:is(input, textarea, select), .is-invalid + .sel > .sel-btn { border-color: var(--bad); }  /* under the pointer too */
+.input.is-invalid:focus, .field > .is-invalid:focus { outline-color: var(--bad); }
+.input:disabled, .field > :is(input, textarea, select):disabled, .sel-btn:disabled { background: none; border-color: var(--hair); color: var(--ink-3); cursor: default; }
+.input[readonly], .field > :is(input, textarea)[readonly] { background: none; border-color: var(--hair); }
+/* One line under the control is always there: the hint, or the error in its place. */
+.field-hint { min-height: 20px; font: var(--t-small); color: var(--ink-3); }
+.field-hint--error { color: var(--bad); }
+/* Radios and checkboxes: 16 px, ink when chosen, centred on the first line of their text.
+   Outside the layer and one step more specific (:root), because the builder styles every
+   `input` as a text field: a chosen box must look chosen there too. */
+:root input:is([type="radio"], [type="checkbox"]) { appearance: none; flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; margin: 4px 0; padding: 0; border: 1px solid var(--blank); border-radius: 50%; background: var(--sheet); vertical-align: middle; cursor: pointer; }
+:root input[type="checkbox"] { border-radius: var(--r-mark); }
+:root input:is([type="radio"], [type="checkbox"]):hover { border-color: var(--ink); }
+:root input[type="radio"]:checked { border: 5px solid var(--ink); }
+:root input[type="checkbox"]:checked { border-color: var(--ink); background: var(--ink); }
+:root input[type="checkbox"]:checked::before { content: ""; width: 12px; height: 12px; background: #fff; -webkit-mask: var(--i-check) center / 12px no-repeat; mask: var(--i-check) center / 12px no-repeat; }
+:root input:is([type="radio"], [type="checkbox"]):disabled { opacity: .5; cursor: default; }
+.choice { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.choice + .choice { margin-top: 8px; }
+.field > .choice + .choice { margin-top: 2px; }  /* with the gap of the field, 8 px */
+
+/* ---- 5. the dropdown select.js puts in place of a <select> ---- */
+.sel { position: relative; display: inline-block; min-width: 160px; max-width: 100%; vertical-align: middle; }
+.field > .sel { display: block; min-width: 0; }
+.sel-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+.sel-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel-caret { flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--i-down) center / 16px no-repeat; mask: var(--i-down) center / 16px no-repeat; transition: transform var(--base) var(--ease); }
+.sel.is-open .sel-caret { transform: rotate(180deg); }
+.sel-list { position: absolute; left: 0; top: calc(100% + 4px); z-index: 9; min-width: 100%; width: max-content; max-width: min(464px, calc(100vw - 48px)); max-height: 332px; overflow-y: auto; padding: 6px; border-radius: var(--r); background: var(--sheet); box-shadow: var(--shadow); }
+.sel--up .sel-list { top: auto; bottom: calc(100% + 4px); }
+.sel-list button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: var(--row); padding: 8px 10px; border-radius: 4px; font: var(--t-text); color: var(--ink); text-align: left; overflow-wrap: anywhere; }
+.sel-list button::after { content: ""; flex: none; width: 16px; height: 16px; }
+.sel-list button.on::after { background: var(--ink); -webkit-mask: var(--i-check) center / 16px no-repeat; mask: var(--i-check) center / 16px no-repeat; }
+.sel-list button:hover { background: var(--hover); }
+.sel-list button:focus-visible { outline-offset: -2px; border-radius: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

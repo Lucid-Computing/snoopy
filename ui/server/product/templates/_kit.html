@@ -1,0 +1,399 @@
+{# The kit: every component of _ui.html in every state. Drawn by the gallery only
+   (tests/product/samples/kit.py), never by the server. page: samples.kit.KitPage.
+   With a shell it stands in base.html, without one in bare.html. Its own layout is in
+   assets/product/kit.css; no page of the product uses that file. The runs, the output, the
+   stages and the pane of the explorer are drawn with the sheets of their own pages. #}
+{% extends "base.html" if shell else "bare.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_stages.html" as st with context %}
+{% import "_result.html" as res with context %}
+{% import "_runrow.html" as rr with context %}
+{% block head %}<link rel="stylesheet" href="{{ asset("pages/works.css") }}">
+<link rel="stylesheet" href="{{ asset("pages/runs.css") }}">
+<link rel="stylesheet" href="{{ asset("pages/run.css") }}">
+<link rel="stylesheet" href="{{ asset("kit.css") }}">{% endblock %}
+
+{% macro sec(n, title, note="") %}
+<header class="kit-sec"><span class="eyebrow">{{ n }}</span><h2 class="t-section">{{ title }}</h2>{% if note %}<p class="t-meta">{{ note }}</p>{% endif %}</header>
+{% endmacro %}
+{% macro swatch(token, name, note="") %}
+<div class="sw"><span class="sw-chip sw-{{ token }}"></span><span class="sw-text"><strong>{{ name }}</strong><code>--{{ token }}</code>{% if note %}<span>{{ note }}</span>{% endif %}</span></div>
+{% endmacro %}
+{% macro cap(text) %}<p class="kit-cap">{{ text }}</p>{% endmacro %}
+
+{% block content %}
+{# ---------------------------------------------------------------- the frame of a page #}
+{{ ui.page_head(page.title, pills=(page.pills[0],), actions=(page.main, page.actions[3]), status="ui.page_head: the title row of a plain page. The one h1, its state, at most three actions, this line.", lead=page.lead) }}
+{{ ui.message(message) }}
+
+{# ---------------------------------------------------------------- the band #}
+{{ sec("01 Band", "The top of an object page", "ui.band(title, pills, facts, actions, eyebrow, lead, ref). A plan, a review and a run share it.") }}
+{% call ui.band("Run 3", pills=(page.pills[0], page.pills[5]), facts=(("Version", "v2 f795ebca"), ("Data source", "Prod Agent Logs"), ("Period", "December 2026"), ("Started by", "bob"), ("Duration", "12 s")), actions=(page.actions[8], page.actions[9]), eyebrow="Subscription use", lead="Simulated: no box was contacted, the values are sample values.", level=2) %}
+{{ ui.version(2, page.digest) }}<span class="t-meta">Signed by both on 29 Dec 2026</span>{% endcall %}
+{{ ui.band("Subscription use", pills=(page.pills[1],), facts=page.facts, actions=(page.actions[3],), lead=page.words[0], level=2) }}
+<div>{{ ui.tabs(page.tabs, "Example tabs") }}</div>
+
+{# ---------------------------------------------------------------- type #}
+{{ sec("02 Type", "One sans, one mono", "Uncut Sans for the interface and its titles, Commit Mono for code, digests, field names and measures.") }}
+<section class="card">
+<div class="type-rows">
+<div class="type-row"><span class="t-meta">t-title, 32 / 38, 500</span><div class="t-title">Run version 1 over a period</div></div>
+<div class="type-row"><span class="t-meta">t-section, 15 / 20, 600</span><div class="t-section">What leaves the box</div></div>
+<div class="type-row"><span class="t-meta">t-lead</span><p class="t-lead">Northwind Labs proposed it this morning. Two things change.</p></div>
+<div class="type-row"><span class="t-meta">Body, 14 / 20</span><p>{{ page.words[0] }}</p></div>
+<div class="type-row"><span class="t-meta">t-meta, 13 / 18</span><p class="t-meta">Signed by both on 29 Dec 2026, 28 sessions, 1,198 records</p></div>
+<div class="type-row"><span class="t-meta">Mono, 12.5 / 20</span>{{ ui.digest(page.digest) }}</div>
+<div class="type-row"><span class="t-meta">A version, named</span><div class="rowline">{{ ui.version(2) }}{{ ui.version(2, page.digest) }}</div></div>
+</div>
+</section>
+
+{# ---------------------------------------------------------------- colour #}
+{{ sec("03 Colour", "Three signs, one meaning each", "Amber leaves the box. Blue is yours to act on, a choice, or data drawn. Dashed is drawn, not run.") }}
+<section class="card card-in">
+<div class="sw-grid">
+{{ swatch("frame", "Frame", "the window") }}{{ swatch("sheet", "Sheet", "the page") }}{{ swatch("block", "Block") }}{{ swatch("band", "Band", "a block's head") }}{{ swatch("well", "Well", "code, a chart, a field") }}{{ swatch("line", "Line") }}{{ swatch("ink", "Ink") }}{{ swatch("ink-2", "Ink 2") }}{{ swatch("ink-3", "Ink 3", "captions") }}{{ swatch("blue", "Blue") }}{{ swatch("amber", "Amber") }}{{ swatch("green", "Green") }}{{ swatch("red", "Red") }}
+</div>
+<div class="rowline">{{ ui.leaving("Leaves the box") }}{{ ui.leaving("Would leave it", True) }}{{ ui.simulated() }}{{ ui.out("not_work_share") }}{{ ui.out("not_work_share", True) }}{{ ui.prog(3) }}</div>
+</section>
+
+{# ---------------------------------------------------------------- pictures #}
+{{ sec("04 Marks and texture", "No picture of a plan, none of the box", "ui.texture() in a block with class has-tex, ui.seal_mark(signed), ui.mark().") }}
+<section class="card card-in">
+<div class="rowline">{{ ui.mark() }}{% for one in ("none", "lab", "auditor", "both") %}{{ ui.seal_mark(one, 24) }}{% endfor %}</div>
+</section>
+{% call ui.field(page.v2, cls="has-tex", beam=(page.beam == "card")) %}
+{{ ui.texture() }}<div class="plan-top"><h3 class="t-title">Review version 2</h3><p>{{ page.words[0] }}</p></div>
+{% endcall %}
+<section class="card">{{ ui.figs(page.figures[:2]) }}</section>
+<section class="card">{{ ui.figs(page.figures[:2], True) }}</section>
+
+{# ---------------------------------------------------------------- controls #}
+<div id="kit-controls">{{ sec("05 Controls", "Only what acts looks like it acts", "A button has a ground or a border. A pill is a state. A field's name, a type, a hint: plain text.") }}</div>
+<section class="grid-2">
+<div class="card stack">
+{{ cap("ui.action(a): post, link, dialog, copy, download, print") }}
+<div class="rowline">{% for a in page.actions[:4] %}{{ ui.action(a) }}{% endfor %}</div>
+<div class="rowline">{% for a in page.actions[4:8] %}{{ ui.action(a) }}{% endfor %}</div>
+<div class="rowline">{% for a in page.actions[8:] %}{{ ui.action(a) }}{% endfor %}</div>
+{{ cap("Off, with its reason. Small. The one main action of a page (big).") }}
+<div class="rowline">{{ ui.action(page.off) }}</div>
+<div class="rowline">{{ ui.action(page.actions[0], small=True) }}{{ ui.copy(text=page.digest, label="Copy the digest") }}{{ ui.action(page.actions[3], big=True) }}</div>
+{{ cap("ui.check_line(c): before and after") }}
+{{ ui.check_line(page.check, id="kit-check") }}
+{{ ui.check_line(page.checked, id="kit-checked") }}
+</div>
+<div class="card stack">
+{{ cap("ui.pill(p): ok, you, quiet, quiet, bad, sim, now. ui.leaving(text). ui.simulated().") }}
+<div class="rowline">{% for p in page.pills %}{{ ui.pill(p) }}{% endfor %}{{ ui.leaving("Leaves the box") }}</div>
+<div class="rowline">{{ ui.pill(page.pills[0]) }}{{ ui.pill(page.pills[1]) }}{{ ui.simulated() }}</div>
+{{ cap("ui.chip(text): a word on a line of changes. No ground, no border.") }}
+<div class="rowline">{% for text in page.chips %}{{ ui.chip(text) }}{% endfor %}{{ ui.chip("New", amber=True) }}</div>
+{{ cap("Plain text, not controls: a field's name, its type, a path") }}
+<div class="rowline"><code class="chip">not_work_share</code><span class="t-meta mono">number</span><code class="chip">steps/sessions.py</code></div>
+{{ cap("ui.obj(o): another object") }}
+<div class="rowline kit-objs">{% for o in page.objs %}{{ ui.obj(o) }}{% endfor %}</div>
+{{ cap("ui.help(h), ui.info(h) beside a title, ui.link_out(l)") }}
+<div class="rowline">{{ ui.help(page.help) }}</div>
+<div class="rowline"><h3 class="t-section">Output</h3>{{ ui.info(page.help) }}</div>
+<div class="rowline">{{ ui.link_out(page.out) }}</div>
+{{ cap("ui.sim_note(text)") }}
+{{ ui.sim_note("Simulated. No box is contacted. The values are sample values.") }}
+</div>
+</section>
+
+{# ---------------------------------------------------------------- movement #}
+{{ sec("06 Movement", "Sidebar across, tabs sideways, rows deeper", "Nothing else navigates.") }}
+<section class="card stack">
+{{ cap("ui.crumbs(items)") }}
+{{ ui.crumbs(page.crumbs) }}
+{{ cap("ui.tabs(items, label)") }}
+<div>{{ ui.tabs(page.tabs, "Version 2") }}</div>
+{{ cap("ui.filters(choices, label): a segmented control. ui.picker(choices, label, mark): a version selector.") }}
+<div class="filter-row">{{ ui.filters(page.filters, "Kind") }}<span class="filter-label">Compared with</span>{{ ui.picker(page.bases, "Compared with", mark="branch") }}</div>
+<div class="grid-2">
+<div class="stack-s">
+{{ cap("ui.child(href): a row. ") }}
+<div class="rows">
+{% for href, title, line, seal, pill in page.rows %}
+{% call ui.child(href) %}<span class="row-main"><strong>{{ title }}</strong><span>{{ line }}</span></span>{{ ui.seal(seal, 40) }}{{ ui.pill(pill) }}{% endcall %}
+{% endfor %}
+</div>
+</div>
+<div class="stack-s">
+{{ cap("ui.child(href, card=True): a card that opens a page") }}
+{% call ui.child("/data", card=True, cls="card-in") %}<div class="t-section">Data</div><p class="t-2">The usage logs a plan runs over.</p>{% endcall %}
+</div>
+</div>
+{{ cap("A row that leads to another object: class \"leads\", then ui.obj(o, block=True) last") }}
+<div class="rows">
+{% for o, line, pill in page.runs %}
+<div class="row leads"><span class="row-main"><strong>{{ line }}</strong></span>{% if pill %}{{ ui.pill(pill) }}{% endif %}{{ ui.obj(o, block=True) }}</div>
+{% endfor %}
+</div>
+</section>
+
+{# ---------------------------------------------------------------- the explorer #}
+{{ sec("07 Explorer", "A narrow list, a wide pane", "The plan designer. Selecting a line changes the right pane only: no side panel, no jump. ui.explorer_item(text, href, current, n, mark, meta, mono, tone).") }}
+<div class="card explorer">
+<nav class="explorer-list" aria-label="Plan, example">
+<p class="explorer-group">Data in</p>
+{{ ui.explorer_item("Prod Agent Logs", "?item=source", mark="data") }}
+<p class="explorer-group">Steps</p>
+{{ ui.explorer_item("One text per session", "?item=step-1", n="1", meta="python") }}
+{{ ui.explorer_item("Keep sessions with text", "?item=step-2", n="2", meta="filter") }}
+{{ ui.explorer_item("Related to company work?", "?item=step-3", current=True, n="3", meta="model") }}
+{{ ui.explorer_item("Count the labels", "?item=step-4", n="4", meta="python") }}
+{{ ui.explorer_item("Report", "?item=step-5", n="5", meta="report") }}
+<p class="explorer-group">Values out</p>
+{{ ui.explorer_item("not_work_share", "?item=value-1", mark="leaves", mono=True, meta="number", tone="amber") }}
+{{ ui.explorer_item("sessions", "?item=value-2", mark="leaves", mono=True, meta="integer", tone="amber") }}
+<p class="explorer-group">Files</p>
+{{ ui.explorer_item("plan.yaml", "?item=file-plan", mark="file", mono=True) }}
+{{ ui.explorer_item("steps/sessions.py", "?item=file-sessions", mark="file", mono=True, meta="+3") }}
+</nav>
+<section class="explorer-pane works-pane">
+<header class="works-head"><div><div class="works-title"><h3 class="t-head">Related to company work?</h3></div><p class="t-meta">Step 3 of 5, a model step</p></div>{{ ui.version(2, page.digest) }}</header>
+<div class="works-in">
+{{ ui.facts(page.facts) }}
+{{ ui.excerpt(page.excerpt) }}
+</div>
+</section>
+</div>
+
+{# ---------------------------------------------------------------- tables #}
+{{ sec("08 Tables", "Runs as a list of jobs, values as output", "runs_table(rows, names_plan) of _runrow.html: a row is one link and opens its run. output(o) of _result.html: field, value, type, meaning.") }}
+<section class="card">{{ rr.runs_table(page.run_rows, names_plan=True) }}</section>
+{{ res.output(page.output) }}
+
+{# ---------------------------------------------------------------- values #}
+{{ sec("09 Values and charts", "The output of a computation", "A value stands over its name. Charts are blue.") }}
+<section class="grid-2">
+<div class="card stack">
+{{ cap("ui.readout(value, label, unit, size) in <div class=\"readouts\">") }}
+<div class="readouts">{{ ui.readout("59", "sessions") }}{{ ui.readout("1,198", "records") }}{{ ui.readout("12", "duration", unit="s") }}</div>
+{{ cap("ui.figure(f, size): poster, figure, small") }}
+{{ ui.figure(page.figures[0], "poster", simulated=True) }}
+<div class="grid-3">{% for f in page.figures %}{{ ui.figure(f) }}{% endfor %}</div>
+<div class="grid-3">{% for f in page.figures %}{{ ui.figure(f, "small") }}{% endfor %}</div>
+</div>
+<div class="card stack">
+{{ cap("ui.bars(values, label, labels, tone, height): sessions a day") }}
+<div class="rowline"><h3 class="t-section">Prod Agent Logs</h3><span class="t-meta">sessions a day</span><span class="t-meta push mono">December 2026</span></div>
+{{ ui.bars([2, 1, 0, 3, 4, 2, 0, 0, 1, 2, 5, 3, 2, 0, 0, 1, 1, 3, 2, 4, 0, 0, 2, 1, 0, 0, 3, 0, 0, 0, 0], "Sessions a day in December 2026: 42 in all", labels=("1", "8", "15", "22", "31")) }}
+
+<div class="grid-3">
+{{ ui.bars([3, 5, 2, 6, 4, 1, 3], "A second series", height=40) }}
+{{ ui.bars([1, 2, 4, 3, 5, 6, 2], "A third series", height=40) }}
+{{ ui.bars([2, 2, 1, 3, 1, 2, 2], "Outside the chosen period", height=40) }}
+</div>
+{{ cap("ui.bar(share): a share of a whole.") }}
+{{ ui.bar(35, label="415 of 1,198 records") }}
+{{ ui.bar(35, label="415 of 1,198 records, simulated") }}
+</div>
+</section>
+<section class="grid-2">
+<div class="card stack">
+{{ cap("ui.facts(rows)") }}
+{{ ui.facts(page.facts) }}
+{{ cap("ui.quote(text, by)") }}
+{{ ui.quote(page.quote, "Northwind Labs' commit message") }}
+</div>
+<div class="card stack">
+{{ cap("ui.leaves(title, fields, note): amber, and only this") }}
+{{ ui.leaves("4 values", page.fields, "No free text, no records.") }}
+</div>
+</section>
+
+{# ---------------------------------------------------------------- the stages of a run #}
+{{ sec("10 Stages", "A run reads like a job", "stages(run, live, simulated, took) of _stages.html: a number, a name and what it recorded, a state in a word, a duration.") }}
+{{ st.stages(page.run_stages, simulated=True) }}
+
+{# ---------------------------------------------------------------- in place #}
+{{ sec("11 In place", "Disclosure, help panel, dialog", "A disclosure hides something substantial, or it is not one. The side panel is for help only. A dialog asks once.") }}
+<section class="grid-2 kit-top">
+<div class="card stack">
+{{ cap("ui.disclosure(id, title, meta, chip, open, mark)") }}
+<div class="stack-s">
+{% call ui.disclosure("kit-claim-1", "The report gains one value", "Sessions the model could not label", chip="New", mark="leaves", amber=True) %}{{ ui.excerpt(page.changed) }}{% endcall %}
+{% call ui.disclosure("kit-claim-2", "The confidence cut-off goes from 0.7 to 0.8", "More sessions will count as unsure", chip="Changed", open=True, mark="model") %}
+{{ ui.excerpt(page.changed) }}
+<div>{{ ui.link_out(page.out) }}</div>
+{% endcall %}
+</div>
+{% call ui.disclosure("kit-same", "5 unchanged files", plain=True) %}{{ ui.excerpt(page.excerpt) }}{% endcall %}
+</div>
+<div class="stack">
+<div class="kit-panel">
+{% if page.drawn != "panel" %}
+<div class="panel-body kit-static">
+<header class="panel-head"><div><h3 class="t-section">The box</h3><p class="t-meta">The help panel, as a specimen</p></div><span class="btn-icon">{{ ui.icon("x") }}</span></header>
+<div class="panel-content">
+<p class="t-2">{{ page.words[1] }}</p>
+<p class="t-meta">{{ page.words[2] }}</p>
+</div>
+</div>
+{% endif %}
+</div>
+<div class="card stack">
+{{ cap("Open the real ones") }}
+<div class="rowline">{{ ui.help(page.help) }}</div>
+<div class="rowline">{{ ui.action(page.actions[4], small=True) }}{{ ui.action(page.actions[5], small=True) }}</div>
+</div>
+</div>
+</section>
+{% if page.drawn == "panel" %}
+{% call ui.panel_body("The box", "Help", close="?") %}
+{{ ui.quote(page.quote, "Northwind Labs describes it:") }}
+{{ ui.facts(page.facts) }}
+<div>{{ ui.link_out(page.out) }}</div>
+{% endcall %}
+{% endif %}
+{% call ui.dialog("kit-sign", "Finish your review of version 2", wide=True) %}
+<p class="t-2">Your 3 pending comments are sent with it.</p>
+<form class="form" method="post" action="/plans/subscription-use/versions/2/review/finish" data-flow>
+<div class="choices" role="radiogroup" aria-label="Outcome">
+{% call ui.choice("outcome", "comment", checked=True) %}<strong>Comment</strong><span>Send your comments. Nothing is decided.</span>{% endcall %}
+{% call ui.choice("outcome", "changes") %}<strong>Request changes</strong><span>Version 2 cannot be signed until Northwind Labs answers.</span>{% endcall %}
+{% call ui.choice("outcome", "approve", off="2 comments are still open.") %}<strong>Approve and sign</strong><span>You sign version 2 for Halden Assurance.</span>{% endcall %}
+</div>
+{{ ui.text_area("body", "Overall comment", page.words[4], id="kit-finish-body") }}
+<p class="said" data-said role="alert"></p>
+<div class="dialog-actions"><a class="btn btn-ghost" href="?" data-close>Cancel</a>{{ ui.button("Send comments", "main", data_busy="Sending") }}</div>
+</form>
+{% endcall %}
+{{ ui.confirm(page.confirm) }}
+
+{# ---------------------------------------------------------------- forms #}
+{{ sec("12 Forms", "Fields and the period picker", "A label above, a hint in plain text under. A period is one calendar month of data, drawn as a small chart.") }}
+<section class="grid-2">
+<div class="card form">
+{{ cap("ui.text_field, ui.text_area, ui.check, ui.button") }}
+{{ ui.text_field("url", "Repository", page.words[3], hint="Snoopy only reads it.", id="kit-url", mono=True) }}
+{{ ui.text_field("branch", "Branch", "ma in", error=page.words[5], id="kit-branch") }}
+{{ ui.text_area("body", "What must change before you can sign?", "", id="kit-body", placeholder="One or two sentences", hint="The lab reads this above the version.") }}
+{{ ui.check("viewed", "Viewed", checked=True) }}
+<div class="form-actions">{{ ui.button("Connect repository", "main", type="button", data_busy="Connecting") }}{{ ui.button("Cancel", "quiet", type="button") }}{{ ui.button("Discard review", "danger", type="button", size="s") }}</div>
+</div>
+<div class="card stack">
+{{ cap("ui.choice(name, value): a choice among a few") }}
+<div class="choices" role="radiogroup" aria-label="Data source">
+{% call ui.choice("source", "prod", checked=True) %}<strong>Prod Agent Logs</strong><span>59 sessions, 9 Nov to 27 Dec 2026</span>{% endcall %}
+{% call ui.choice("source", "plant") %}<strong>Plant Agent Logs</strong><span>13 sessions, 1 to 22 Dec 2026</span>{% endcall %}
+{% call ui.choice("source", "old", off="This source gives no counts by day.") %}<strong>Archive</strong><span>No longer read by any plan</span>{% endcall %}
+</div>
+{{ cap("ui.month(d)") }}
+{{ ui.month(page.month) }}
+</div>
+</section>
+{% call ui.card("Period", "ui.period(p): the chosen card has a blue border.", level=3) %}
+<div class="grid-3" role="radiogroup" aria-label="Period">
+{% for p in page.periods %}{{ ui.period(p, name="kit-period") }}{% endfor %}
+</div>
+{% endcall %}
+
+{# ---------------------------------------------------------------- code #}
+{{ sec("13 Code", "Dense where the work is", "Code is read at full width, never in a side panel.") }}
+<section class="grid-2 kit-top">
+<div class="stack-s">{{ cap("ui.excerpt(e): the marked line is the one a claim points at") }}{{ ui.excerpt(page.excerpt) }}</div>
+<div class="stack-s">{{ cap("ui.excerpt(e), a diff") }}{{ ui.excerpt(page.changed) }}</div>
+</section>
+{{ cap("ui.file_bar(f) and ui.code_lines(hunks, diff): a file that folds, comments under a line, a pending comment") }}
+<details class="file" id="{{ page.file.anchor }}" open>
+{{ ui.file_bar(page.file) }}
+{% call(line) ui.code_lines(page.file.hunks, page.file.diff, file=page.file.path, anchor=page.file.anchor, action="/plans/subscription-use/versions/2/review/comments") %}
+{% if line.threads or line.pending %}
+<div class="under">
+{% for t in line.threads %}
+{% call ui.thread_frame(t.id) %}
+{% for one in t.comments %}{{ ui.comment(one) }}{% endfor %}
+<form class="thread-reply" method="post" action="{{ t.reply.href }}" data-flow><input class="input" name="body" aria-label="Reply" placeholder="Reply">{{ ui.button(t.reply.text, size="s", data_busy=t.reply.busy) }}</form>
+<div class="thread-actions">{{ ui.action(t.resolve, small=True) }}</div>
+{% endcall %}
+{% endfor %}
+{% for p in line.pending %}
+{% call ui.thread_frame(p.id, pending=True) %}
+<div class="comment"><div class="comment-head">{{ ui.avatar("BO", "auditor", small=True) }}<strong>bob</strong><span class="t-meta">Only you see this until you finish your review</span><span class="pill pill-you">{{ ui.icon("pending") }}Pending</span></div><div class="comment-body">{{ p.body }}</div></div>
+<div class="thread-actions">{{ ui.button("Edit", size="s", type="button") }}{{ ui.action(p.delete, small=True) }}</div>
+{% endcall %}
+{% endfor %}
+</div>
+{% endif %}
+{% endcall %}
+</details>
+<details class="file" id="{{ page.whole.anchor }}"{% if page.whole.open %} open{% endif %}>
+{{ ui.file_bar(page.whole) }}
+<div class="kit-clip">{{ ui.code_lines(page.whole.hunks, page.whole.diff, anchor=page.whole.anchor) }}</div>
+</details>
+
+{# ---------------------------------------------------------------- what was said, what happened #}
+{{ sec("14 Discussion and activity", "What was said, what happened", "An entry is a person or Snoopy, one sentence, and what stands under it. Activity is a timeline: one line an event, an icon by its kind.") }}
+<section class="grid-2 kit-top">
+<div class="card">
+<div class="card-head"><h3 class="t-section">Discussion</h3><p class="t-meta">ui.entry(e)</p></div>
+<div class="entries">
+{% for e in page.entries %}
+{% call ui.entry(e) %}
+{% for t in e.threads %}
+{% call ui.thread_frame(t.id, resolved=loop.index0 == 1) %}
+<div class="thread-place"><code class="chip">{{ t.place }}</code></div>
+{% for one in t.comments %}{{ ui.comment(one) }}{% endfor %}
+{% endcall %}
+{% endfor %}
+{% endcall %}
+{% endfor %}
+</div>
+</div>
+{% call ui.card("Activity", note="ui.event(r)", link={"text": "All activity", "href": "/activity"}, level=3) %}
+<h4 class="day-title">Today</h4>
+<ol class="activity">
+{% for r in page.events %}{{ ui.event(r) }}{% endfor %}
+</ol>
+{% endcall %}
+</section>
+
+{# ---------------------------------------------------------------- empty #}
+{{ sec("15 Empty", "Nothing here yet", "It says what will appear and offers the way to make it. A large one has the icon of what will stand there.") }}
+<section class="grid-2">
+{{ ui.empty(page.empty, mark="runs") }}
+<div class="stack">{{ ui.empty(page.nothing, mark="check-disc") }}{{ ui.empty(page.nothing, small=True) }}</div>
+</section>
+
+{# ---------------------------------------------------------------- icons #}
+{{ sec("16 Icons", "One set, one stroke", "Tabler Icons (MIT), 16 px in text, 18 px in the sidebar.") }}
+<section class="card">
+<div class="icon-grid">
+{% for name in page.icons %}<span class="icon-tile">{{ ui.icon(name, 20) }}{{ ui.icon(name) }}<span>{{ name }}</span></span>{% endfor %}
+</div>
+</section>
+
+{# ---------------------------------------------------------------- kept for their names #}
+{{ sec("17 Kept for their names", "What older templates still call", "These macros print plain things now. No seal, no coloured field, no box drawing, no big figure. New work does not call them.") }}
+<section class="card stack">
+{{ cap("ui.seal(s, size): the short digest at 40 and more, nothing under. ui.vtag(s, title, line).") }}
+<div class="rowline">{{ ui.seal(page.v2, 24) }}{{ ui.seal(page.v2, 40) }}{{ ui.seal(page.v2, 96, quiet=False, tray=True) }}{{ ui.seal(page.none, 64) }}{{ ui.vtag(page.v1, "Version 1", size=24) }}{{ ui.vtag(page.v2, "Version 2", "Proposed on 29 Dec 2026") }}</div>
+{{ cap("ui.box(face, size), ui.small_face(face): one icon.") }}
+<div class="rowline kit-faces">
+{% for one in page.faces %}<span class="vtag">{{ ui.box(one.face, 150) }}<span class="t-meta">{{ one.title }}</span></span>{% endfor %}
+{% for one in page.hollow %}<span class="vtag">{{ ui.box(one.face, 150) }}<span class="t-meta">{{ one.title }}, simulated</span></span>{% endfor %}
+</div>
+<div class="rowline kit-faces">
+{% for one in page.small %}<span class="vtag">{{ ui.box(one.face, 24) }}{{ ui.small_face(one.face) }}<span class="t-meta">{{ one.title }}</span></span>{% endfor %}
+</div>
+{{ cap("ui.field(s, simulated=...) with ui.stage_io(face, goes_in, comes_out), ui.flow_side(side, way): a plain card, plain facts") }}
+<div class="grid-2">
+{% for stage in page.stages %}
+{% call ui.field(stage.seal, simulated=stage.simulated, cls="stage", tag="div") %}
+<div class="stack-s">
+<div class="rowline">{% for p in stage.pills %}{{ ui.pill(p) }}{% endfor %}</div>
+<h3 class="t-section">{{ stage.title }}</h3>
+<p class="t-2">{{ stage.lead }}</p>
+</div>
+{{ ui.stage_io(stage.face, stage.goes_in, stage.comes_out) }}
+{% endcall %}
+{% endfor %}
+</div>
+<div>{{ ui.flow_side(page.stages[0].goes_in, "in") }}</div>
+{{ cap("draw_bits(digest): the 256 bits of a digest, for the signing dialog") }}
+{% if draw_bits is defined %}{{ draw_bits(page.digest) }}{% endif %}
+</section>
+{% endblock %}

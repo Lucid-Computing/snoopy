@@ -1,0 +1,77 @@
+{# Connect a repository (lab). page: views.ConnectPage.
+   States: form, checking, failed (the form stays filled). Once connected the reader is on
+   the plan's page, which says so.
+   Left: the three fields and "Connect repository". Right: the four checks, on the page from
+   the start so that nothing moves. Under them, "Why" when the build or the box refused.
+   The form posts to /connect and its answer replaces this step of the history; the address
+   becomes /connect/<job> and the region connect-state is read again every second. Without a
+   script the page reloads itself while checking (Frame.reload).
+   A check that failed carries its reason on its own line. The checks after it are "Not
+   done": nothing will come of them. #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block head %}<link rel="stylesheet" href="{{ asset("pages/simple.css") }}">
+<link rel="stylesheet" href="{{ asset("pages/plan.css") }}">{% endblock %}
+
+{% block content %}
+{{ ui.page_head("Connect a repository", lead=page.lead) }}
+{{ ui.message(message) }}
+
+<div class="plain-connect" id="connect-state" data-live data-state="{{ page.state }}">
+<div class="plain-connect-split">
+<section class="card plain-connect-form" aria-labelledby="connect-where">
+<header class="card-head"><h2 class="t-section" id="connect-where">Repository</h2></header>
+{% set locked = page.submit is none %}
+<form class="form card-in" method="post" action="{{ page.submit.href if page.submit else "/connect" }}" data-flow data-replace data-failed="The repository was not connected. Try again.">
+{% if page.error and not page.error_field %}<p class="error" role="alert">{{ ui.icon("alert", 16) }}<span>{{ page.error.text }}</span></p>{% endif %}
+{{ ui.text_field("url", "Address", page.url, hint=page.hint ~ " " ~ page.private_help, error=page.error.text if page.error and page.error_field == "url" else "", mono=True, required=True, readonly=locked, autocomplete="off", spellcheck="false", placeholder="https://") }}
+<div class="plain-connect-pair">
+{{ ui.text_field("branch", "Branch", page.branch, error=page.error.text if page.error and page.error_field == "branch" else "", mono=True, required=True, readonly=locked, autocomplete="off", spellcheck="false") }}
+{{ ui.text_field("folder", "Folder with plan.yaml", page.folder, error=page.error.text if page.error and page.error_field == "folder" else "", mono=True, readonly=locked, autocomplete="off", spellcheck="false") }}
+</div>
+<p class="t-meta">{{ page.auditor }}</p>
+<p class="said" data-said role="alert"></p>
+{% if page.submit %}
+<div class="form-actions">
+<button class="btn btn-primary" type="submit"{% if page.submit.busy %} data-busy="{{ page.submit.busy }}"{% endif %}>{{ page.submit.text }}</button>
+{{ ui.action(page.cancel) }}
+</div>
+{% elif page.state == "checking" %}
+<div class="form-actions">{{ ui.pill({"text": "Checking", "tone": "now"}) }}{{ ui.action(page.cancel) }}</div>
+{% endif %}
+</form>
+</section>
+
+<section class="card plain-checks" aria-labelledby="connect-checks">
+<header class="card-head"><h2 class="t-section" id="connect-checks">Checks</h2></header>
+<ol class="plain-check-list">
+{% for step in page.checks %}
+{% set idle = step.state == "waiting" %}
+<li class="plain-check is-{{ step.state }}{% if idle and page.state == "failed" %} is-off{% endif %}">
+<span class="stage-n plain-check-mark" aria-hidden="true">
+{%- if step.state == "done" %}{{ ui.icon("check", 16) }}
+{%- elif step.state == "failed" %}{{ ui.icon("x", 16) }}
+{%- elif step.state == "running" %}<span class="ring"></span>
+{%- else %}{{ step.n }}{% endif -%}
+</span>
+<div class="plain-check-text">
+<p class="plain-check-what">{{ step.text }}</p>
+{% if step.state == "failed" %}<p class="plain-check-why">{{ step.reason or "Failed." }}</p>{% if step.obj %}<p>{{ ui.obj(step.obj) }}</p>{% endif %}
+{% elif step.state == "done" %}<p class="sr-only">Done</p>{% endif %}
+</div>
+<span class="plain-check-state">{% if step.state == "running" %}Under way{% elif step.state == "failed" %}Failed{% elif idle and page.state == "failed" %}Not done{% elif step.state == "done" %}Done{% endif %}</span>
+</li>
+{% endfor %}
+</ol>
+</section>
+</div>
+
+{% if page.reasons %}
+{% from "_reasons.html" import reasons with context %}
+<section class="card plain-why" aria-labelledby="connect-why">
+<header class="card-head"><h2 class="t-section" id="connect-why">Why</h2></header>
+{{ reasons(page.reasons) }}
+</section>
+{% endif %}
+</div>
+{% endblock %}

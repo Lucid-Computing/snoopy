@@ -1,0 +1,131 @@
+/* Snoopy, the product: tokens. Light is a cool white, dark is night; the accent is cobalt.
+   Order: fonts, constants, light, dark. Dark is written twice: once for the system setting, once for a chosen theme.
+   Both are for a screen: paper is always light. */
+
+@font-face { font-family: "Uncut Sans"; src: url("fonts/uncut-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap;
+  unicode-range: U+20-7E, U+A0-A9, U+AB-B9, U+BB-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212; }
+@font-face { font-family: "Uncut Sans"; src: url("fonts/uncut-sans-latin-wght-italic.woff2") format("woff2"); font-weight: 300 700; font-style: italic; font-display: swap;
+  unicode-range: U+20-7E, U+A0-A9, U+AB-B9, U+BB-FF, U+2018-201A, U+201C-201E, U+2026; }
+@font-face { font-family: "Uncut Sans"; src: url("fonts/uncut-sans-extra-wght-normal.woff2") format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap;
+  unicode-range: U+100-130, U+132-137, U+139-151, U+154-17F, U+192, U+218-21B, U+1E80-1E85, U+1E9E, U+2190, U+2192, U+2260, U+2264-2265; }
+@font-face { font-family: "Commit Mono"; src: url("fonts/commit-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 200 700; font-style: normal; font-display: swap;
+  unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2018-201A, U+201C-201E, U+2026, U+2191, U+2193, U+2212; }
+@font-face { font-family: "Commit Mono"; src: url("fonts/commit-mono-extra-wght-normal.woff2") format("woff2"); font-weight: 200 700; font-style: normal; font-display: swap;
+  unicode-range: U+100-130, U+132-151, U+154-17F, U+2190, U+2192, U+2260, U+2264-2265, U+2500-257F; }
+
+:root {
+  /* type */
+  --sans: "Uncut Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: "Commit Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --fs-figure: 56px;   --lh-figure: 60px;  --ls-figure: -.028em;   /* a released value on its run page, weight 400 */
+  --fs-title: 32px;    --lh-title: 38px;   --ls-title: -.035em;   /* the page's name, weight 500 */
+  --fs-head: 22px;     --lh-head: 28px;    --ls-head: -.022em;    /* an item's name inside a pane, weight 500 */
+  --fs-block: 15px;    --lh-block: 20px;   --ls-block: -.008em;   /* a block's name in its band, weight 600 */
+  --fs-body: 14px;     --lh-body: 20px;                           /* everything that is read, weight 400, names 550 */
+  --fs-small: 13px;    --lh-small: 18px;                          /* second lines, column heads, facts */
+  --fs-mono: 12.5px;   --lh-mono: 20px;                           /* code, digests, field names, measures */
+  --fs-tick: 11px;     --lh-tick: 14px;                           /* the figures of an axis, nothing else */
+  --w-regular: 400; --w-medium: 500; --w-name: 550; --w-strong: 600;
+
+  /* space: steps of 4 */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px; --s14: 56px;
+  --gutter: 8px;         /* frame around the sheet */
+  --side: 236px;         /* sidebar */
+  --bar: 48px;           /* top bar */
+  --pad: 24px;           /* sheet padding */
+  --gap: 16px;           /* between two blocks */
+  --measure: 1240px;     /* widest content */
+
+  /* radii nest: a child's radius is its parent's minus the padding between them, never less than 3 */
+  --r-sheet: 14px; --r-block: 10px; --r-control: 8px; --r-tag: 6px; --r-inner: 6px; --r-tile: 5px;
+
+  --panel: 460px;        /* the help panel */
+
+  /* motion (juice.css, juice.js). --ease: moves and stops. --seat: lands and sits down, a hair past its
+     place. --snap: a small thing that clicks: a tick, an icon, a counter; never a block. --ease-off: leaves */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --ease-off: cubic-bezier(.5, 0, .9, .4);
+  --seat: linear(0, .062, .203, .375, .543, .692, .812, .902, .965, 1.005, 1.027, 1.037, 1.038, 1.035, 1.029, 1.022, 1.016, 1.01, 1.006, 1.003, 1.001, 1);
+  --snap: linear(0, .067, .23, .437, .648, .834, .981, 1.083, 1.141, 1.162, 1.156, 1.133, 1.1, 1.065, 1.034, 1.008, .99, .979, .974, .974, .977, .982, .988, .993, .998, 1);
+  /* the hand: down, up. A change: a colour, a place. What is drawn or stands up. What goes. */
+  --t-press: 60ms; --t-seat: 320ms; --t-fast: 120ms; --t-base: 200ms; --t-grow: 420ms; --t-reveal: 640ms; --t-leave: 130ms;
+}
+
+:root, [data-theme="light"] {
+  color-scheme: light;
+  /* The accent is the brand's: one cobalt, #1B3BFF. On these light grounds it does everything: it fills,
+     it is the text of a link, a line, the focus. Periwinkle is for the dark theme alone. */
+  /* surfaces, back to front: a cool grey window, a paler page, white blocks. The page is grey
+     enough for a white block to stand on it as clearly as a block does in the dark theme */
+  --frame: #E0E4EA;     /* the window: sidebar and top bar */
+  --sheet: #ECEEF2;     /* the page */
+  --block: #FFFFFF;     /* a block on the page */
+  --band: #EEF1F5;      /* a block's head, a table's column heads, a block's foot */
+  --well: #F8F9FB;      /* sunk: code, charts, fields */
+  --control: #FFFFFF;   --control-hover: #EDEFF3;  --control-press: #DFE2E8;
+  --row-hover: #F6F8FA;
+  --lift: #F6F7F9;      /* under the pointer, on the frame */
+  --chosen: #FFFFFF;    /* a chosen item on the frame: the sidebar, the tabs */
+  /* lines */
+  --line: #CDD2DB; --line-soft: #E6E9EE; --line-strong: #B4BAC5;
+  /* ink */
+  --ink: #07080C; --ink-2: #434956; --ink-3: #5B6271;
+  /* cobalt: the one main action, what is chosen, a link, yours to act on, focus, running, the data drawn.
+     -ink: text. -solid: a fill with --on-blue on it. -wash, -line: the ground and the edge of what is chosen.
+     -2: the second tone of a drawing, beside the first */
+  --blue: #1B3BFF; --blue-ink: #1B3BFF; --blue-wash: #E8ECFF; --blue-line: #A9B6FF;
+  --blue-solid: #1B3BFF; --blue-hover: #1230D9; --blue-press: #0E27B5; --on-blue: #FFFFFF;
+  --blue-2: #8D9DFF; --bar-top: #1B3BFF; --bar-foot: #1B3BFF;
+  --pick: rgba(27,59,255,.12);   /* over the lines of code being chosen */
+  /* amber: it leaves the box. Nothing else is amber. */
+  --amber: #DB8400; --amber-ink: #8A5100;
+  /* the texture (tools/product/texture.py): cobalt fading out */
+  --tex: url("/assets/product/img/mosaic-paper.png");
+  /* outcomes */
+  --green: #0F6E45; --green-wash: #E3F5EB; --red: #B3261E; --red-wash: #FDECEA;
+  /* code */
+  --c-text: #1D212B; --c-key: #1B3BFF; --c-name: #7A2E9E; --c-str: #0F6A43; --c-num: #9C3D08; --c-note: #5F6675; --c-punct: #5C6473;
+  --add: #DDF4E6; --add-mark: #ABE3C1; --del: #FFE9E7; --del-mark: #FFC9C4;
+  /* depth: only what floats has a shadow */
+  --shadow-float: 0 1px 2px rgba(14,17,22,.08), 0 16px 48px -8px rgba(14,17,22,.24);
+  --scrim: rgba(7,8,12,.42);
+}
+
+@media screen and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  color-scheme: dark;
+  /* the frame is the brand's night; what lies on it is grey, with only a breath of night in it */
+  --frame: #07080C; --sheet: #101115; --block: #191A1F; --band: #222329; --well: #0B0C10;
+  --control: #292A32; --control-hover: #33353E; --control-press: #3C3E48; --row-hover: #1F2026; --lift: #17181D; --chosen: #1A2150;
+  --line: #2D2F37; --line-soft: #26282F; --line-strong: #43454F;
+  --ink: #F1F2F5; --ink-2: #B5B7C1; --ink-3: #9294A1;
+  /* cobalt is a fill here, with white on it; periwinkle is its light: text, links, lines, focus */
+  --blue: #93A5FF; --blue-ink: #93A5FF; --blue-wash: #1A2150; --blue-line: #4153C4;
+  --blue-solid: #1B3BFF; --blue-hover: #3853FF; --blue-press: #1230D9; --on-blue: #FFFFFF;
+  --blue-2: #4A5CC9; --bar-top: #93A5FF; --bar-foot: #1B3BFF; --pick: rgba(27,59,255,.24);
+  --amber: #F2A73B; --amber-ink: #F5B95F;
+  --tex: url("/assets/product/img/mosaic-night.png");
+  --green: #5CCB8F; --green-wash: #14281E; --red: #FF7F75; --red-wash: #331A18;
+  --c-text: #DEDFE5; --c-key: #93A5FF; --c-name: #D3A2F2; --c-str: #83CFA2; --c-num: #F0A47B; --c-note: #8B8D99; --c-punct: #8F919E;
+  --add: #12281D; --add-mark: #1F4A34; --del: #321A18; --del-mark: #5C2A25;
+  --shadow-float: 0 0 0 1px rgba(255,255,255,.04), 0 24px 64px -8px rgba(0,0,0,.7);
+  --scrim: rgba(3,4,8,.66);
+} }
+@media screen { [data-theme="dark"] {
+  color-scheme: dark;
+  /* the frame is the brand's night; what lies on it is grey, with only a breath of night in it */
+  --frame: #07080C; --sheet: #101115; --block: #191A1F; --band: #222329; --well: #0B0C10;
+  --control: #292A32; --control-hover: #33353E; --control-press: #3C3E48; --row-hover: #1F2026; --lift: #17181D; --chosen: #1A2150;
+  --line: #2D2F37; --line-soft: #26282F; --line-strong: #43454F;
+  --ink: #F1F2F5; --ink-2: #B5B7C1; --ink-3: #9294A1;
+  /* cobalt is a fill here, with white on it; periwinkle is its light: text, links, lines, focus */
+  --blue: #93A5FF; --blue-ink: #93A5FF; --blue-wash: #1A2150; --blue-line: #4153C4;
+  --blue-solid: #1B3BFF; --blue-hover: #3853FF; --blue-press: #1230D9; --on-blue: #FFFFFF;
+  --blue-2: #4A5CC9; --bar-top: #93A5FF; --bar-foot: #1B3BFF; --pick: rgba(27,59,255,.24);
+  --amber: #F2A73B; --amber-ink: #F5B95F;
+  --tex: url("/assets/product/img/mosaic-night.png");
+  --green: #5CCB8F; --green-wash: #14281E; --red: #FF7F75; --red-wash: #331A18;
+  --c-text: #DEDFE5; --c-key: #93A5FF; --c-name: #D3A2F2; --c-str: #83CFA2; --c-num: #F0A47B; --c-note: #8B8D99; --c-punct: #8F919E;
+  --add: #12281D; --add-mark: #1F4A34; --del: #321A18; --del-mark: #5C2A25;
+  --shadow-float: 0 0 0 1px rgba(255,255,255,.04), 0 24px 64px -8px rgba(0,0,0,.7);
+  --scrim: rgba(3,4,8,.66);
+} }

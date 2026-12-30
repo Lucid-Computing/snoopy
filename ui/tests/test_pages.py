@@ -286,14 +286,23 @@ def test_past_runs_are_filtered_and_paged(client, tmp_path, monkeypatch):
             [{"content": "hello"}],
             label="benign session" if i < 3 else f"session {i}",
         )
-    rows = 'class="btn btn--ghost btn--sm" href="/runs/'
+    rows = 'class="open" href="/runs/'
     page = client.get("/runs?agreement=bio").text
-    assert page.count(rows) == 20 and "page 1 of 2 · 25 runs" in page
+    assert page.count(rows) == 20 and "Runs 1 to 20 of 25" in page
     assert 'href="/runs?rpage=2&amp;agreement=bio&amp;logs=' in page
     assert client.get("/runs?agreement=bio&rpage=2").text.count(rows) == 5
 
+    # A plan whose signatures did not verify says so in the words of the run's own page.
+    assert "signatures not verified" not in page
+    newest = max((tmp_path / "runs").glob("*/state.json"))
+    state = json.loads(newest.read_text())
+    state["plan"]["signed"] = False
+    newest.write_text(json.dumps(state))
+    page = client.get("/runs?agreement=bio").text
+    assert page.count('<span class="run-unsigned">signatures not verified</span>') == 1
+
     found = client.get("/runs?agreement=bio&rq=BENIGN").text
-    assert found.count(rows) == 3 and "logs-pager" not in found
+    assert found.count(rows) == 3 and "list-foot" not in found
     assert client.get("/runs?rby=nobody").text.count(rows) == 0
     assert "No run matches." in client.get("/runs?rq=zzz").text
 
@@ -311,7 +320,10 @@ def test_sign_is_one_step_from_the_plan_and_the_list_and_the_sign_screen_is_the_
     assert 'quick-sign" href="/a/bio/sign" data-party="lab" data-digest="sha256:' in plan
     assert 'data-upload="/a/bio/sign/upload" data-next="/a/bio/plan"' in plan
     assert "Waiting for the lab · Signed by the auditor." in plan
-    assert 'href="/a/bio/plan/bundle.zip" download>plan.zip</a> · the plan files' in plan
+    assert (
+        'title="The plan files, to check the digest yourself" '
+        'href="/a/bio/plan/bundle.zip" download>plan.zip</a>'
+    ) in plan
     assert "Keys and signatures" not in plan
     listing = client.get("/agreements").text
     assert '<script src="/assets/sign.js" defer></script>' in listing
@@ -388,7 +400,12 @@ def test_a_new_agreement_can_copy_another_plan(client, tmp_path):
         "/agreements/new",
         data={"plan_id": "x2", "problem": "q", "source": "copy", "copy_from": "nope"},
     )
-    assert "copy from: pick an existing agreement" in refused.text
+    # The reason stands under the field it is about, and the typed name and question stay.
+    said = re.search(
+        r'<p class="field-hint field-hint--error new-copy-hint">(.*?)</p>', refused.text
+    )
+    assert said and said[1] == "Pick an existing agreement."
+    assert 'value="x2"' in refused.text and not (tmp_path / "agreements/x2").exists()
 
 
 def test_a_run_reads_the_log_source_the_input_filter_names(client, tmp_path, monkeypatch):
@@ -499,7 +516,8 @@ def test_an_auditor_sees_only_the_sessions_sent_as_them(client, tmp_path, monkey
     assert [s["who"] for s in listing] == ["auditor1"]
     page = client.get("/logs?logs=dev").text
     assert "s-mine" in page and "s-dev" not in page and "dev-user" not in page
-    assert 'name="who"' not in page and "1 requests on disk, sent as auditor1" in page
+    assert 'name="who"' not in page and "1 session, sent as auditor1" in page
+    assert "1 request on disk" in page
     assert "dev prompt" not in client.get("/logs?logs=dev&session=s-dev").text
     # The agreement names both sessions: a run sends the ones named, and of those an
     # auditor only their own.

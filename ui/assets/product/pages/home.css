@@ -1,0 +1,60 @@
+/* Snoopy, the product: Home. Needs tokens.css, base.css, parts.css. Classes start with "home-". */
+
+/* what needs you */
+.home-need-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; padding: 20px var(--s4) 22px; }
+.home-need-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 14px; color: var(--ink-2); }
+.home-need-title { max-width: 26em; font-size: 28px; line-height: 34px; letter-spacing: -.03em; font-weight: var(--w-medium); text-wrap: balance; overflow-wrap: anywhere; }
+.home-need-line { max-width: 44em; font-size: 15px; line-height: 22px; color: var(--ink-2); overflow-wrap: anywhere; }
+.home-need-line + .home-need-line { margin-top: -8px; }
+.home-need-go { margin-top: 14px; }
+.home-also { min-height: 63px; }
+.home-also h4 { font-size: var(--fs-body); line-height: var(--lh-body); font-weight: var(--w-name); }
+.home-also .obj, .home-wait .obj { flex: none; min-width: 116px; justify-content: flex-end; }
+
+/* what needs you is the one cobalt field of the product: white words, a white button. It names
+   its own inks, so that everything in it (a tag, a version, a link) is right on it. */
+.home-need.beam {
+  --ink: #FFFFFF; --ink-2: #E3E7FF; --ink-3: #D6DCFF; --blue: #FFFFFF; --blue-ink: #FFFFFF; --tex: url("/assets/product/img/mosaic-cobalt.png");
+  background: var(--blue-solid); border-color: var(--blue-solid); color: var(--ink);
+}
+/* the system lays its own ground: the signs take the ink of its words */
+@media (forced-colors: active) { .home-need.beam { --ink: CanvasText; --ink-2: CanvasText; --ink-3: CanvasText; --blue: CanvasText; --blue-ink: CanvasText; } }
+@media print { .home-need.beam { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+.home-need.beam .pill { background: transparent; border-color: rgba(255, 255, 255, .5); color: var(--ink); }
+.home-need.beam .pill > .ico { color: var(--ink); }
+.home-need.beam .btn-primary { background: #FFFFFF; border-color: #FFFFFF; color: #1230D9; }
+.home-need.beam:hover .btn-primary { background: #E8ECFF; border-color: #E8ECFF; }
+.home-need.beam:hover .btn-primary .ico { transform: translateX(2px); }
+
+/* the first visit: the five steps */
+.home-stop { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 11px var(--s4); }
+.home-stop + .home-stop { border-top: 1px solid var(--line-soft); }
+.home-stop-who { font-size: var(--fs-small); color: var(--ink-3); }
+.is-you .home-stop-who { color: var(--blue-ink); font-weight: var(--w-name); }
+.is-you .stage-n { background: var(--blue-solid); border-color: var(--blue-solid); color: var(--on-blue); }
+.home-stop + .home-stop .stage-n::before { content: ""; position: absolute; left: calc(var(--s4) + 14px); top: -15px; height: calc(50% + 1px); width: 1px; background: var(--line-strong); }
+.home-stop .stage-n { position: static; }
+
+/* the data beside the activity */
+.home-pair { display: grid; grid-template-columns: 5fr 7fr; gap: var(--gap); align-items: stretch; }
+.home-pair > .stack { align-content: stretch; }
+.home-source + .home-source { border-top: 1px solid var(--line); }
+.home-source-in { display: grid; gap: var(--s4); padding: var(--s4); }
+.home-source-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: var(--fs-small); color: var(--ink-2); }
+.home-source-line code { font-weight: 600; color: var(--ink); }
+.home-months { border-top: 1px solid var(--line); }
+.home-mark { display: flex; align-items: center; gap: 6px; }
+.home-mark .ico { color: var(--green); }
+
+@media (max-width: 1180px) { .home-pair { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  .home-need-in { padding: 16px 16px 20px; }
+  .home-need-title { font-size: 24px; line-height: 30px; }
+}
+/* no activity yet: the data takes the width, its months beside its chart */
+.home-pair:has(> #home-activity[hidden]) { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1000px) {
+  .home-pair:has(> #home-activity[hidden]) .home-source { display: grid; grid-template-columns: 7fr 5fr; }
+  .home-pair:has(> #home-activity[hidden]) .home-months { border-top: 0; align-self: start; }
+  .home-pair:has(> #home-activity[hidden]) .home-source-in { border-right: 1px solid var(--line); }
+}

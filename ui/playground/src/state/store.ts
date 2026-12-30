@@ -17,7 +17,7 @@ export interface State {
   /** Why the current `code` is not applied; empty when it matches `plan`. */
   codeIssues: Issue[];
   selected: string | null;
-  /** Whether the plan-as-text panel is shown next to the diagram. */
+  /** Whether the plan file is shown in place of the diagram. */
   codeOpen: boolean;
   sample: string;
   toast: { text: string; kind: "info" | "error"; seq: number } | null;
@@ -36,6 +36,13 @@ export interface Snapshot {
   plan: Plan;
   layout: Layout;
 }
+
+/**
+ * What a plan that is only read still answers to: looking around. Everything else would change
+ * the plan on the screen, which then is not the plan being read.
+ */
+export const readsOnly = (a: Action): boolean =>
+  a.type === "select" || a.type === "toggleCode" || a.type === "toast" || a.type === "loadPlan";
 
 /** Undo steps kept. */
 export const HISTORY_LIMIT = 100;
@@ -165,7 +172,7 @@ function edit(s: State, a: Action): State {
     case "select":
       return s.selected === a.id ? s : { ...s, selected: a.id };
     case "toggleCode":
-      return { ...s, codeOpen: !s.codeOpen, fitSeq: s.fitSeq + 1 };
+      return { ...s, codeOpen: !s.codeOpen };
     case "toast":
       return { ...s, toast: { text: a.text, kind: a.kind ?? "info", seq: (s.toast?.seq ?? 0) + 1 } };
     case "undo":

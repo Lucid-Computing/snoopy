@@ -1,22 +1,29 @@
 {% extends "base.html" %}
-{% block content %}
 {% set password_form = local or not settings.oidc_enabled %}
-<div class="panel login">
-  <h3 class="login-title">{% if password_form and settings.oidc_enabled %}Local account{% else %}Log in{% endif %}</h3>
+{% set title = "Local account" if password_form and settings.oidc_enabled else "Log in" %}
+{% block title %}{{ title }} | Snoopy{% endblock %}
+{% block top %}
+<div class="head"><div class="head-body"><div class="head-line"><h1>{{ title }}</h1></div></div></div>
+{% endblock %}
+{# The error stands in the sheet, above the button, in a line that is always there. #}
+{% block messages %}{% if msg %}<p class="form-message success" role="status">{{ msg }}</p>{% endif %}{% endblock %}
+{% block content %}
+<div class="sheet login">
 {% if password_form %}
-  <form method="post" action="/login" class="login-form">
+  <form method="post" action="/login" class="login-form" data-loading="Logging in">
     <input type="hidden" name="next" value="{{ next }}">
-    <div class="field"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required autofocus></div>
-    <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
-    <button class="btn btn--primary btn--block">Log in</button>
+    <div class="field"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required{% if not err %} autofocus{% endif %}></div>
+    <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required{% if err %} autofocus{% endif %}></div>
+    <p class="login-error field-hint field-hint--error"{% if err %} role="alert"{% endif %}>{{ err or "" }}</p>
+    <button class="btn btn--primary">Log in</button>
   </form>
   {% if settings.oidc_enabled %}
-  <p class="login-switch"><a href="/login?next={{ next | urlencode }}">← Sign in with {{ settings.oidc_provider_name }}</a></p>
+  <p class="login-other"><a class="link" href="/login?next={{ next | urlencode }}">Sign in with {{ settings.oidc_provider_name }}</a></p>
   {% endif %}
 {% else %}
-  <a class="btn btn--primary btn--block" href="/login/start?next={{ next | urlencode }}">Sign in with {{ settings.oidc_provider_name }}</a>
-  <p class="login-switch"><a href="/login/local?next={{ next | urlencode }}">Use a local account</a></p>
+  {% if err %}<p class="login-error field-hint field-hint--error" role="alert">{{ err }}</p>{% endif %}
+  <a class="btn btn--primary" href="/login/start?next={{ next | urlencode }}">Sign in with {{ settings.oidc_provider_name }}</a>
+  <p class="login-other"><a class="link" href="/login/local?next={{ next | urlencode }}">Use a local account</a></p>
 {% endif %}
 </div>
-{% include "_hills.html" %}
 {% endblock %}

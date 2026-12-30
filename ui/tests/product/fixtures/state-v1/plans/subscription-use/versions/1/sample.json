@@ -1,0 +1,4 @@
+{
+  "2026-11": {"sessions": "$sessions_read", "not_work_share": 0.065, "over_threshold": false},
+  "default": {"sessions": "$sessions_read", "not_work_share": 0.071, "over_threshold": false}
+}

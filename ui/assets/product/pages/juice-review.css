@@ -1,0 +1,70 @@
+/* Snoopy, the product: how these pages move: connecting a repository, a plan, its versions, a review, signing.
+   Needs tokens.css and juice.css. The pieces and their use: the top of juice.js. What a script moves is in
+   juice-review.js. Order: 1 a line of code, 2 files, 3 the explorer, 4 the dialogs, 5 what is drawn over the page. */
+@media screen and (prefers-reduced-motion: no-preference) {
+
+/* ---------------------------------------------------------------- 1. a line of code */
+/* the plus comes out of its number, and goes down when pressed */
+.ln-btn::before { transform: scale(.4); transition: opacity var(--t-fast) var(--ease), transform var(--t-seat) var(--snap), background var(--t-fast) var(--ease); }
+.ln:hover .ln-btn::before, .ln-btn:focus-visible::before { transform: none; }
+.ln-btn:hover::before { background: var(--blue-hover); }
+.ln:hover .ln-btn:active::before, .ln-btn:focus-visible:active::before { transform: scale(.8); background: var(--blue-press); transition-duration: var(--t-press); }
+/* lines being taken: a rule beside them, and the wash goes out from it */
+.ln.is-picked { background-repeat: no-repeat; animation: review-pick 160ms var(--ease); }
+.ln.is-picked .ln-n:first-child::after { transform-origin: 0 0; animation: review-rule 160ms var(--ease); }
+@keyframes review-pick { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
+@keyframes review-rule { from { transform: scaleX(0); } }
+/* the line an address leads to: its edge closes on it */
+.ln:target { animation: review-here 460ms var(--ease) 60ms backwards; }
+@keyframes review-here { from { outline-offset: 9px; outline-color: transparent; } }
+.ver-change:target { animation: review-told 900ms var(--ease); }
+@keyframes review-told { from { background-color: var(--blue-line); } }
+
+/* ---------------------------------------------------------------- 2. files */
+/* what was added and what was removed is written from its sign on: when the page comes, and when a file opens */
+html:is([data-came="new"], [data-came="in"], [data-came="prev"]) .diff .ln-add, details.file[data-fold][open] .diff .ln-add { background-repeat: no-repeat; animation: review-add 420ms var(--ease) 120ms backwards; }
+html:is([data-came="new"], [data-came="in"], [data-came="prev"]) .diff .ln-del, details.file[data-fold][open] .diff .ln-del { background-repeat: no-repeat; animation: review-del 420ms var(--ease) 60ms backwards; }
+@keyframes review-add { from { background: linear-gradient(var(--add), var(--add)) 0 0 / 0 100% no-repeat; } to { background: linear-gradient(var(--add), var(--add)) 0 0 / 100% 100% no-repeat; } }
+@keyframes review-del { from { background: linear-gradient(var(--del), var(--del)) 0 0 / 0 100% no-repeat; } to { background: linear-gradient(var(--del), var(--del)) 0 0 / 100% 100% no-repeat; } }
+.file > summary:active { background: var(--control-hover); }
+
+/* ---------------------------------------------------------------- 3. the explorer */
+/* the ground of the chosen one goes under the names it passes */
+.explorer-list:has(.juice-host) .explorer-item:not(.juice-host) { z-index: 1; }
+.explorer-item > :is(.ico, .explorer-n, .hd) { transition: transform var(--t-seat) var(--snap), background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.explorer-item:not([aria-current]):hover > :is(.ico, .explorer-n) { transform: scale(1.12); }
+.explorer-item:not([aria-current]):hover > .hd { transform: scale(1.35); }
+.explorer-item:not([aria-current]):active > :is(.ico, .explorer-n, .hd) { transform: scale(.86); transition-duration: var(--t-press); }
+/* a pane that comes at once does not blink */
+.works-pane.is-loading { transition-delay: 140ms; }
+
+/* ---------------------------------------------------------------- 4. the dialogs */
+/* while a signature is on its way the seal is open; what comes next closes it */
+.ver-sign-seal .sealmark { overflow: visible; }
+.ver-sign-seal .sealmark path { transform-origin: 12px 12px; transition: transform var(--t-grow) var(--snap); }
+.dialog[aria-busy="true"] .ver-sign-seal .sealmark path:nth-child(1) { transform: translate(-1.6px, -1.6px); }
+.dialog[aria-busy="true"] .ver-sign-seal .sealmark path:nth-child(2) { transform: translate(1.6px, 1.6px); }
+.dialog[aria-busy="true"] .ver-sign-seal .sealmark path:nth-child(3) { transform: scale(.7); }
+/* the 256 squares of the digest are laid out byte by byte */
+details[data-fold][open] .bits { animation: review-bytes 520ms steps(32, end) 60ms backwards; }
+@keyframes review-bytes { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+}
+
+/* ---------------------------------------------------------------- 5. what is drawn over the page */
+/* juice-review.js puts these in the body for a moment. They take no room, no click and no focus */
+.review-over { position: absolute; z-index: 7; pointer-events: none; }
+.review-ghost { overflow: hidden; }
+.review-carried, .review-bit { z-index: 66; color: var(--blue-ink); }
+.review-carried svg { display: block; width: 100%; height: 100%; }
+.review-carried div { width: 100%; height: 100%; }
+.review-bit { z-index: 9; }
+.review-bit i { display: block; width: 100%; height: 100%; background: var(--blue); }
+:is(.review-carried, .review-shade, .review-dialog-place, .review-bar-place) { position: fixed; }
+.review-shade { z-index: 64; background: var(--scrim); }
+.review-dialog-place { z-index: 65; }
+.review-dialog { position: static; width: 100%; height: 100%; max-height: none; margin: 0; }
+.review-bar-place { z-index: 8; }
+.review-bar-copy { position: static; }
+@media print { .review-over { display: none; } }
+@media (forced-colors: active) { .review-over { display: none; } }

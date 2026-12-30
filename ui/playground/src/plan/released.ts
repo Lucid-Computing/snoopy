@@ -107,7 +107,7 @@ function finalReport(plan: Plan, report: FinalReport): Released {
   return { fields, notes, example: exampleOf(fields) };
 }
 
-const METADATA: Record<MetadataField, Omit<ReleasedField, "name">> = {
+export const METADATA: Record<MetadataField, Omit<ReleasedField, "name">> = {
   record_count: { type: "integer", meaning: "records that reached the report", example: 75 },
   session_count: { type: "integer", meaning: "sessions they belong to", example: 12 },
   agent_count: { type: "integer", meaning: "agents (who sent them)", example: 4 },

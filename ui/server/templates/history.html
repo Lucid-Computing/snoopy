@@ -1,37 +1,60 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}History of {{ view.plan_id }} | Snoopy{% endblock %}
+{% block top %}{% with tab = "history" %}{% include "_agreement_head.html" %}{% endwith %}{% endblock %}
 {% block content %}
-<p class="crumb"><a href="{{ base }}/plan" class="link">← {{ view.plan_id }}</a></p>
-<h1>History</h1>
-  {% if view.history %}
-    <p class="changes-filter">
-    <span class="text-muted">who</span>
-    {% for w in ["", "lab", "auditor"] %}<a class="link {% if changes.who == w %}current{% endif %}" href="{{ base }}/history?who={{ w }}&kind={{ changes.kind }}">{{ w or "all" }}</a>{% endfor %}
-    <span class="text-muted">what</span>
-    {% for k in [""] + changes.kinds %}<a class="link {% if changes.kind == k %}current{% endif %}" href="{{ base }}/history?who={{ changes.who }}&kind={{ k }}">{{ k or "all" }}</a>{% endfor %}
-  </p>
-  {% endif %}
-  {% if changes.total %}
-  <ul class="changes">
-    {% for e in changes.entries %}
-    {% set short = e.kind not in ["plan", "code", "prompt"] and e.detail | length <= 60 %}
-    <li>
-      {% if short %}
-      <div class="change-head"><span class="mono text-muted">{{ e.at[:16].replace("T", " ") }}</span> <span class="badge {% if e.party == 'lab' %}badge--ink{% else %}badge--ok{% endif %}">{{ e.party }}</span> <span class="text-muted">{{ e.user }}</span> <strong>{{ e.where }}</strong> <span class="mono">{{ e.detail }}</span></div>
-      {% else %}
-      <details class="change">
-        <summary class="change-head"><span class="mono text-muted">{{ e.at[:16].replace("T", " ") }}</span> <span class="badge {% if e.party == 'lab' %}badge--ink{% else %}badge--ok{% endif %}">{{ e.party }}</span> <span class="text-muted">{{ e.user }}</span> <strong>{{ e.where }}</strong> <span class="text-muted">{{ "changed" if e.kind in ["plan", "code", "prompt", "settings"] else e.kind }}</span><span class="toggle" aria-hidden="true">+</span></summary>
-        <div class="change-detail"><pre class="cmd">{{ e.detail }}</pre></div>
-      </details>
-      {% endif %}
-    </li>
+{% set filtered = changes.who or changes.kind %}
+{% set here = base ~ "/history" %}
+{# A short history is read whole: no filters over a handful of rows. #}
+{% if view.history | length > 5 or filtered %}
+<form class="tools hist-tools" action="{{ here }}">
+  <select name="who" aria-label="Who" onchange="this.form.submit()">{% for value, name in [("", "Both parties"), ("lab", "Lab"), ("auditor", "Auditor")] %}<option value="{{ value }}"{% if changes.who == value %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+  <select name="kind" aria-label="What" onchange="this.form.submit()">{% for value, name in [("", "All entries"), ("plan", "Plan"), ("signing", "Signing"), ("runs", "Runs")] %}<option value="{{ value }}"{% if changes.kind == value %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+  <noscript><button class="btn btn--ghost">Filter</button></noscript>
+  {% if filtered and changes.total %}<span class="q">{{ changes.total | number }} of {{ view.history | length | number }} <a class="link" href="{{ here }}">Clear</a></span>{% endif %}
+</form>
+{% endif %}
+{% if view.history %}
+<table class="list list--two hist-list">
+  <colgroup><col class="col-m"><col><col style="width:136px"><col style="width:16px"></colgroup>
+  <thead><tr><th></th><th>What happened</th><th>Time (UTC)</th><th></th></tr></thead>
+  {% for m in changes.months %}
+  <tbody>
+    <tr class="list-group"><th scope="rowgroup" rowspan="{{ m.rows | length + 1 }}"><div>{{ m.name }}{% if changes.months | length > 1 %}<small>{{ m.total | number }}</small>{% endif %}</div></th><td></td></tr>
+    {% for e in m.rows %}
+    <tr>
+      <td>
+        {% if e.diff %}
+        <details>
+          <summary class="open"><span class="list-name">{{ e.what }}</span>
+            <span class="list-sub">{{ e.who }}{% if e.file %}, {{ e.file }}{% endif %}{% if e.diff.counted %}, {{ e.diff.counted }}{% endif %}{% if e.diff["keys"] %} in {% for k in e.diff["keys"][:3] %}<code>{{ k }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% if e.diff["keys"] | length > 3 %} and {{ e.diff["keys"] | length - 3 }} more{% endif %}{% endif %}</span></summary>
+          <div class="hist-diff"><pre>{% for line in e.diff.lines %}<span{% if line.kind in ("add", "cut") %} class="is-{{ line.kind }}"{% endif %}>{{ line.lead }}{% if line.kind == "cut" %}<del>{{ line.text }}</del>{% else %}{{ line.text }}{% endif %}</span>{% endfor %}</pre>
+            {% if e.diff.cut %}<p>First 4,000 characters. The rest of this change was not recorded.</p>{% endif %}</div>
+        </details>
+        {% elif e.run %}
+        <a class="open list-name" href="/runs/{{ e.run }}" aria-label="{{ e.what }}, {{ e.who }}, {{ e.detail }}, {{ e.at | day_time }} UTC">{{ e.what }}</a>
+        <p class="list-sub">{{ e.who }}, {{ e.detail }}</p>
+        {% else %}
+        <span class="list-name">{{ e.what }}</span>
+        <p class="list-sub">{{ e.who }}{% if e.file %}, {{ e.file }}{% endif %}, {{ e.detail or "no lines recorded" }}</p>
+        {% endif %}
+      </td>
+      <td>{{ e.at | time_tag("day_time_short") }}<span class="hist-utc"> UTC</span></td>
+      <td>{% if e.diff or e.run %}{{ icon("right", "chev") }}{% endif %}</td>
+    </tr>
     {% endfor %}
-  </ul>
-  {% if changes.total > changes.entries | length %}
-  <p class="changes-more"><span class="text-muted">Latest {{ changes.entries | length }} of {{ changes.total }}.</span> <a class="link" href="{{ base }}/history?who={{ changes.who }}&kind={{ changes.kind }}&changes=all">Show all</a></p>
-  {% elif changes.all and changes.total > 10 %}
-  <p class="changes-more"><span class="text-muted">All {{ changes.total }}.</span> <a class="link" href="{{ base }}/history?who={{ changes.who }}&kind={{ changes.kind }}">Show the latest 10</a></p>
-  {% endif %}
-  {% elif view.history %}<p class="text-muted">No changes match this filter.</p>
-  {% else %}<p class="text-muted">No changes recorded yet. Saves made through this UI are listed here with the party that made them.</p>{% endif %}
-  
+  </tbody>
+  {% else %}
+  <tbody><tr class="list-group"><th rowspan="2"></th><td></td></tr>
+    <tr class="hist-none"><td colspan="3"><p class="lead">No entry matches</p><a class="link" href="{{ here }}">Clear filters</a></td></tr></tbody>
+  {% endfor %}
+</table>
+{% if changes.total > changes.shown %}
+<div class="list-foot"><span>Latest {{ changes.shown }} of {{ changes.total | number }}</span><a class="link" href="{{ here }}?who={{ changes.who }}&kind={{ changes.kind }}&changes=all">Show all {{ changes.total | number }}</a></div>
+{% elif changes.all and changes.total > 20 %}
+<div class="list-foot"><span>All {{ changes.total | number }}</span><a class="link" href="{{ here }}?who={{ changes.who }}&kind={{ changes.kind }}">Show the latest 20</a></div>
+{% endif %}
+{% else %}
+<div class="sec empty agr-empty"><div class="sec-body"><p class="lead">No changes recorded yet</p><p>Saves made through this UI are listed here with the party that made them.</p></div></div>
+{% endif %}
 {% endblock %}

@@ -1,49 +1,78 @@
 {% extends "base.html" %}
-{% from "_icons.html" import signature_mark %}
+{% from "_icons.html" import edit_question, icon, party_icon, sigline %}
+{% block title %}Agreements | Snoopy{% endblock %}
 {% block head %}{% if keys and keys.busy %}<meta name="live" content="20">{% endif %}<script src="/assets/sign.js" defer></script>{% endblock %}
+{% block top %}
+<div class="head"><div class="head-body">
+  <div class="head-line"><h1>Agreements</h1>{% if groups %}<a class="btn btn--primary" href="/agreements/new">New agreement</a>{% endif %}</div>
+  {# The box's own answer to a health check, not an attestation: no colour for "ready". #}
+  <p class="facts agr-box">
+    {%- if not box.configured %}No box is configured on this server. You can edit and sign agreements; a run needs a box.
+    {%- elif not box.image_digest %}<span class="mark mark--bad">The box did not answer.</span> You can edit and sign agreements; a run needs the box.{% if box.manifest_error %} The error: <code>{{ box.manifest_error }}</code>.{% endif %}
+    {%- else %}{% if box.health and box.health.status == "ready" %}The box is ready, image{% else %}<span class="mark mark--bad">The box is not ready.</span>{% if box.health_error %} The error: <code>{{ box.health_error }}</code>.{% endif %} Its image is{% endif %} <code title="{{ box.image_digest }}">{{ box.image_digest[7:19] }}</code>. No plan is built in: each run sends the signed agreement, and the box verifies it against the keys in its image.
+    {%- endif %}</p>
+</div></div>
+{% endblock %}
+{% block messages %}
+{{ super() }}
+{% include "_copy_behind.html" %}
+{% endblock %}
 {% block content %}
-<div class="row" style="justify-content: space-between; margin-bottom: var(--space-2)"><h1 style="margin: 0">Agreements</h1><a class="btn btn--primary" href="/agreements/new">New agreement</a></div>
-<p class="lead">An agreement is a plan for checking logs that the lab and the auditor both sign before the box runs it.</p>
-{% if copy and (copy.behind or copy.last_pull.error or copy.error) %}<div class="form-message error"><p style="margin:0">This server's copy of <span class="mono">{{ copy.branch }}</span> is at {{ copy.head }}{% if copy.behind %}, {{ copy.behind }} commit{{ "s" if copy.behind != 1 }} behind GitHub{% endif %}.{% if copy.last_pull.error %} Last catch-up failed: <span class="mono">{{ copy.last_pull.error }}</span>.{% elif copy.error %} <span class="mono">{{ copy.error }}</span>.{% endif %}</p>
-{% if copy.changes %}<p style="margin: var(--space-2) 0 0">Local changes in the copy:{% for line in copy.changes %} <span class="mono">{{ line }}</span>{% endfor %}{% if copy.dirty > copy.changes | length %} …{% endif %}</p>{% endif %}
-<p style="margin: var(--space-3) 0 0"><form method="post" action="/copy/pull" class="inline"><button class="btn btn--ghost btn--sm">Catch up now</button></form>{% if copy.dirty %} <form method="post" action="/copy/reset" class="inline" data-confirm="This moves the copy's local changes into a git stash (nothing is deleted; git stash list shows them) and then catches up with GitHub. Continue?"><button class="btn btn--ghost btn--sm">Set local changes aside and catch up</button></form>{% endif %}</p></div>{% endif %}
-<div class="card" style="margin-bottom: var(--space-6)">
-  <div class="card-header">The box</div>
-  <div class="card-body">
-    <p style="margin: 0">
-      {% if not box.configured %}not configured
-      {% elif box.image_digest %}image <span class="digest">{{ box.image_digest[7:19] }}…</span>{% if box.health and box.health.status == "ready" %} <span class="selected-label ok">ready</span>{% else %} <span class="selected-label bad">not ready{% if box.health_error %} · {{ box.health_error }}{% endif %}</span>{% endif %} · no plan is built in: each run sends the signed agreement, and the box verifies it against the keys in its image
-      {% else %}<span class="selected-label bad">did not answer{% if box.manifest_error %} · {{ box.manifest_error }}{% endif %}</span>{% endif %}
-    </p>
-  </div>
-</div>
-
-<table class="table">
-  <thead><tr><th>Agreement</th><th>Signatures</th><th></th></tr></thead>
-  <tbody>
-  {% for r in rows %}
-  <tr id="agreement-{{ r.id }}">
-    <td><strong>{{ r.plan_id }}</strong>{% if r.digest %} <code class="hash" title="{{ r.digest }}">{{ r.digest[7:15] }}</code>{% endif %}
-      {% if r.editor %}<br><span class="text-muted" style="font-size: var(--text-xs)">{{ r.editor.user }} ({{ r.editor.party }}) is editing since {{ r.editor.since | hhmm }}</span>{% endif %}</td>
-    {% set why = "fix the plan first" if (r.error or r.issue) else ("needs both signatures" if not r.signed else ("the keys are not trusted on production yet" if not keys.ready else ("being edited" if r.editor else ""))) %}
-    <td class="state{% if r.error %} bad{% elif r.signed %} ok{% endif %}">{% if r.error %}{{ r.state }}: {{ r.error }}{% else %}<span class="sigs">{% for party in ("lab", "auditor") %}{{ signature_mark(party, r.signatures.get(party, "missing")) }}{% endfor %}</span>{% endif %}</td>
-    <td class="actions">
-      <a class="btn btn--ghost btn--sm" href="/a/{{ r.id }}/plan">Open</a>
-      <form method="post" action="/a/{{ r.id }}/plan/edit" class="inline" data-confirm="{{ edit_warning }}"><button class="btn btn--ghost btn--sm" {% if r.editor %}disabled title="{{ r.editor.user }} is editing it"{% endif %}>Edit</button></form>
-      {% set mine = r.signatures.get(user.party) %}
-      {% if r.error or r.issue %}<button class="btn btn--ghost btn--sm" disabled title="fix the plan first">Sign</button>
-      {% elif mine == 'ok' %}<a class="btn btn--ghost btn--sm" href="/a/{{ r.id }}/sign" title="You signed this version">Signed</a>
-      {% elif r.hold %}<button class="btn btn--ghost btn--sm" disabled title="Not ready to sign: {{ r.hold }}">Sign</button>
-      {% else %}<a class="btn btn--ghost btn--sm quick-sign" href="/a/{{ r.id }}/sign" data-party="{{ user.party }}" data-digest="{{ r.digest }}" data-trusted="{{ r.public_keys.get(user.party) or '' }}" data-upload="/a/{{ r.id }}/sign/upload" data-next="/agreements"{% if server_certifies %} data-certify="/sign/certificate"{% endif %}>Sign</a>{% endif %}
-      {% if why %}<button class="btn btn--primary btn--sm" disabled title="{{ why }}">Run</button>{% else %}<a class="btn btn--primary btn--sm" href="/runs?agreement={{ r.id }}">Run</a>{% endif %}
-      <form method="post" action="/a/{{ r.id }}/delete" class="inline" data-confirm="Delete {{ r.plan_id }}? The folder agreements/{{ r.id }} and its history are removed; runs keep their own copy of what they sent. This cannot be undone."><button class="btn btn--ghost btn--sm" {% if r.editor %}disabled title="{{ r.editor.user }} is editing it"{% endif %}>Delete</button></form>
-    </td>
-  </tr>
-  {% else %}
-  <tr><td colspan="3" class="text-muted">No agreements yet. New agreement makes one from a minimal plan.</td></tr>
-  {% endfor %}
+{% if groups %}
+<table class="list list--two agr-list">
+  <colgroup><col class="col-m"><col><col style="width:136px"><col style="width:136px"><col style="width:72px"><col style="width:40px"><col style="width:16px"></colgroup>
+  <thead><tr><th></th><th>Agreement</th><th>Lab</th><th>Auditor</th><th><span class="sr">Next step</span></th><th></th><th></th></tr></thead>
+  {% for g in groups %}
+  <tbody id="group-{{ g.key }}">
+    <tr class="list-group"><th scope="rowgroup" rowspan="{{ g.rows | length + 1 + g.long }}"><div>{{ g.name }}<small>{{ g.total | number }}</small></div></th><td></td></tr>
+    {% for r in g.rows %}
+    {% set mine = r.signatures.get(user.party, "missing") %}
+    {% set blocked = r.error or r.issue or r.hold %}
+    {# The Sign link's id names the version: sign.js wires a link once, with its digest, so a refresh
+       (live.js) must replace the link when the plan changed or the signature is there. #}
+    {% set by = r.editor.user ~ " (" ~ r.editor.party ~ ")" if r.editor else "" %}
+    <tr id="agreement-{{ r.id }}">
+      <td{% if not r.note.text and not by %} class="agr-one"{% endif %}><a class="list-name open" href="/a/{{ r.id }}/plan" aria-label="{{ r.plan_id }}{% if r.note.text %}, {{ r.note.text }}{% endif %}{% if by %}, {{ by }} is editing{% endif %}">{{ r.plan_id }}{% if r.digest %}<span class="agr-gap"> </span><code class="hash" title="{{ r.digest }}">{{ r.digest | short_hash }}</code>{% endif %}</a>
+        {% if r.note.text %}<p class="list-sub">{% if r.note.mark %}<span class="mark{% if r.note.mark == 'bad' %} mark--bad{% endif %}">{{ r.note.text }}</span>{% if r.note.code %} <code>{{ r.note.code }}</code>{% endif %}{% else %}{{ r.note.text }}{% endif %}</p>{% endif %}
+        {% if by %}<p class="list-sub">{{ by }} is editing since {{ r.editor.since | clock_short }} UTC</p>{% endif %}</td>
+      {% if r.error %}
+      <td colspan="2"><span class="sigline sigline--unknown">Signatures not known</span></td>
+      {% else %}
+      {% for party in ("lab", "auditor") %}
+      {% set st = r.signatures.get(party, "missing") %}
+      <td>
+        {%- if party != user.party -%}{{ sigline(party, st) }}
+        {%- elif st == "ok" -%}{% call sigline(party, st) %}<a href="/a/{{ r.id }}/sign" title="You signed this version">Signed</a>{% endcall %}
+        {%- elif blocked -%}{{ sigline(party, st) }}
+        {%- else -%}{% set act = "Sign again" if st == "invalid" else "Sign" %}{% call sigline(party, st, yours=True) %}<a class="quick-sign" href="/a/{{ r.id }}/sign" data-party="{{ party }}" data-digest="{{ r.digest }}" data-trusted="{{ r.public_keys.get(party) or '' }}" data-upload="/a/{{ r.id }}/sign/upload" data-next="/agreements"{% if server_certifies %} data-certify="/sign/certificate"{% endif %} id="sign-{{ r.id }}-{{ r.digest | short_hash }}" aria-label="{{ act }} {{ r.plan_id }}">{{ act }}</a>{% endcall %}{% endif -%}
+        <span class="agr-who" aria-hidden="true">{{ party | capitalize }}</span></td>
+      {% endfor %}
+      {% endif %}
+      <td class="agr-act">{% if not r.run_off %}<a class="btn btn--quiet over" href="/runs?agreement={{ r.id }}" aria-label="Run {{ r.plan_id }}">Run</a>{% endif %}</td>
+      <td><details class="menu over"><summary class="icon-btn" aria-label="More for {{ r.plan_id }}">{{ icon("more") }}</summary><div class="menu-list">
+        <form method="post" action="/a/{{ r.id }}/plan/edit" {{ edit_question(edit_warning, r.signatures.values() | reject('equalto', 'missing') | list) }}><button{% if r.editor %} disabled title="{{ r.editor.user }} is editing it"{% endif %}>Edit the plan{% if by %}<small>{{ by }} is editing. Free at {{ (r.editor.last + lease_seconds) | clock_short }} UTC if idle</small>{% endif %}</button></form>
+        <a href="/a/{{ r.id }}/history">History</a>
+        <a href="/a/{{ r.id }}/sign">Sign page</a>
+        {% if r.run_off %}<button type="button" disabled title="{{ r.run_off }}">Run<small>{{ r.run_off | capitalize }}</small></button>{% endif %}
+        <form method="post" action="/a/{{ r.id }}/delete" data-confirm="The folder agreements/{{ r.id }} and its history are removed; runs keep their own copy of what they sent. This cannot be undone." data-confirm-title="Delete {{ r.plan_id }}?" data-confirm-label="Delete the agreement" data-confirm-tone="danger"><button class="is-danger"{% if r.editor %} disabled title="{{ r.editor.user }} is editing it"{% endif %}>Delete the agreement{% if by %}<small>{{ by }} is editing</small>{% endif %}</button></form>
+      </div></details></td>
+      <td>{{ icon("right", "chev") }}</td>
+    </tr>
+    {% endfor %}
+    {% if g.long %}
+    <tr class="agr-more"><td colspan="6"><a class="open link" href="/agreements{% if g.query %}?{{ g.query }}{% endif %}#group-{{ g.key }}">{% if g.whole %}Show the first 20{% else %}Show all {{ g.total | number }}{% endif %}</a></td></tr>
+    {% endif %}
   </tbody>
+  {% endfor %}
 </table>
-
-
+{% else %}
+<div class="sec empty agr-empty"><div class="sec-body">
+  <p class="lead">No agreements yet</p>
+  <p>An agreement is a plan for checking logs that the lab and the auditor both sign before the box runs it.</p>
+  <div class="seats agr-seats" aria-hidden="true">
+    {% for party in ("lab", "auditor") %}<div class="seat"><div class="seat-line seat-line--blank"></div><p class="seat-name">{{ party_icon(party) }}{{ party | capitalize }}</p></div>{% endfor %}
+  </div>
+  <a class="btn btn--primary" href="/agreements/new">New agreement</a>
+</div></div>
+{% endif %}
 {% endblock %}

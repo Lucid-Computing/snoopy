@@ -1,0 +1,116 @@
+{# New run: what runs, on which data, over which month, and the start.
+
+   page: views.NewRunPage. One form. At the left one block: the plan and its version, the data source, the period as month cards. At the right what will come out (an
+   amber square before each value; hollow when the run is simulated), whether the run is
+   simulated or real, and the one action.
+
+   The data source is chosen here. One source is a fact. Several are a choice: each is a link
+   that draws this page again with that source's months, and the chosen one is posted with
+   the period (fields `source` and `period`).
+
+   When a run cannot start (page.blocked), the sentence stands in the place of the months and
+   there is no button. The sources stay when there are several: another one may hold data.
+
+   Without a script: the months are required radios and the form posts. pages/run.js only
+   names the month on the button of a real run and says why the button is off. #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% from "_runrow.html" import version_tag with context %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ asset("pages/run.css") }}">
+{% endblock %}
+{% block scripts %}<script src="{{ asset("pages/run.js") }}" defer></script>{% endblock %}
+
+{% macro plan_row() -%}
+<div class="newrun-row newrun-plan">
+<h2 class="newrun-label">Plan</h2>
+<div class="newrun-field">
+<div><span class="newrun-plan-name">{{ ui.obj(page.plan) }}{% if page.tag %}{{ version_tag(page.tag) }}{% endif %}</span>{% if page.agreed %}<span class="sub">{{ page.agreed }}</span>{% endif %}</div>
+{% if page.proposed %}<p class="t-meta newrun-newer">{{ page.proposed }}</p>{% endif %}
+</div>
+</div>
+{%- endmacro %}
+
+{% macro source_row() -%}
+{% if page.sources %}
+<div class="newrun-row">
+<h2 class="newrun-label" id="newrun-source">Data source</h2>
+<div class="newrun-field">
+{% if page.sources|length == 1 %}
+{% set s = page.sources[0] %}
+<p class="newrun-source is-only"><code>{{ s.id }}</code><span class="newrun-source-name">{{ s.label }}</span><span class="newrun-source-holds">{{ s.line }}</span></p>
+{% else %}
+<nav class="choices newrun-sources" aria-labelledby="newrun-source">
+{% for s in page.sources %}
+<a class="choice newrun-source" href="{{ s.href }}"{% if s.chosen %} aria-current="true"{% endif %}><span class="choice-mark" aria-hidden="true"></span><span class="newrun-source-in"><code>{{ s.id }}</code><span class="newrun-source-name">{{ s.label }}</span><span class="newrun-source-holds">{{ s.line }}</span></span></a>
+{% endfor %}
+</nav>
+{% endif %}
+</div>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% block content %}
+{% set said = message if message else ({"tone": "error", "text": page.error, "obj": none} if page.error else none) %}
+{{ ui.page_head("New run") }}
+{{ ui.message(said) }}
+
+{% if page.blocked is not none %}
+<section class="card newrun-main" aria-label="New run">
+{{ plan_row() }}
+{% if page.sources|length > 1 and page.fields %}{{ source_row() }}{% endif %}
+<div class="newrun-row">
+<h2 class="newrun-label">Cannot start</h2>
+<div class="newrun-field">
+<p class="newrun-why">{{ page.blocked }}</p>
+{% if page.blocked_obj %}<p>{{ ui.obj(page.blocked_obj) }}</p>{% endif %}
+</div>
+</div>
+</section>
+
+{% else %}
+<form class="newrun" method="post" action="{{ page.start.href }}" data-flow{% if page.start.replace %} data-replace{% endif %} data-period{% if page.start_names %} data-names="{{ page.start_names }}"{% endif %} data-failed="The server did not answer. The run may have started: look at the plan's runs first.">
+{% for name, value in page.start.fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+<input type="hidden" name="source" value="{{ page.source }}">
+<div class="card newrun-main">
+{{ plan_row() }}
+{{ source_row() }}
+<div class="newrun-row">
+<h2 class="newrun-label" id="newrun-period">Period {{ ui.info(page.period_help) }}</h2>
+<div class="newrun-field">
+<div class="newrun-months" role="radiogroup" aria-labelledby="newrun-period">
+{% for p in page.periods %}
+<label class="newrun-month">
+<input type="radio" name="period" value="{{ p.id }}" required data-month="{{ p.text }}"{% if p.chosen %} checked{% endif %}>
+<span class="newrun-month-head"><strong>{{ p.text }}</strong>{% if p.pill %}<span class="newrun-month-note">{{ p.pill.text }}</span>{% endif %}<span class="choice-mark" aria-hidden="true"></span></span>
+{% if p.days %}<span class="newrun-month-chart">{{ p.days.svg }}</span>{% endif %}
+<span class="newrun-month-figs"><span><b>{{ p.sessions|number }}</b> {{ "session" if p.sessions == 1 else "sessions" }}</span><span><b>{{ p.records|number }}</b> {{ "record" if p.records == 1 else "records" }}</span></span>
+{% for line in p.details %}<span class="newrun-month-line">{{ line }}</span>{% endfor %}
+{% if p.covered %}<span class="newrun-month-line">{{ p.covered.text }}</span>{% endif %}
+</label>
+{% endfor %}
+</div>
+<p class="t-meta newrun-months-note">One calendar month, in UTC. Bars: sessions per day.</p>
+</div>
+</div>
+</div>
+
+<aside class="card newrun-side" aria-labelledby="newrun-out">
+<header class="card-head"><h2 class="t-section" id="newrun-out">Output</h2>{% if page.simulated %}{{ ui.simulated() }}{% endif %}</header>
+<ul class="newrun-fields">
+{% for f in page.fields %}<li>{{ ui.out(f.name, page.simulated) }}<span>{{ f.type }}</span></li>{% endfor %}
+</ul>
+<p class="t-meta newrun-out-say">{{ page.fields|length }} {{ "value leaves" if page.fields|length == 1 else "values leave" }} the box. Nothing else.</p>
+<div class="newrun-act">
+<p class="newrun-kind{% if page.simulated %} is-drawn{% endif %}">{{ page.kind_text }}</p>
+<p class="said" data-said role="alert"></p>
+<button class="btn btn-primary btn-lg" type="submit"{% if page.start.busy %} data-busy="{{ page.start.busy }}"{% endif %} data-start><span data-start-label>{{ page.start.text }}</span></button>
+{% if page.start.off %}<p class="t-meta newrun-off" data-start-off>{{ page.start.off }}</p>{% endif %}
+{{ ui.action(page.cancel) }}
+</div>
+</aside>
+</form>
+{% endif %}
+{% endblock %}

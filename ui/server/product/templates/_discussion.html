@@ -1,0 +1,69 @@
+{# A version, tab Discussion: everything said about this proposal, in order.
+   Included by version.html. d: views.DiscussionTab.
+
+   Sections: what was said on the versions before (one line that opens), the entries, oldest
+   first, the comments on lines that changed, and the form "Add a comment", last, as in any
+   conversation. What somebody wrote is a box with its author's avatar beside it; a review is
+   one box with its outcome and its line comments, each under the lines it is about. What
+   merely happened is a slim line between the boxes. A request for changes is not
+   here: it stands above the tabs (_request.html), and its review entry carries the outcome.
+
+   An entry never navigates. A thread is read and answered in place and ends with one link
+   out, "Open in Changes". Styles: pages/version.css. #}
+{% import "_ui.html" as ui with context %}
+{% from "_threads.html" import thread with context %}
+{% set d = page.discussion %}
+
+{% macro said(e) %}
+{% if e.threads %}
+{% call ui.entry(e) %}
+<div class="ver-entry-threads">
+{% for t in e.threads %}{{ thread(t, place=True) }}{% endfor %}
+</div>
+{% endcall %}
+{% else %}
+{{ ui.entry(e) }}
+{% endif %}
+{% endmacro %}
+
+<div class="ver-talk">
+{% if d.earlier %}
+<section class="card ver-talk-earlier">
+{% call ui.disclosure("earlier", d.earlier, plain=True) %}
+<div class="entries ver-entries-earlier">
+{% for e in d.earlier_entries %}{{ said(e) }}{% endfor %}
+</div>
+{% endcall %}
+</section>
+{% endif %}
+{% if d.entries %}
+<section class="entries" aria-label="Discussion">
+{% for e in d.entries %}{{ said(e) }}{% endfor %}
+</section>
+{% endif %}
+{% if d.moved %}
+<section class="card ver-talk-moved" aria-labelledby="moved-title">
+<header class="card-head"><h2 class="t-section" id="moved-title">Comments on lines that changed</h2></header>
+<div class="card-in">
+{% for t in d.moved %}{{ thread(t, place=True) }}{% endfor %}
+</div>
+</section>
+{% endif %}
+{% if d.empty %}<p class="ver-talk-none">{{ d.empty }}</p>{% endif %}
+{% if d.comment %}
+<form class="entry entry-box ver-add" id="add-comment" method="post" action="{{ d.comment.href }}" data-flow>
+{{ ui.avatar(shell.initials, shell.org.party) }}
+<div class="entry-card">
+<header class="entry-head"><h2 class="entry-text"><label for="comment-body">Add a comment</label></h2></header>
+<div class="ver-add-in">
+<textarea class="textarea" id="comment-body" name="body" rows="4" required{% if d.error %} aria-invalid="true" aria-describedby="comment-body-error"{% endif %}>{{ d.draft }}</textarea>
+{% if d.error %}<p class="error" id="comment-body-error">{{ ui.icon("alert") }}<span>{{ d.error }}</span></p>{% endif %}
+<p class="said" data-said role="alert"></p>
+<div class="ver-add-foot">{{ ui.button(d.comment.text, "main", data_busy=d.comment.busy or none, data_needs_text=True) }}</div>
+</div>
+</div>
+</form>
+{% elif d.closed %}
+<p class="notice ver-closed">{{ ui.icon("lock") }}<span>{{ d.closed }}</span></p>
+{% endif %}
+</div>

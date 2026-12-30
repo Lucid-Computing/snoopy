@@ -1,0 +1,12 @@
+{# The box: kept for its name. The confidential VM is no longer drawn (no cube, no plate):
+   where the box is named, one icon from the set stands for it, or nothing.
+
+       {% from "_box.html" import box %}
+       {{ box(face, 20) }}             face: views.BoxFace(state, simulated, still, label)
+
+   ui.box(face, size) of _ui.html is the same call. Whatever size is asked, the icon is 20 px.
+   The icon is the same for a real and for a simulated run: face.label, its accessible name,
+   says "simulated". A failed one is red (assets/product/parts.css). #}
+{% macro box(face, size=20) -%}
+<svg class="ico box" width="20" height="20" role="img" aria-label="{{ face.label }}" data-state="{{ face.state }}"{% if face.simulated %} data-sim="true"{% endif %} focusable="false"><use href="#i-box-{{ "sim" if face.simulated else "solid" }}"/></svg>
+{%- endmacro %}

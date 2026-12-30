@@ -72,5 +72,6 @@ def clear(aid: str) -> None:
 
 
 def describe(lease: dict) -> str:
-    since = time.strftime("%H:%M", time.localtime(lease["since"]))
-    return f"{lease['user']} ({lease['party']}) is editing this agreement since {since}"
+    """Who is editing, since when: in UTC, as every time the pages show."""
+    since = time.strftime("%H:%M", time.gmtime(lease["since"]))
+    return f"{lease['user']} ({lease['party']}) is editing this agreement since {since} UTC"

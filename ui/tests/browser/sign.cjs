@@ -1,8 +1,9 @@
-/* NOT UPDATED for Set up signing (MAC-432 follow-up): this manual Playwright script still
-   drives the earlier make-key and register-certificate flow and will fail on the current
-   Sign page. The setup, key-file and continue flows are covered under Node by
-   ui/tests/test_browser_signing.py, and were checked by hand on a Render preview. */
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/* Browser check for the Sign screen: Set up signing, submit or not, sign, remove, forget. The key
+   is made in the browser and never leaves it. Needs the fixture server:
+     PYTHONPATH=ui uv run --project ui python ui/tests/browser/sign_server.py
+   Then: PLAYWRIGHT_MODULE=/path/to/node_modules/playwright node ui/tests/browser/sign.cjs
+   The key file's own flows are covered under Node by ui/tests/test_browser_signing.py. */
+const {launch} = require('./launch.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -10,7 +11,7 @@ const base = 'http://127.0.0.1:8104';
 const dir = process.env.SIGN_TEST_DIR || '/tmp/aiab-sign-browser-test';
 
 (async () => {
-  const browser = await chromium.launch({executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox']});
+  const browser = await launch();
   try {
     const context = await browser.newContext({acceptDownloads: true});
     const page = await context.newPage();
@@ -22,84 +23,75 @@ const dir = process.env.SIGN_TEST_DIR || '/tmp/aiab-sign-browser-test';
     await page.getByRole('button', {name: 'Log in', exact: true}).click();
     await page.goto(base + '/a/bio/sign');
     const box = page.locator('.browser-key[data-party="lab"]');
-    await box.locator('[data-state="none"]').waitFor({state: 'visible'});
+    const line = box.locator('.browser-line');
+    const note = box.locator('.browser-key-note');
+    const dialog = page.locator('#confirm[open]');
+    const setUp = box.getByRole('button', {name: 'Set up signing', exact: true});
+
+    // A browser with no key: it says what to do on the seat's line, and offers no Sign.
+    await box.getByText('Set up signing first').waitFor();
+    assert(await box.locator('.browser-sign').isHidden());
+    assert.match(await line.getAttribute('class'), /seat-line--yours/);
     const digest = await box.getAttribute('data-digest');
     assert.match(digest, /^sha256:[0-9a-f]{64}$/);
 
-    // Make a key: the backup downloads, the key appears, production does not trust it yet.
+    // Two different passwords: the message names it, the field is marked and has the cursor,
+    // and nothing on the page moves for it.
     await box.locator('#make-password-lab').fill('backup-pw');
-    await box.locator('#make-again-lab').fill('backup-pw');
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      box.getByRole('button', {name: 'Make a key in this browser', exact: true}).click(),
-    ]);
-    const backupPath = path.join(dir, 'backup.json');
-    await download.saveAs(backupPath);
-    const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
-    assert.equal(backup.format, 'aiab-signing-key/v1');
-    await box.locator('[data-state="ready"]').waitFor({state: 'visible'});
-    const publicKey = (await box.locator('.browser-public-key').textContent()).trim();
-    assert.equal(publicKey, backup.public_key);
-    assert.match(publicKey, /^[A-Za-z0-9+/]{43}=$/);
-    assert(await box.locator('.browser-sign').isDisabled());
-    assert(await box.locator('.browser-certify-block').isVisible());
+    await box.locator('#make-again-lab').fill('another');
+    const height = () => page.locator('#sign-lab').evaluate(el => el.offsetHeight);
+    const before = await height();
+    await setUp.click();
+    await note.getByText('The two passwords differ.').waitFor();
+    assert.equal(await box.locator('#make-again-lab').getAttribute('aria-invalid'), 'true');
+    assert(await box.locator('#make-again-lab').evaluate(el => document.activeElement === el));
+    assert.equal(await height(), before);
 
-    // A lab root production trusts (the fixture's trust file stands in for GitHub)
-    // certifies the browser's key; the certificate is registered, so Sign works.
-    const {subtle} = require('node:crypto').webcrypto;
-    const root = await subtle.generateKey({name: 'Ed25519'}, true, ['sign', 'verify']);
-    const rootKey = Buffer.from(await subtle.exportKey('raw', root.publicKey)).toString('base64');
-    const statement = '{"role":"lab","signing_key":"' + publicKey + '"}';
-    const certSig = Buffer.from(await subtle.sign({name: 'Ed25519'}, root.privateKey,
-      Buffer.from('AIAB/signing-key/v1\u0000' + statement))).toString('base64');
-    const certificate = '{"role":"lab","signature":"' + certSig + '","signing_key":"' + publicKey + '"}';
+    // Set up: the key file downloads; the box trusts another root, so one question asks to
+    // replace it. Declined, the key stays here and there is still no Sign.
+    await box.locator('#make-again-lab').fill('backup-pw');
+    const [download] = await Promise.all([page.waitForEvent('download'), setUp.click()]);
+    const keyFile = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
+    assert.match(keyFile.public_key, /^[A-Za-z0-9+/]{43}=$/);
+    await dialog.waitFor();
+    assert.match(await dialog.innerText(), /Replace the lab's root key\?/);
+    await dialog.getByRole('button', {name: 'Cancel', exact: true}).click();
+    await box.getByText('Waiting for the box to trust your key.').waitFor();
+    assert(await box.locator('.browser-sign').isHidden());
+    assert.match(await line.getAttribute('class'), /seat-line--blank/);
+    await box.getByRole('button', {name: 'Submit my key', exact: true}).waitFor();
+
+    // The box trusts the root (the fixture's trust file stands in for a release): Sign stands on
+    // the line, and the dialog shows the act and the whole digest.
     const trustPath = path.join(dir, 'trust.json');
     const trust = JSON.parse(fs.readFileSync(trustPath, 'utf8'));
-    trust.lab_key = rootKey;
+    trust.lab_key = keyFile.public_key;
     fs.writeFileSync(trustPath, JSON.stringify(trust, null, 2) + '\n');
     await page.reload();
-    await box.locator('[data-state="ready"]').waitFor({state: 'visible'});
-    await box.locator('#register-cert-lab').fill(certificate);
-    await box.getByRole('button', {name: 'Register the certificate', exact: true}).click();
-    await box.locator('.browser-key-verdict.ok').waitFor({state: 'visible'});
-    assert(await box.locator('.browser-sign').isEnabled());
-    await box.locator('.browser-sign').click();
-    const dialog = page.locator('#confirm[open]');
-    await dialog.waitFor({state: 'visible'});
-    assert.match(await dialog.locator('#confirm-text').textContent(), new RegExp(digest));
-    await Promise.all([
-      page.waitForURL('**/a/bio/sign?**'),
-      dialog.getByRole('button', {name: 'Continue', exact: true}).click(),
-    ]);
-    assert.match(await page.locator('.form-message.success').textContent(), /lab signature verified and stored/);
+    await box.getByText('Ready to sign.').waitFor();
+    assert.match(await line.getAttribute('class'), /seat-line--yours/);
+    await box.getByRole('button', {name: 'Sign as the lab', exact: true}).click();
+    await dialog.waitFor();
+    const question = await dialog.innerText();
+    assert.match(question, /Sign as the lab\?/);
+    assert.match(question, new RegExp('digest ' + digest));
+    assert.deepEqual(question.match(/\b[0-9a-f]{8}\b/g), digest.slice(7).match(/.{8}/g));
+    await dialog.getByRole('button', {name: 'Sign this version', exact: true}).click();
+    await page.getByText('lab signature verified and stored').waitFor();
     const stored = fs.readFileSync(path.join(dir, 'agreements/bio/signatures/lab.sig'), 'utf8').trim();
     assert.match(stored, /^[A-Za-z0-9+/]{86}==$/);
-    const labCard = page.locator('.card', {has: page.locator('form[action="/a/bio/sign/remove"]')});
-    assert.match(await labCard.locator('.badge').textContent(), /signed this version/);
+    await page.locator('#sign-lab .seat-line.is-new').getByText('Signed', {exact: true}).waitFor();
 
-    // Re-sign: the key block is back. Forget the key, import the backup, same public key.
-    await page.getByRole('button', {name: 'Re-sign', exact: true}).click();
-    await Promise.all([
-      page.waitForURL('**/a/bio/sign?**'),
-      page.locator('#confirm').getByRole('button', {name: 'Continue', exact: true}).click(),
-    ]);
-    await box.locator('[data-state="ready"]').waitFor({state: 'visible'});
-    await box.locator('.browser-forget').click();
-    await page.locator('#confirm[open]').waitFor({state: 'visible'});
-    await page.locator('#confirm').getByRole('button', {name: 'Continue', exact: true}).click();
-    await box.locator('[data-state="none"]').waitFor({state: 'visible'});
-    await box.locator('details', {hasText: 'Already have a backup file'}).locator('summary').click();
-    await box.locator('#import-file-lab').setInputFiles(backupPath);
-    await box.locator('#import-password-lab').fill('wrong');
-    await box.getByRole('button', {name: 'Import into this browser', exact: true}).click();
-    await page.locator('.browser-key-note', {hasText: 'wrong password'}).waitFor({state: 'visible'});
-    await box.locator('#import-file-lab').setInputFiles(backupPath);
-    await box.locator('#import-password-lab').fill('backup-pw');
-    await box.getByRole('button', {name: 'Import into this browser', exact: true}).click();
-    await box.locator('[data-state="ready"]').waitFor({state: 'visible'});
-    assert.equal((await box.locator('.browser-public-key').textContent()).trim(), publicKey);
+    // Remove it, then forget the key: both name the act on the button.
+    await page.getByRole('button', {name: 'Remove my signature', exact: true}).click();
+    await dialog.getByRole('button', {name: 'Remove my signature', exact: true}).click();
+    await box.getByText('Ready to sign.').waitFor();
+    assert(!fs.existsSync(path.join(dir, 'agreements/bio/signatures/lab.sig')));
+    await box.getByRole('button', {name: 'Forget this key', exact: true}).click();
+    await dialog.getByRole('button', {name: 'Forget this key', exact: true}).click();
+    await box.getByText('Set up signing first').waitFor();
     assert.deepEqual(errors, []);
-    console.log('browser signing: ok', {publicKey, digest});
+    console.log('browser signing: ok', {publicKey: keyFile.public_key, digest});
   } finally {
     await browser.close();
   }

@@ -1,0 +1,41 @@
+{# A plan, tab Reviews: every version this plan ever had, newest first, and for the lab the
+   commits that gave none. One row opens one review.
+
+   page: views.VersionsPage. One table: the version (number and short digest), the commit's
+   subject (the lab's words), the state, who signed (the seal and both names), the date it was
+   built. A commit row (lab only) names the commit and says why it gave no version. The band of
+   the block says what Snoopy follows, its foot what the list is.
+   Live regions: plan-head, check-line, versions-list. #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% from "_planhead.html" import plan_head, ver with context %}
+{% block head %}<link rel="stylesheet" href="{{ asset("pages/plan.css") }}">{% endblock %}
+
+{% block content %}
+{{ plan_head(page.head, message) }}
+
+<section class="card" aria-labelledby="plan-versions-title">
+{% if page.following or page.check %}
+<header class="card-head"><h2 class="t-section" id="plan-versions-title">Reviews</h2>{% if page.following %}<p class="t-meta plan-follow-text">{{ page.following }}</p>{% endif %}{% if page.check %}<div class="head-end">{{ ui.check_line(page.check) }}</div>{% endif %}</header>
+{% else %}<h2 class="sr-only" id="plan-versions-title">Reviews</h2>{% endif %}
+<div class="table-wrap">
+<table class="table table-rows plan-reviews">
+<thead><tr><th scope="col">Version</th><th scope="col">Commit</th><th scope="col">State</th><th scope="col">Signatures</th><th scope="col" class="r">Built</th></tr></thead>
+<tbody id="versions-list" data-live>
+{% for row in page.rows %}
+{% set signs = row.signed|map(attribute=1)|list %}
+{% set who = "both" if signs and signs|min else "lab" if signs and signs[0] else "auditor" if signs|length > 1 and signs[1] else "none" %}
+<tr class="plan-review-{{ row.kind }}">
+<td class="nw"><a class="table-link" href="{{ row.href }}">{% if row.kind == "version" %}{{ ver(row.n, row.digest) }}<span class="sr-only">{{ row.title }}</span>{% else %}<span class="ver"><b>Commit</b> <code>{{ row.title|replace("Commit ", "") }}</code></span>{% endif %}</a></td>
+<td class="plan-review-subject">{{ row.subject }}</td>
+<td>{{ ui.pill(row.pill, signed=who if row.signed else "") }}</td>
+<td>{% if row.signed %}<span class="plan-sigs">{{ ui.seal_mark(who, 20) }}<span>{% for name, has in row.signed %}<span class="plan-sig{% if has %} is-signed{% endif %}">{{ name }}<span class="sr-only"> {{ "signed" if has else "not signed" }}</span></span>{% endfor %}</span></span>{% endif %}</td>
+<td class="r when"><time datetime="{{ row.at }}">{{ row.at|day }}</time></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% if page.note %}<p class="card-foot">{{ page.note }}</p>{% endif %}
+</section>
+{% endblock %}

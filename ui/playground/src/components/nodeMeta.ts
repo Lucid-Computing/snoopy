@@ -1,9 +1,7 @@
-import { combineLine, filterLine } from "../plan/filter";
-import { LOG_SOURCES } from "../plan/mockLogs";
-import { parseQuery, queryLine } from "../plan/query";
+import { parseQuery } from "../plan/query";
 import type { NodeType, PlanNode } from "../plan/types";
 
-/** Each kind has a name and one sentence on why the block exists; its symbol is `.sym--<type>` in styles.css. */
+/** Each kind has a name and one sentence on why the block exists; its glyph is in icons.tsx. */
 export const NODE_META: Record<NodeType, { label: string; blurb: string }> = {
   input_logs: {
     label: "Log Source",
@@ -33,7 +31,7 @@ export const NODE_META: Record<NodeType, { label: string; blurb: string }> = {
   },
   final_report: {
     label: "Report",
-    blurb: "Names the values the box releases as the result of a run. Whole numbers below Min count are released as 0; yes/no values, shares and scores are released as they are.",
+    blurb: "Names the values the box releases as the result of a run.",
   },
   records_report: {
     label: "Records report",
@@ -79,44 +77,4 @@ export const sourceLabel = (id: string) => SOURCE_OPTIONS.find((o) => o.id === i
 /** In agreement mode the server says which sources it offers (its AIAB_LOG_SOURCES); the list above is the standalone playground's. */
 export function setSourceOptions(list: { id: string; label: string }[]): void {
   if (list.length) SOURCE_OPTIONS.splice(0, SOURCE_OPTIONS.length, ...list);
-}
-
-/** The one line a block shows under its title: the setting worth seeing without opening it. */
-export function line(n: PlanNode): string {
-  switch (n.type) {
-    case "input_logs": {
-      const c = n.config;
-      const parts = [LOG_SOURCES[c.source]?.label ?? sourceLabel(c.source)];
-      if (c.input_scope.agents.length) parts.push(`${c.input_scope.agents.length} agent${c.input_scope.agents.length === 1 ? "" : "s"}`);
-      if (c.filter.sessions?.length) parts.push(`${c.filter.sessions.length} session${c.filter.sessions.length === 1 ? "" : "s"}`);
-      if (c.filter.keywords.length) parts.push(`${c.filter.keywords.length} keyword${c.filter.keywords.length === 1 ? "" : "s"}`);
-      return parts.join(" · ");
-    }
-    case "filter_logs":
-      return filterLine(n);
-    case "combine_logs":
-      return combineLine(n);
-    case "classifier": {
-      const c = n.config;
-      const labels = c.labels.map((l) => l.name).join(", ");
-      return labels ? `labels: ${labels}` : "no labels yet";
-    }
-    case "run_python": {
-      const q = parseQuery(n);
-      if (q) return queryLine(q);
-      const lines = n.config.code.trimEnd().split("\n").length;
-      return `${lines} line${lines === 1 ? "" : "s"} of Python → ${n.config.output.type}`;
-    }
-    case "run_llm":
-      return `${n.config.model.id} → ${n.config.output.type}`;
-    case "final_report": {
-      const f = n.config.fields.map((x) => x.name).join(", ");
-      return f ? `releases: ${f}` : "no fields yet";
-    }
-    case "records_report": {
-      const c = n.config;
-      const facts = `${c.metadata.length} fact${c.metadata.length === 1 ? "" : "s"}`;
-      return c.records ? `${facts} · up to ${c.records.max_records} records` : facts;
-    }
-  }
 }

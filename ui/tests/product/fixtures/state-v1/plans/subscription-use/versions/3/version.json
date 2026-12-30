@@ -1,0 +1,474 @@
+{
+ "schema": "snoopy-version/v1",
+ "n": 3,
+ "digest": "sha256:e637936c063c282ad56edc4c167e25f1ff3df5f96d76ecc77a398274064cab0e",
+ "bytes": 4075,
+ "commit": "81dd9529aed1d98a47c667be2ecc938aedf8280d",
+ "built": "2026-12-28T09:38:00Z",
+ "source": "sha256:8dfecfaa5dfbf2d85993ea0d021cb7456eabb32c9af82dee2c20dc937f18e661",
+ "files": [
+  {
+   "path": "plan.yaml",
+   "lines": 66
+  },
+  {
+   "path": "steps/sessions.py",
+   "lines": 20
+  },
+  {
+   "path": "steps/summary.py",
+   "lines": 17
+  }
+ ],
+ "steps": {
+  "sessions": "steps/sessions.py",
+  "summary": "steps/summary.py"
+ },
+ "places": {
+  "version": [
+   "plan.yaml",
+   1
+  ],
+  "plan_id": [
+   "plan.yaml",
+   2
+  ],
+  "title": [
+   "plan.yaml",
+   3
+  ],
+  "description": [
+   "plan.yaml",
+   4
+  ],
+  "nodes": [
+   "plan.yaml",
+   8
+  ],
+  "nodes/0": [
+   "plan.yaml",
+   8
+  ],
+  "nodes/0/id": [
+   "plan.yaml",
+   8
+  ],
+  "nodes/0/type": [
+   "plan.yaml",
+   9
+  ],
+  "nodes/0/title": [
+   "plan.yaml",
+   10
+  ],
+  "nodes/0/inputs": [
+   "plan.yaml",
+   11
+  ],
+  "nodes/0/config": [
+   "plan.yaml",
+   13
+  ],
+  "nodes/0/config/source": [
+   "plan.yaml",
+   13
+  ],
+  "nodes/0/config/input_scope": [
+   "plan.yaml",
+   14
+  ],
+  "nodes/0/config/input_scope/agents": [
+   "plan.yaml",
+   14
+  ],
+  "nodes/0/config/filter": [
+   "plan.yaml",
+   15
+  ],
+  "nodes/0/config/filter/kinds": [
+   "plan.yaml",
+   15
+  ],
+  "nodes/0/config/filter/kinds/0": [
+   "plan.yaml",
+   15
+  ],
+  "nodes/0/config/filter/keywords": [
+   "plan.yaml",
+   15
+  ],
+  "nodes/1": [
+   "plan.yaml",
+   16
+  ],
+  "nodes/1/id": [
+   "plan.yaml",
+   16
+  ],
+  "nodes/1/type": [
+   "plan.yaml",
+   17
+  ],
+  "nodes/1/title": [
+   "plan.yaml",
+   18
+  ],
+  "nodes/1/inputs": [
+   "plan.yaml",
+   19
+  ],
+  "nodes/1/inputs/records": [
+   "plan.yaml",
+   19
+  ],
+  "nodes/1/config": [
+   "plan.yaml",
+   21
+  ],
+  "nodes/1/config/code": [
+   "plan.yaml",
+   21
+  ],
+  "nodes/1/config/code/$file": [
+   "plan.yaml",
+   21
+  ],
+  "nodes/1/config/output": [
+   "plan.yaml",
+   22
+  ],
+  "nodes/1/config/output/name": [
+   "plan.yaml",
+   22
+  ],
+  "nodes/1/config/output/type": [
+   "plan.yaml",
+   22
+  ],
+  "nodes/1/config/output/fields": [
+   "plan.yaml",
+   22
+  ],
+  "nodes/2": [
+   "plan.yaml",
+   23
+  ],
+  "nodes/2/id": [
+   "plan.yaml",
+   23
+  ],
+  "nodes/2/type": [
+   "plan.yaml",
+   24
+  ],
+  "nodes/2/title": [
+   "plan.yaml",
+   25
+  ],
+  "nodes/2/inputs": [
+   "plan.yaml",
+   26
+  ],
+  "nodes/2/inputs/items": [
+   "plan.yaml",
+   26
+  ],
+  "nodes/2/config": [
+   "plan.yaml",
+   28
+  ],
+  "nodes/2/config/model": [
+   "plan.yaml",
+   28
+  ],
+  "nodes/2/config/model/id": [
+   "plan.yaml",
+   28
+  ],
+  "nodes/2/config/model/temperature": [
+   "plan.yaml",
+   28
+  ],
+  "nodes/2/config/model/max_output_tokens": [
+   "plan.yaml",
+   28
+  ],
+  "nodes/2/config/group_by": [
+   "plan.yaml",
+   29
+  ],
+  "nodes/2/config/window": [
+   "plan.yaml",
+   30
+  ],
+  "nodes/2/config/threshold": [
+   "plan.yaml",
+   31
+  ],
+  "nodes/2/config/instructions": [
+   "plan.yaml",
+   32
+  ],
+  "nodes/2/config/labels": [
+   "plan.yaml",
+   41
+  ],
+  "nodes/2/config/labels/0": [
+   "plan.yaml",
+   41
+  ],
+  "nodes/2/config/labels/0/name": [
+   "plan.yaml",
+   41
+  ],
+  "nodes/2/config/labels/0/flag": [
+   "plan.yaml",
+   41
+  ],
+  "nodes/2/config/labels/0/description": [
+   "plan.yaml",
+   41
+  ],
+  "nodes/2/config/labels/1": [
+   "plan.yaml",
+   42
+  ],
+  "nodes/2/config/labels/1/name": [
+   "plan.yaml",
+   42
+  ],
+  "nodes/2/config/labels/1/flag": [
+   "plan.yaml",
+   42
+  ],
+  "nodes/2/config/labels/1/description": [
+   "plan.yaml",
+   42
+  ],
+  "nodes/2/config/positive_examples": [
+   "plan.yaml",
+   43
+  ],
+  "nodes/2/config/positive_examples/0": [
+   "plan.yaml",
+   43
+  ],
+  "nodes/2/config/negative_examples": [
+   "plan.yaml",
+   44
+  ],
+  "nodes/2/config/negative_examples/0": [
+   "plan.yaml",
+   44
+  ],
+  "nodes/2/config/output_contract": [
+   "plan.yaml",
+   45
+  ],
+  "nodes/2/config/output_contract/score": [
+   "plan.yaml",
+   45
+  ],
+  "nodes/2/config/output_contract/evidence_ids": [
+   "plan.yaml",
+   45
+  ],
+  "nodes/3": [
+   "plan.yaml",
+   46
+  ],
+  "nodes/3/id": [
+   "plan.yaml",
+   46
+  ],
+  "nodes/3/type": [
+   "plan.yaml",
+   47
+  ],
+  "nodes/3/title": [
+   "plan.yaml",
+   48
+  ],
+  "nodes/3/inputs": [
+   "plan.yaml",
+   49
+  ],
+  "nodes/3/inputs/labels": [
+   "plan.yaml",
+   49
+  ],
+  "nodes/3/config": [
+   "plan.yaml",
+   51
+  ],
+  "nodes/3/config/code": [
+   "plan.yaml",
+   51
+  ],
+  "nodes/3/config/code/$file": [
+   "plan.yaml",
+   51
+  ],
+  "nodes/3/config/output": [
+   "plan.yaml",
+   53
+  ],
+  "nodes/3/config/output/name": [
+   "plan.yaml",
+   53
+  ],
+  "nodes/3/config/output/type": [
+   "plan.yaml",
+   54
+  ],
+  "nodes/3/config/output/fields": [
+   "plan.yaml",
+   55
+  ],
+  "nodes/3/config/output/fields/sessions": [
+   "plan.yaml",
+   55
+  ],
+  "nodes/3/config/output/fields/unsure": [
+   "plan.yaml",
+   55
+  ],
+  "nodes/3/config/output/fields/not_work_share": [
+   "plan.yaml",
+   55
+  ],
+  "nodes/3/config/output/fields/over_threshold": [
+   "plan.yaml",
+   55
+  ],
+  "nodes/4": [
+   "plan.yaml",
+   56
+  ],
+  "nodes/4/id": [
+   "plan.yaml",
+   56
+  ],
+  "nodes/4/type": [
+   "plan.yaml",
+   57
+  ],
+  "nodes/4/title": [
+   "plan.yaml",
+   58
+  ],
+  "nodes/4/inputs": [
+   "plan.yaml",
+   59
+  ],
+  "nodes/4/inputs/result": [
+   "plan.yaml",
+   59
+  ],
+  "nodes/4/config": [
+   "plan.yaml",
+   61
+  ],
+  "nodes/4/config/fields": [
+   "plan.yaml",
+   62
+  ],
+  "nodes/4/config/fields/0": [
+   "plan.yaml",
+   62
+  ],
+  "nodes/4/config/fields/0/name": [
+   "plan.yaml",
+   62
+  ],
+  "nodes/4/config/fields/0/type": [
+   "plan.yaml",
+   62
+  ],
+  "nodes/4/config/fields/0/from": [
+   "plan.yaml",
+   62
+  ],
+  "nodes/4/config/fields/0/description": [
+   "plan.yaml",
+   62
+  ],
+  "nodes/4/config/fields/1": [
+   "plan.yaml",
+   63
+  ],
+  "nodes/4/config/fields/1/name": [
+   "plan.yaml",
+   63
+  ],
+  "nodes/4/config/fields/1/type": [
+   "plan.yaml",
+   63
+  ],
+  "nodes/4/config/fields/1/from": [
+   "plan.yaml",
+   63
+  ],
+  "nodes/4/config/fields/1/description": [
+   "plan.yaml",
+   63
+  ],
+  "nodes/4/config/fields/2": [
+   "plan.yaml",
+   64
+  ],
+  "nodes/4/config/fields/2/name": [
+   "plan.yaml",
+   64
+  ],
+  "nodes/4/config/fields/2/type": [
+   "plan.yaml",
+   64
+  ],
+  "nodes/4/config/fields/2/from": [
+   "plan.yaml",
+   64
+  ],
+  "nodes/4/config/fields/2/description": [
+   "plan.yaml",
+   64
+  ],
+  "nodes/4/config/fields/3": [
+   "plan.yaml",
+   65
+  ],
+  "nodes/4/config/fields/3/name": [
+   "plan.yaml",
+   65
+  ],
+  "nodes/4/config/fields/3/type": [
+   "plan.yaml",
+   65
+  ],
+  "nodes/4/config/fields/3/from": [
+   "plan.yaml",
+   65
+  ],
+  "nodes/4/config/fields/3/description": [
+   "plan.yaml",
+   65
+  ],
+  "nodes/4/config/privacy": [
+   "plan.yaml",
+   66
+  ],
+  "nodes/4/config/privacy/allow_free_text": [
+   "plan.yaml",
+   66
+  ],
+  "nodes/4/config/privacy/min_count": [
+   "plan.yaml",
+   66
+  ],
+  "nodes/4/config/privacy/max_result_bytes": [
+   "plan.yaml",
+   66
+  ]
+ },
+ "sample": true
+}

@@ -1,179 +1,218 @@
 {% extends "base.html" %}
-{% set active = "runs" %}
-{% block head %}{% if run.status == "running" %}<meta name="live" content="3">{% endif %}{% endblock %}
+{% from "_icons.html" import icon, copy_button %}
+{# server/run_page.py works out what this page says (`page`). The ids name the blocks for
+   live.js and for notes: one that appears or goes leaves the others alone. #}
+{% set o = run.outcome.title | outcome_parts %}
+{% set name = run.agreement or (run.plan.agreement if run.plan else "") or run.transcript or "an agreement" %}
+{% macro marked(words, tone) %}{% if tone in ("mark", "bad") %}<span class="mark{{ " mark--bad" if tone == "bad" }}">{{ words }}</span>{% else %}{{ words }}{% endif %}{% endmacro %}
+{% macro lane(step, words, state, way="forward") %}
+<li class="lane is-{{ state | replace(" ", "-") }}{{ " lane--back" if way == "back" }}">{{ icon(way) }}<span>{% if words %}<small>{{ step }}</small> {{ words }}{% endif %}</span><i></i></li>
+{% endmacro %}
+{% macro route() %}
+{% set st = page.states %}
+<div class="route-in"><div class="route" role="img" aria-label="The logger gives the logs to the agreement. The agreement attests the box, sends it the plan and the logs, and gets a signed report back.{% if page.live and page.at %} Step {{ page.at }} is running.{% endif %}">
+  <div class="route-node">Logger</div>
+  <ul class="lanes">{{ lane(3, page.logs_word, st.export) }}</ul>
+  <div class="route-node">Agreement<ul class="route-acts"><li class="is-{{ st.verify | replace(" ", "-") }}"><small>1</small> Verify the plan</li><li class="is-{{ st.offline | replace(" ", "-") }}"><small>6</small> Verify the report</li></ul></div>
+  <ul class="lanes">{{ lane(2, "Attest the box", st.attest) }}{{ lane(4, "Plan and logs", st.submit) }}{{ lane(5, "Signed report", st.report, "back") }}</ul>
+  <div class="route-box">
+    <p>The box</p>
+    <div class="route-node">CPU enclave</div>
+    <ul class="lanes">{{ lane("", "", st.report) }}</ul>
+    <div class="route-node">GPU enclave</div>
+  </div>
+</div></div>
+{% endmacro %}
+
+{% block title %}{{ o.first }}, {{ name }} | Snoopy{% endblock %}
+{% block head %}{% if page.live %}<meta name="live" content="3">{% endif %}{% endblock %}
+
+{% block top %}
+<div class="head run-head{{ " run-head--live" if page.live or page.watched }}">
+  <a class="head-back" href="/runs">{{ icon("back") }}Runs</a>
+  <div class="head-body">
+    <div class="head-line">
+      <h1 title="{{ run.outcome.title }}">{% if page.live %}<span class="spinner" aria-hidden="true"></span>Running{% if page.at %} <span class="q">step {{ page.at }} of {{ run.steps | length }}</span>{% endif %}{% else %}{{ marked(o.first, o.tone) }}{% if o.rest %} <span class="q">{{ o.rest }}</span>{% endif %}{% endif %}</h1>
+      {% if page.over and run.agreement %}<a class="btn btn--ghost" href="/runs?agreement={{ run.agreement | urlencode }}">Start a new run</a>{% endif %}
+    </div>
+    {% if page.lead %}<p class="lead" id="run-now">{{ page.lead }}</p>{% endif %}
+    <p class="facts">Run of {% if run.plan and run.plan.digest %}<a class="link" href="/runs/{{ run.id }}/plan" title="{{ run.plan.digest }}, {{ "signed by both parties" if run.plan.signed else "signatures not verified" }}">{{ name }}</a>{% else %}{{ name }}{% endif %}, started by {{ run.by.user }} ({{ run.by.party }}) on {{ run.started | time_tag }} UTC.{% if page.live %} No verified verdict yet, this page updates itself.{% elif page.took is not none %} It {{ "stopped after" if run.status == "failed" else "took" }} {{ page.took | duration | replace(" ", "\u00a0") }}.{% endif %}{% if page.synthetic %} {{ page.synthetic }}{% endif %}</p>
+  </div>
+</div>
+{% endblock %}
+
 {% block content %}
-<p class="crumb"><a href="/runs" class="link">← Runs</a></p>
-<h1>Run <span class="mono" style="font-size: var(--text-xl)">{{ run.id }}</span></h1>
-<p class="run-meta">{% if run.plan and run.plan.digest %}<a class="link" href="/runs/{{ run.id }}/plan" title="{{ run.plan.digest }} · {{ 'signed by both parties' if run.plan.signed else 'signatures not verified' }}">{{ run.plan.agreement }} · <span class="mono">{{ run.plan.digest[7:15] }}</span></a>{% if not run.plan.signed %} (signatures not verified){% endif %} · {% else %}plan version not recorded · {% endif %}{{ run.by.user }} ({{ run.by.party }}) · {{ run.started[:16].replace("T", " ") }}{% if run.status == "running" %} · running, this page updates itself{% elif run.status == "interrupted" %} · interrupted, start a new one{% endif %}</p>
-
-{% if result is not defined %}{% set result = {"rows": [], "disclosed": none, "notes": [], "records": none, "seconds": none, "model": none, "image": none} %}{% endif %}
-{# The ids name the blocks for live.js: one that appears or goes leaves the others alone. #}
-{% if run.status != "running" %}
-<div class="result" id="run-result">
-  <p class="result-title">{{ run.outcome.title }}</p>
-  {% if result.rows or result.disclosed %}
-  {% if result.rows %}
-  <table class="table result-table">
-    <thead><tr><th>Field</th><th>Value</th><th>Meaning</th></tr></thead>
-    <tbody>
-    {% for f in result.rows %}
-    <tr><td class="mono">{{ f.name }}</td><td class="result-value">{% if f.value is sameas true %}yes{% elif f.value is sameas false %}no{% else %}{{ f.value }}{% endif %}</td><td>{{ f.meaning or f.description }}{% if f.meaning and f.description %}<br><span class="text-muted">described in the plan as “{{ f.description }}”</span>{% endif %}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% if result.notes %}<p class="result-facts text-muted">{{ result.notes | join(" ") }}</p>{% endif %}
+{# The sheet is there from the start, with the fields the report will hold, so nothing is
+   pushed down when the run ends. #}
+<div class="sheet" id="run-result">
+  {% if page.stopped %}
+  <section class="sec" id="run-error">
+    <div class="sec-name"><h2>Why it stopped</h2></div>
+    <div class="sec-body"><p class="run-error">{{ page.stopped.text }}</p>{% if page.stopped.code %}<p class="small qq"><code>{{ page.stopped.code }}</code></p>{% endif %}</div>
+  </section>
   {% endif %}
-  {% if result.disclosed %}{% set d = result.disclosed %}
-  <p class="result-included">{{ d.included }} of {{ d.total }} records included{% if d.included < d.total %}; the plan's record or byte limit held back the rest{% endif %}.</p>
-  {% if d["items"] %}
-  <ol class="result-records">
-    {% for r in d["items"] %}
-    <li>
-      <p class="result-record-meta mono">{% for k in ["id", "kind", "ts", "session_id", "agent_id"] if k in r %}{{ r[k] }}{{ " · " if not loop.last }}{% endfor %}</p>
-      {% if "content" in r %}<pre class="cmd result-record-text">{{ r.content }}</pre>
-      {% if r.content_length is number and r.content_length > r.content | length %}<p class="result-record-cut text-muted">First {{ r.content | length }} of {{ r.content_length }} characters.</p>{% endif %}{% endif %}
-    </li>
-    {% endfor %}
-  </ol>
-  {% endif %}
-  {% endif %}
-  {% elif run.outcome.error %}
-  <p>Error: <code>{{ run.outcome.error }}</code>. {{ run.outcome.help }}</p>
-  {% endif %}
-  <p class="result-facts text-muted">{% if result.records is not none %}{{ result.records }} records sent{% endif %}{% if result.seconds is not none %} · {{ result.seconds }} s{% endif %}{% if result.model %} · model {{ result.model }}{% endif %}{% if result.image %} · box <span class="mono">{{ result.image[7:15] }}</span>{% endif %} · report {{ "verified" if run.outcome.verified else "not verified" }}</p>
-</div>
-{% endif %}
-
-{# which step is "now": the running one, else the failed one, else the last done one #}
-{% set ns = namespace(idx=0) %}
-{% for s in run.steps %}{% if s.status in ["running", "failed"] %}{% set ns.idx = loop.index0 %}{% elif s.status == "done" %}{% set ns.idx = loop.index0 %}{% endif %}{% endfor %}
-{% set now = run.steps[ns.idx] %}
-
-{# state classes: one per step, e.g. s-attest-running, so the map can colour its parts #}
-<div class="runview" id="run-view">
-<div class="map-wrap" id="run-map">
-<svg class="map {% for s in run.steps %}s-{{ s.key }}-{{ s.status }} {% endfor %}" viewBox="0 0 1000 210" role="img" aria-label="Where the run is right now">
-  <defs>
-    <marker id="m-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" style="fill: var(--paper-3)"/></marker>
-    <marker id="m-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" style="fill: var(--ink-1)"/></marker>
-    <marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" style="fill: var(--accent-ink)"/></marker>
-    <marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" style="fill: var(--destructive)"/></marker>
-  </defs>
-
-  <g class="region"><rect x="580" y="24" width="405" height="150"/><text x="592" y="164" class="rt">The box</text></g>
-
-  <path class="edge e-export" d="M150 80 H 296"/>
-  <text x="223" y="70" class="el l-export" text-anchor="middle">3 · encrypted logs</text>
-  <path class="edge e-submit" d="M440 68 H 601"/>
-  <text x="520" y="58" class="el l-submit" text-anchor="middle">4 · plan + logs</text>
-  <path class="edge e-report" d="M605 94 H 444"/>
-  <text x="520" y="112" class="el l-report" text-anchor="middle">5 · signed report</text>
-  <path class="edge e-attest dotted" d="M370 110 V 196 H 680 V 114"/>
-  <text x="525" y="190" class="el l-attest" text-anchor="middle">2 · attest the box</text>
-  <path class="edge e-report two" d="M755 80 H 816"/>
-
-  <g class="node n-export"><rect x="10" y="50" width="140" height="60"/><text x="80" y="85" class="nt" text-anchor="middle">Logger</text></g>
-  <g class="node n-verify n-attest n-submit n-report n-offline"><rect x="300" y="50" width="140" height="60"/><text x="370" y="80" class="nt" text-anchor="middle">Agreement</text>
-    <g class="chip c-verify"><circle cx="358" cy="96" r="8"/><text x="358" y="99.500" text-anchor="middle">1</text></g>
-    <g class="chip c-offline"><circle cx="382" cy="96" r="8"/><text x="382" y="99.500" text-anchor="middle">6</text></g></g>
-  <g class="node n-attest n-submit n-report"><rect x="605" y="50" width="150" height="60"/><text x="680" y="85" class="nt" text-anchor="middle">CPU enclave</text></g>
-  <g class="node n-report"><rect x="820" y="50" width="150" height="60"/><text x="895" y="85" class="nt" text-anchor="middle">GPU enclave</text></g>
-</svg>
-</div>
-
-{% set short = {"verify": "Verify plan", "attest": "Attest box", "export": "Sign export", "submit": "Submit logs", "report": "Get report", "offline": "Check report"} %}
-<ol class="stepper" id="run-stepper">
-  {% for s in run.steps %}
-  <li class="{{ s.status }} {% if loop.index0 == ns.idx %}current{% endif %}"><a href="#step-{{ loop.index }}">
-    <span class="stepper-n">{% if s.status == "done" %}✓{% elif s.status == "failed" %}✕{% else %}{{ loop.index }}{% endif %}</span>
-    <span class="stepper-title">{{ short[s.key] }}</span>
-    <span class="stepper-state">{% if s.status == "running" %}<span class="spinner spinner--sm"></span> running{% elif s.status == "done" %}{{ s.finished[11:19] if s.finished else "done" }}{% elif s.status == "failed" %}failed{% else %}waiting{% endif %}</span>
-  </a></li>
-  {% endfor %}
-</ol>
-
-<div class="card now" id="run-now">
-  <div class="card-header">{% if now.status == "running" %}Now{% elif now.status == "failed" %}Stopped here{% elif run.status == "done" %}Finished{% else %}Next{% endif %} · {{ ns.idx + 1 }}. {{ now.title }}
-    {% if now.status == "done" %}<span class="badge badge--ok">done</span>{% elif now.status == "running" %}<span class="badge"><span class="spinner spinner--sm"></span> running</span>{% elif now.status == "failed" %}<span class="badge badge--danger">failed</span>{% else %}<span class="badge">waiting</span>{% endif %}
-  </div>
-  <div class="card-body">
-    <p class="whatitdoes">{{ now.explain }}</p>
-    {% if now.error %}<p class="form-message error" style="margin-top: var(--space-4)">{{ now.error }}</p>{% endif %}
-    <div class="form-message {{ 'error' if run.outcome.execution == 'failed' else '' }}">
-      <strong>{{ run.outcome.title }}</strong>
-      <p>Report verification: {{ 'passed — signature and commitments match' if run.outcome.verified else 'not complete' }}.</p>
-      {% if run.outcome.error %}<p>Error: <code>{{ run.outcome.error }}</code>. {{ run.outcome.help }}</p>{% endif %}
-      {% if run.result.run_id %}<p>Executor run ID: <code>{{ run.result.run_id }}</code></p>{% endif %}
+  {% if run.outcome.error %}
+  <section class="sec" id="run-report">
+    <div class="sec-name"><h2>Report</h2><p>What left the box: an error, and no result.{% if not run.outcome.verified %} It was not verified.{% endif %}</p></div>
+    <div class="sec-body">
+      <dl class="kv"><dt>Error</dt><dd><code>{{ run.outcome.error }}</code></dd>{% if page.help %}<dt>What it means</dt><dd>{{ page.help }}</dd>{% endif %}</dl>
+      {% if page.signed %}<div class="under"><details class="fold" id="run-json"><summary>Signed report as JSON</summary><pre>{{ page.signed | tojson | pretty_json }}</pre></details></div>{% endif %}
     </div>
-    {% if counts %}{% set c = counts %}{% set n = "session" if c.sent == 1 else "sessions" %}
-    <table class="kv run-counts" id="run-counts" style="margin-top: var(--space-4)">
-      <tr><th>Sent</th><td>{{ c.sent }} {{ n }} · {{ c.records }} records</td></tr>
-      {% if not c.submitted %}
-      <tr><th>Box</th><td>{% if run.status == "running" %}Not submitted yet.{% else %}Not submitted: the run stopped before step 4.{% endif %}</td></tr>
-      {% else %}
-      <tr><th>Dropped</th><td>{% if c.filter == "metadata" %}{{ c.dropped | length }}{% if c.dropped %}: the Log Source takes none of their records ({% for s in c.dropped %}{{ s.title }}{{ ", " if not loop.last }}{% endfor %}){% endif %}{% elif c.filter == "keywords" %}decided in the box: the Log Source matches keywords{% else %}not known: the plan's Log Source did not load{% endif %}</td></tr>
-      {% if not c.records_report %}
-      <tr><th>To the Auditor LLM</th><td>{% if c.reach is not none and c.direct %}{{ c.reach }} {{ "session" if c.reach == 1 else "sessions" }}{% if c.item_count is not none %}, as {{ c.item_count }} item{{ "s" if c.item_count != 1 }}{% if c.group_by == "session" %} (up to {{ c.window }} records of one session each){% endif %}{% endif %}{% elif c.reach is not none %}{{ c.reach }} {{ "session" if c.reach == 1 else "sessions" }} reach the plan's steps; how many reach the Auditor LLM is decided in the box{% else %}decided in the box{% endif %}</td></tr>
-      <tr><th>In the report</th><td>{% if not c.counts %}This plan's report has no count of judged items.{% elif not c.reported %}After the verified report.{% else %}{% for f in c.counts %}<span class="mono">{{ f.name }}</span> = {{ f.value }}: items {% if f.label %}labelled {{ f.label }}{% else %}judged{% endif %}{{ "; " if not loop.last }}{% endfor %}.{% endif %}
-        {% if c.threshold is not none %}Items scored below {{ c.threshold }} are labelled abstain and counted under no other label.{% endif %}
-        {% if c.min_count > 1 %}Counts below {{ c.min_count }} are reported as 0.{% endif %}</td></tr>
+  </section>
+  {% elif page.unverified %}
+  <section class="sec" id="run-report">
+    <div class="sec-name"><h2>Report</h2></div>
+    <div class="sec-body"><p class="run-error">A report came back and was not verified, so its values are not shown. Step 5 holds it.</p></div>
+  </section>
+  {% elif page.report.rows or page.records or page.signed or page.live %}
+  <section class="sec" id="run-report">
+    <div class="sec-name"><h2>Report</h2><p>{% if page.live %}What will leave the box. The values come with the verified report.{% else %}What left the box. It covers the records sent below, and says nothing about any other log.{% endif %}</p></div>
+    <div class="sec-body">
+      {% if page.report.rows %}
+      <table class="table table--facts{{ " run-facts--wide" if page.report.wide }}">
+        <colgroup><col style="width:192px"><col><col class="run-value"></colgroup>
+        <tbody>
+        {% for f in page.report.rows %}
+        <tr><td class="mono">{{ f.name }}</td>
+          <td><div class="fact"><div>{{ f.meaning or f.description }}{% if f.meaning and f.description %}<p class="small qq">In the plan: {{ f.description }}</p>{% endif %}</div>
+            {%- if f.draw and f.draw.kind == "marks" %}
+            <svg class="ticks" viewBox="0 0 224 18" width="224" height="18" role="img" aria-label="{{ f.draw.words }}">{% for m in f.draw.marks %}<path{% if m.on %} class="is-on"{% endif %} d="M{{ m.x }} {{ 0 if m.on else 6 }}V18"/>{% endfor %}</svg>
+            {%- elif f.draw %}
+            <svg class="scale" viewBox="0 0 224 40" width="224" height="40" role="img" aria-label="{{ f.draw.words }}"><path class="rule" d="M0 13.5H224M.5 9V17M223.5 9V17"/>{% if f.draw.limit %}<path class="rule" d="M{{ f.draw.limit.at }} 9V17"/><text x="{{ f.draw.limit.x }}" y="35" text-anchor="{{ f.draw.limit.anchor }}">{{ f.draw.limit.text }}</text>{% endif %}<text x="0" y="35">0</text><text x="224" y="35" text-anchor="end">{{ f.draw.end }}</text><path class="at" d="M{{ f.draw.at }} 3V17"/></svg>
+            {%- endif %}</div></td>
+          <td class="value{{ " is-text" if f.wide }}"{% if f.exact %} title="{{ f.exact }}"{% endif %}>{% if f.text is none %}<span class="small qq">not yet</span>{% else %}{{ f.text }}{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% elif page.live %}<p class="q">The plan this run sent does not load here, so its fields are not known.</p>
+      {% elif not page.records %}<p class="q">The report holds no result.</p>
       {% endif %}
-      {% endif %}
-    </table>
-    {% endif %}
-    {% if now.output %}
-    <details class="info" id="run-now-output-{{ ns.idx + 1 }}" style="margin-top: var(--space-4)">
-      <summary>What it returned</summary>
-      <div class="info-body"><pre class="cmd">{{ now.output | tojson | pretty_json }}</pre></div>
-    </details>
-    {% endif %}
-  </div>
-</div>
-
-{% if counts %}
-<h2 class="logs-h" style="margin-top: var(--space-6)">Sessions in this run</h2>
-<table class="table run-sessions" id="run-sessions">
-  <thead><tr><th>Session</th><th>Records sent</th><th>Log Source keeps</th></tr></thead>
-  <tbody>
-  {% for s in counts.sessions %}
-  <tr>
-    <td><a class="link" href="/logs?logs={{ counts.source | urlencode }}&session={{ s.id | urlencode }}">{{ s.title }}</a><br><span class="mono text-muted">{{ s.id }}</span></td>
-    <td>{{ s.records }}</td>
-    <td>{% if s.kept is none %}<span class="text-muted">decided in the box</span>{% else %}{{ s.kept }}{% endif %}</td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p class="text-muted" style="margin-top: var(--space-6)">Sessions: not recorded for this run.</p>
-{% endif %}
-
-<details class="info" id="run-steps" style="margin-top: var(--space-6)">
-  <summary>All six steps in detail</summary>
-  <div class="info-body">
-<ol class="vflow run-steps" style="margin-bottom: 0">
-  {% for s in run.steps %}
-  <li id="step-{{ loop.index }}" class="{% if s.status == 'failed' %}has-error{% elif s.status == 'running' %}is-running{% elif s.status == 'done' %}is-done{% endif %}">
-    <div class="vflow-node"></div>
-    <div class="vflow-body">
-      <div class="vflow-head"><h3>{{ loop.index }}. {{ s.title }}</h3>
-        {% if s.status == "done" %}<span class="badge badge--ok">done</span>{% elif s.status == "running" %}<span class="badge"><span class="spinner spinner--sm"></span> running</span>{% elif s.status == "failed" %}<span class="badge badge--danger">failed</span>{% else %}<span class="badge">waiting</span>{% endif %}
-        {% if s.finished %}<span class="text-muted mono" style="font-size: var(--text-sm)">{{ s.finished[11:19] }}</span>{% endif %}
-      </div>
-      <p>{{ s.explain }}</p>
-      {% if s.error %}<p class="form-message error" style="margin-top: var(--space-4)">{{ s.error }}</p>{% endif %}
-      {% if s.output %}
-      <details class="info" id="step-{{ loop.index }}-output" style="margin-top: var(--space-4)">
-        <summary>What it returned</summary>
-        <div class="info-body"><pre class="cmd">{{ s.output | tojson | pretty_json }}</pre></div>
-      </details>
+      {% if page.report.notes or page.signed %}
+      <div class="under">{% if page.report.notes %}<p>{{ page.report.notes | join(" ") }}</p>{% endif %}{% if page.signed and not page.live %}<details class="fold" id="run-json"><summary>Signed report as JSON</summary><pre>{{ page.signed | tojson | pretty_json }}</pre></details>{% endif %}</div>
       {% endif %}
     </div>
+  </section>
+  {% endif %}
+
+  {% if page.records %}
+  {% macro record(r) %}
+  <li class="run-record">
+    <div><p>{{ r.word }}</p>{% if r.ts %}<p class="small qq">{{ r.ts | time_tag("day_time_short") }}</p>{% endif %}{% if r.id %}<p class="small mono qq">{{ r.id }}</p>{% endif %}</div>
+    <div>{% if r.content is string %}<pre>{{ r.content }}</pre>{% else %}<p class="q">The plan releases no text.</p>{% endif %}{% if r.cut %}<p class="small qq">{{ r.cut }}</p>{% endif %}</div>
   </li>
-  {% endfor %}
-</ol>
-  </div>
-</details>
+  {% endmacro %}
+  <section class="sec" id="run-records">
+    <div class="sec-name"><h2>Records released</h2>{% if page.records.count %}<p>As the signed report holds them. Times in UTC.</p>{% endif %}</div>
+    <div class="sec-body">
+      <p>{{ page.records.words }}</p>
+      {% for g in page.records.groups %}
+      {% if g.agent or g.session %}<h3 class="run-session">{{ g.agent or "Session" }}{% if g.session %} <a class="link mono" href="/logs?logs={{ page.sessions.source | urlencode if page.sessions else "" }}&amp;session={{ g.session | urlencode }}" title="The session on Logs">{{ g.session }}</a>{% endif %}</h3>{% endif %}
+      <ol class="run-records">{% for r in g.records %}{{ record(r) }}{% endfor %}</ol>
+      {% if g.rest %}<details class="fold" id="run-records-{{ loop.index }}"><summary>Show the other {{ g.rest | length }}</summary><ol class="run-records">{% for r in g.rest %}{{ record(r) }}{% endfor %}</ol></details>{% endif %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="sec" id="run-checks">
+    <div class="sec-name"><h2>Checks</h2></div>
+    <div class="sec-body">
+      <div class="seats seats--3">
+        {% for c in page.checks %}
+        <div class="seat">
+          <div class="seat-line{{ " seat-line--blank" if c.state == "blank" else " seat-line--old" if c.state == "bad" }}{{ " is-new" if page.watched }}">{% if c.state == "ok" %}<span>{{ c.word }}</span>{% elif c.state == "bad" %}<span class="mark mark--bad">{{ c.word }}</span>{% endif %}</div>
+          <h3>{{ c.name }}</h3>
+          <p class="q">{% if c.key == "report" and not page.live %}<span class="sr">Report verification: {{ "passed" if c.state == "ok" else "not complete" }}, </span>{% endif %}{{ c.how }}</p>
+          {% if c.key == "plan" %}<p class="small qq">{% if c.digest %}version <a class="link mono" href="/runs/{{ run.id }}/plan" title="{{ c.digest }}">{{ c.digest | short_hash }}</a>{% if not run.plan.signed and c.state != "ok" %} <span class="run-unsigned">signatures not verified</span>{% endif %}{% else %}plan version not recorded{% endif %}</p>
+          {% elif c.key == "box" and c.image %}<p class="small qq">image <code title="{{ c.image }}">{{ c.image | short_hash }}</code></p>
+          {% elif c.key == "report" and c.state == "ok" %}<p class="small qq">checked again with no network</p>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
 </div>
 
+{# While the run is going, and for the reader who saw it end, the way it takes has its own
+   section; later it is behind a fold under the steps. #}
+{% set open_map = page.live or page.watched %}
+{% if open_map %}
+<section class="sec" id="run-map">
+  <div class="sec-name"><h2>{{ "Where it is" if page.live else "How it travelled" }}</h2></div>
+  <div class="sec-body">{{ route() }}</div>
+</section>
+{% endif %}
+
+<section class="sec" id="run-view">
+  <div class="sec-name"><h2>Steps</h2></div>
+  <div class="sec-body">
+    <div class="run-steps" id="run-steps">
+      <div class="run-step-row run-steps-head" id="run-stepper" aria-hidden="true"><span>Step</span><span class="run-axis">{% for t in page.timeline.axis %}<i style="left:{{ t.at }}%"{% if loop.index0 % 2 %} class="hide-m"{% endif %}>{{ t.text }}</i>{% endfor %}</span><span class="num">Took</span><span class="num">Ended (UTC)</span><span></span></div>
+      {% for s in page.timeline.steps %}
+      <details class="run-step is-{{ s.state | replace(" ", "-") }}" id="step-{{ s.n }}">
+        <summary class="run-step-row">
+          <span class="run-step-name"><small>{{ s.n }}</small> {{ s.title }}</span>
+          <span class="run-bar" aria-hidden="true">{% for t in page.timeline.axis %}<i class="run-grid" style="left:{{ t.at }}%"></i>{% endfor %}{% if s.left is defined and s.width is defined %}<b style="left:{{ s.left }}%;width:{{ s.width }}%"></b>{% endif %}</span>
+          <span class="num run-took">{% if s.took is not none %}{{ s.took | duration }}{% elif s.state in ("done", "cut", "failed") %}<span class="qq">not known</span>{% endif %}</span>
+          <span class="num q run-ended">{% if s.state == "done" %}{{ s.ended | time_tag("clock") }}{% elif s.state == "failed" %}<span class="mark mark--bad">failed</span>{% elif s.state == "cut" %}<span class="mark mark--bad">cut off</span>{% elif s.state == "running" %}<span class="spinner" aria-hidden="true"></span>running{% else %}<span class="qq">{{ s.state }}</span>{% endif %}</span>
+          {{ icon("down", "chev") }}
+        </summary>
+        <div class="run-step-body">
+          {% if s.explain %}<p>{{ s.explain }}</p>{% endif %}
+          {% if s.state == "failed" and s.ended %}<p>Failed at {{ s.ended | time_tag("clock") }} UTC.</p>{% endif %}
+          {% if s.output %}<h3>What it returned</h3>
+          <pre id="step-{{ s.n }}-output">{{ s.output | tojson | pretty_json }}</pre>{% endif %}
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+    {% if not open_map %}<details class="fold run-travelled" id="run-map"><summary>How this run travelled</summary>{{ route() }}</details>{% endif %}
+  </div>
+</section>
+
+<section class="sec" id="run-counts">
+  {% if page.sessions %}{% set z = page.sessions %}
+  <div class="sec-name"><h2>{{ z.name }}</h2>{% if z.notes %}<p>{{ z.notes | join(" ") }}</p>{% endif %}</div>
+  <div class="sec-body">
+    <table class="table run-sessions" id="run-sessions">
+      <colgroup><col style="width:160px"><col><col class="hide-m" style="width:216px"><col style="width:128px"><col style="width:160px"><col style="width:16px"></colgroup>
+      <thead><tr><th>Who</th><th>Started (UTC)</th><th class="hide-m">Session</th><th class="num">{{ "Records sent" if z.name == "Sessions sent" else "Records" }}</th><th class="num">Log Source keeps</th><th></th></tr></thead>
+      <tbody>
+      {% for s in z.rows %}
+      <tr><td><a class="open list-name" href="/logs?logs={{ z.source | urlencode }}&amp;session={{ s.id | urlencode }}" aria-label="{{ s.name }}, {{ (s.started | day_time ~ " UTC") if s.started else s.said }}, {{ s.records | plural("record") }}">{{ s.name }}</a></td>
+        <td class="q">{% if s.started %}{{ s.started | time_tag }}{% else %}{{ s.said }}{% endif %}</td>
+        <td class="mono qq hide-m" title="{{ s.id }}">{{ s.id[:8] }}</td>
+        <td class="num" data-name="records" data-word="{{ "records sent" if z.name == "Sessions sent" else "records" }}">{{ s.records | number }}</td>
+        <td class="num" data-name="kept"{% if s.kept is not none %} data-word="kept"{% endif %}>{% if s.kept is none %}<span class="small qq">{{ z.unkept }}</span>{% else %}{{ s.kept | number }}{% endif %}</td>
+        <td>{{ icon("right", "chev") }}</td></tr>
+      {% endfor %}
+      </tbody>
+      {% if z.rows | length > 1 %}<tfoot><tr><td colspan="2">{{ z.rows | length | plural("session") }}</td><td class="hide-m"></td><td class="num" data-name="records" data-word="{{ "records sent" if z.name == "Sessions sent" else "records" }}">{{ z.records | number }}</td><td class="num" data-name="kept"{% if z.kept is not none %} data-word="kept"{% endif %}>{% if z.kept is not none %}{{ z.kept | number }}{% endif %}</td><td></td></tr></tfoot>{% endif %}
+    </table>
+  </div>
+  {% else %}
+  <div class="sec-name"><h2>Sessions sent</h2></div>
+  <div class="sec-body"><p class="q">Not recorded for this run.</p></div>
+  {% endif %}
+</section>
+
+<section class="sec" id="run-identifiers">
+  <div class="sec-name"><h2>Identifiers</h2></div>
+  <div class="sec-body">
+    <dl class="kv">
+      {% for label, value in page.identifiers %}<dt>{{ label }}</dt>{% if value %}<dd class="copy-line"><code>{{ value }}</code>{{ copy_button(value, "Copy the " ~ label | lower) }}</dd>{% else %}<dd class="q">not recorded</dd>{% endif %}{% endfor %}
+    </dl>
+  </div>
+</section>
+<script>
+  // A link to #step-3 (a post-it note, the History page) opens that step.
+  (function () {
+    function show() {
+      var step = /^#step-\d+$/.test(location.hash) && document.querySelector(location.hash);
+      if (step) step.open = true;
+    }
+    window.addEventListener("hashchange", show);
+    show();
+  })();
+</script>
 {% endblock %}

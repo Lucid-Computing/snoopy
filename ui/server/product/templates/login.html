@@ -1,0 +1,54 @@
+{# Sign in. No shell. page: views.LoginPage.
+   Two halves of the window: at the left, on the sheet, the title, the form and the line that
+   says what a demo server is; at the right the veil, to the edges: a decoration that answers the
+   pointer (pages/signin.js, pages/signin.css). A refusal is said once, above the button, and the
+   username is kept; the cursor is then in the password. With single sign-on the provider's button stands
+   in place of the form, and one quiet link swaps the two (/login/local, /login). The form
+   posts to /login with username, password and next. #}
+{% extends "bare.html" %}
+{% import "_ui.html" as ui with context %}
+{% block head %}<link rel="stylesheet" href="{{ asset("pages/simple.css") }}">
+<link rel="stylesheet" href="{{ asset("pages/signin.css") }}">{% endblock %}
+{% block scripts %}<script src="{{ asset("juice.js") }}" defer blocking="render"></script><script src="{{ asset("pages/signin.js") }}" defer></script>{% endblock %}
+
+{% block content %}
+<div class="plain-login">
+<section class="plain-login-half">
+<div class="plain-login-in">
+<h1 class="t-title">Sign in to Snoopy</h1>
+{{ ui.message(message) }}
+{% if page.password_form %}
+<form class="login-form" method="post" action="/login">
+<div class="form">
+<input type="hidden" name="next" value="{{ page.next }}">
+<div class="form-row">
+<label class="label" for="username">Username</label>
+<input id="username" class="input" name="username" type="text" value="{{ page.username }}" autocomplete="username" autocapitalize="none" spellcheck="false" required{% if not page.error %} autofocus{% endif %}>
+</div>
+<div class="form-row">
+<label class="label" for="password">Password</label>
+<input id="password" class="input" name="password" type="password" autocomplete="current-password" required{% if page.error %} aria-invalid="true" aria-describedby="login-said" autofocus{% endif %}>
+</div>
+{% if page.error %}<p class="error plain-login-said" id="login-said" role="alert">{{ ui.icon("alert", 16) }}<span>{{ page.error }}</span></p>{% endif %}
+<div class="form-actions">
+<button class="btn btn-primary btn-lg btn-wide" type="submit">Sign in</button>
+</div>
+</div>
+</form>
+{% else %}
+<div class="login-form">
+<div class="form">
+{% if page.error %}<p class="error plain-login-said" id="login-said" role="alert">{{ ui.icon("alert", 16) }}<span>{{ page.error }}</span></p>{% endif %}
+<div class="form-actions">
+<a class="btn btn-primary btn-lg btn-wide" href="{{ page.start_href }}">Sign in with {{ page.provider }}</a>
+</div>
+</div>
+</div>
+{% endif %}
+{% if page.swap and page.swap.href %}<p class="plain-login-swap"><a class="btn btn-ghost btn-s" href="{{ page.swap.href }}">{{ page.swap.text }}</a></p>{% endif %}
+{% if page.demo %}<div class="plain-login-demo">{{ ui.sim_note(page.demo) }}</div>{% endif %}
+</div>
+</section>
+<div class="veil" aria-hidden="true"></div>
+</div>
+{% endblock %}

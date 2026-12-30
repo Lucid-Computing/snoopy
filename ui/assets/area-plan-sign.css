@@ -1,0 +1,159 @@
+/* Plan and Sign, and the plan a run sent. Rules for these pages only; shared parts are in aiab.css. */
+
+/* ---- what leaves the box (_released.html) ---- */
+.leaves details.info { margin: 0; }
+.leaves h2 { white-space: nowrap; font: var(--t-text); font-weight: 600; color: var(--ink); }
+.leaves-body { padding-top: 12px; }
+.leaves-field { width: 208px; }
+.leaves-type { width: 112px; }
+.leaves-example { width: 96px; }
+.leaves-wide .leaves-type { width: 128px; }
+.leaves-wide .leaves-example { width: 208px; }  /* a whole date and time */
+.leaves .table { font: var(--t-text); }
+.leaves .table .mono { font: var(--t-mono); }
+.leaves .table th { font: var(--t-small); }
+.leaves-shape { display: block; font: var(--t-mono); color: var(--ink-2); }
+.leaves-json { max-height: 480px; overflow: auto; }
+/* Open, the name of the section is the fold's summary and stands in the margin like the others.
+   Its chevron shows under the pointer or with the keyboard: closing it is possible, never due. */
+.leaves--open .sec-body { grid-column: 2; }
+.leaves--open details.info { position: relative; min-height: 24px; }
+.leaves--open details.info > summary { position: absolute; left: calc(-1 * var(--axis)); top: 0; padding: 0 22px 0 0; }
+.leaves--open details.info > summary::before { left: auto; right: 0; opacity: 0; }
+.leaves--open details.info > summary:is(:hover, :focus-visible)::before, .leaves--open details.info:not([open]) > summary::before { opacity: 1; }
+.leaves--open .leaves-body { padding-top: 0; }
+
+/* the plan's own warning on what a run discloses */
+.disclose { font: var(--t-text); }
+.disclose .mark { line-height: 24px; }
+
+/* ---- Plan ---- */
+/* The rows over the diagram are one line high each, so that the diagram comes early. */
+.plan-sheet .sec { padding-top: 12px; }
+.plan-sheet .sec + .sec { margin-top: 12px; }
+.plan-sheet .sec:first-child { padding-top: 16px; }
+.plan-sheet--builder { padding-bottom: 0; overflow: hidden; }
+.plan-version { flex-wrap: wrap; gap: 0 var(--s4); }
+.plan-version .btn { height: 24px; }
+.plan-version .plan-digest { min-width: 0; margin: 0; font: var(--t-mono); line-height: 24px; color: var(--ink-2); }
+.plan-again { margin-top: 12px; max-width: 800px; text-wrap: pretty; }
+/* the name and the word on the same line as the section's name */
+.plan-sheet .seats--slim .seat-line { height: 30px; }
+.plan-sheet .seats--slim .seat-name { padding-bottom: 6px; }
+.plan-sheet .seats--slim .seat-line > :is(span, form) { margin-bottom: 5px; }
+
+/* before signing: the words first, on the marker. #plan-hold and #plan-caution hold plain text
+   that plan.js reads and writes, so there the marker is the line's own ground and the reason
+   after it covers it. */
+.plan-before .sec-body > div + p, .plan-before .sec-body > div + div > p { margin-top: 0; }
+.plan-before p + p, .plan-before div:has(> #plan-hold:not([hidden])) + div { margin-top: 4px; }
+.plan-check { display: inline; padding: 1px 0 1px 6px; margin-left: -6px; border-radius: var(--r-mark); background: var(--mark-bad); }
+.plan-check--warn { background: var(--mark); }
+.plan-check > span { margin-left: 2px; padding: 2px 0 2px 4px; background: var(--sheet); }
+.plan-check > span::after { content: "."; }
+.plan-before--edit .sec-body { min-height: 52px; }
+.plan-issues { margin-top: 4px; }
+.plan-issues li { position: relative; padding-left: 16px; overflow-wrap: anywhere; }
+.plan-issues li::before { content: ""; position: absolute; left: 0; top: 12px; width: 8px; height: 1px; background: var(--blank); }
+.plan-broken > * + * { margin-top: 8px; }
+.plan-broken > .btn { margin-top: 24px; }
+
+/* the builder, edge to edge in the sheet */
+.plan-builder { position: relative; margin: 16px calc(-1 * var(--bleed)) 0; border-top: 1px solid var(--hair); }
+.builder { --room: max(640px, calc(100vh - 92px)); display: block; width: 100%; height: var(--room); border: 0; border-radius: 0; background: var(--sheet); }
+/* A plan that is only read takes the height of its diagram (plan.js sets --drawn), so a short one
+   leaves no empty half. */
+.builder.is-drawn { height: clamp(480px, var(--drawn), var(--room)); }
+.plan-save { min-height: 20px; font: var(--t-small); color: var(--ink-3); }
+.plan-save.bad { color: var(--bad); }
+/* three blocks and two lines, where the builder draws the first ones: lower while editing, when
+   its row of blocks to add stands above them */
+.plan-wait { position: absolute; inset: 0; background: var(--sheet); }
+.plan-wait i { position: absolute; left: 50%; width: 280px; height: 64px; margin-left: -140px; border-radius: var(--r); box-shadow: inset 0 0 0 1px var(--hair); }
+.plan-wait i:nth-child(1) { top: 76px; }
+.plan-wait i:nth-child(2) { top: 180px; }
+.plan-wait i:nth-child(3) { top: 284px; }
+.plan-wait--edit i { translate: 0 44px; }
+.plan-wait i + i::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 1px; height: 40px; background: var(--hair); }
+
+/* the way back to the signatures on a long plan */
+.plan-foot { position: fixed; inset: auto 0 0; z-index: 9; background: var(--sheet); box-shadow: var(--shadow); }
+.plan-foot-in { display: flex; align-items: center; gap: 12px; height: 56px; max-width: calc(var(--measure) + 2 * var(--bleed)); margin-inline: auto; padding-inline: var(--bleed); }
+.plan-foot .btn { margin-left: auto; }
+
+/* ---- Sign ---- */
+.sign-why + .form-message { padding-top: 0; }
+.seat-act { margin-top: 4px; }
+.seat-act .btn { height: 24px; font-weight: 400; }
+.seat-more { margin-top: 12px; }
+.seat-more p + p { margin-top: 8px; }
+.server-sign { display: block; padding: 0; border: 0; background: none; }
+.server-sign > p { margin-top: 8px; font: var(--t-small); color: var(--ink-3); }
+.seat-key { margin-top: 12px; font: var(--t-small); color: var(--ink-3); overflow-wrap: anywhere; }
+.seat-key .mono { display: block; color: var(--ink-2); }
+.sign-reason { display: block; color: var(--ink-2); }
+.seat-key .spinner { width: 12px; height: 12px; margin-left: 4px; vertical-align: -1px; }
+.seat-key-state { display: block; margin-block: 2px; color: var(--ink-2); }
+.root-replace { margin-top: 12px; }
+.root-replace form { margin-top: 12px; }
+.root-replace .btn { margin-top: 8px; }
+
+/* this browser's key: sign.js shows one of its states */
+/* "Signing is not set up in this browser yet" says more than "Not signed": one of the two */
+.browser-key:has([data-state="none"]:not([hidden])) > .browser-plain { display: none; }
+.browser-make { margin-top: 12px; }
+.browser-make .btn { margin-top: 16px; }
+.browser-key-verdict { color: var(--ink-2); }
+.browser-acts { margin-top: 12px; }
+.browser-key-note { margin-top: 8px; }
+
+@media (max-width: 1100px) {
+  .leaves-field { width: 26%; }
+  .leaves-wide .leaves-type { width: 17%; }
+  .leaves-wide .leaves-example { width: 28%; }
+  .copy-line:has(> .digits) { flex-wrap: wrap; }
+  .plan-before--edit .sec-body { min-height: 76px; }
+}
+@media (max-width: 720px) {
+  .leaves .table { table-layout: fixed; }
+  .leaves .leaves-field { width: 42%; }  /* a field's name is code: a narrow column would break it mid-word */
+  .leaves--open .sec-body { grid-column: 1; }
+  .leaves--open details.info > summary { position: relative; left: 0; margin-bottom: 12px; }
+  .plan-sheet .sec-name { margin-bottom: 4px; }
+  .plan-before--edit .sec-body { min-height: 124px; }
+  .plan-version { gap: 8px var(--s4); }
+  .plan-save { min-height: 40px; }  /* why a save failed takes two lines here */
+}
+
+/* ---- the chat (plan_chat.html), a section of the plan's sheet ---- */
+.plan-chat { margin: 0; padding: 16px var(--bleed) 24px; scroll-margin-top: 96px; }
+.plan-chat .sec-body > p { max-width: 800px; }
+.plan-chat .sec-body > .chat-note { margin-top: 16px; }
+.plan-chat #chat-thinking { display: flex; align-items: center; gap: 12px; }
+.plan-chat #chat-thinking[hidden] { display: none; }
+.chat-messages { max-height: 480px; margin-top: 24px; overflow-y: auto; border-top: 1px solid var(--hair); }
+.chat-messages:empty { display: none; }
+.chat-message { padding: 12px 0; border: 0; border-bottom: 1px solid var(--hair); }
+.chat-message strong { font-weight: 600; }
+.chat-message p { max-width: 800px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.plan-chat .chat-message[data-state]::after { font: var(--t-small); color: var(--ink-3); }
+.plan-chat .chat-message[data-state="sending"]::after { content: "Sending"; }
+.plan-chat .chat-message[data-state="no-reply"]::after { content: "No reply received, ready to retry"; }
+.plan-chat .chat-event { padding: 12px 0; border: 0; border-bottom: 1px solid var(--hair); font: var(--t-small); color: var(--ink-2); overflow-wrap: anywhere; }
+.chat-proposal { margin-top: 24px; }
+.chat-proposal h3 { font: var(--t-lead); letter-spacing: -.012em; }
+.chat-proposal > p { max-width: 800px; margin-top: 8px; }
+.chat-proposal > .btn-row { margin-top: 24px; }
+.plan-chat .chat-file { margin-top: 8px; border: 0; }
+.plan-chat .chat-file summary { padding-block: 0; padding-right: 0; font: var(--t-mono); line-height: 24px; }
+.plan-chat .chat-diff { max-height: 400px; margin: 8px 0 0; padding: 12px 0; overflow: auto; border: 0; border-radius: var(--r); background: var(--paper); font: var(--t-mono); white-space: pre; }
+.plan-chat .chat-diff span { display: block; width: max-content; min-width: 100%; padding-inline: 16px; }
+.plan-chat .chat-diff .diff-added { background: var(--tone-2); color: var(--ink); }
+.plan-chat .chat-diff .diff-removed { background: var(--mark-bad); color: var(--ink); }
+.chat-form { margin-top: 24px; }
+.chat-form textarea { width: 100%; max-width: 800px; }
+.chat-form .field { max-width: 800px; }
+.chat-starters { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin-top: 8px; }
+.chat-starters[hidden] { display: none; }
+.chat-starters .btn { font-weight: 400; }
+.chat-form > .btn-row { margin-top: 16px; }

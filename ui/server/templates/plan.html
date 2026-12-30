@@ -1,66 +1,142 @@
 {% extends "base.html" %}
-{% block head %}<style>
-.builder { display: block; width: 100%; height: calc(100vh - 150px); min-height: 640px; border: var(--border-strong); background: var(--paper-1); }
-.nodes-table td, .nodes-table th { vertical-align: top; }
-</style>{% if not snapshot %}<script src="/assets/sign.js" defer></script>{% endif %}{% if edit %}<script src="/assets/plan.js?v={{ asset_version }}" defer></script>{% endif %}{% endblock %}
-{% block content %}
-{% if snapshot %}<p class="crumb"><a href="/runs/{{ snapshot.id }}" class="link">← Run {{ snapshot.id }}</a></p>
-{% else %}<p class="crumb"><a href="/agreements" class="link">← Agreements</a></p>{% endif %}
-<h1 style="margin: 0">{% if view %}{{ view.plan_id }}{% else %}Plan{% endif %}</h1>
-{% if view %}<p class="plan-digest"{% if edit %} id="plan-digest"{% endif %}>{{ view.digest }}</p>{% endif %}
-{% if error %}<p class="form-message error">{{ error }}</p>{% endif %}
-{% if view %}
-{% if view.description %}<p class="lead">{{ view.description }}</p>{% endif %}
-{% if view.discloses %}<p class="plan-discloses">{{ view.discloses }}</p>{% endif %}
-{% if view.issue %}<div class="form-message error"><p style="margin: 0">The box would reject this plan: <span class="mono">{{ view.issue }}</span> ({{ view.issue_where }}).</p>{% if view.issues %}<ul style="margin: var(--space-2) 0 0">{% for i in view.issues[:8] %}<li class="mono">{{ i.message }}</li>{% endfor %}</ul>{% endif %}</div>
-{# While editing, plan.js updates these after each save in the builder; they describe the saved version. #}
-{% elif edit %}<p class="form-message error" id="plan-hold"{% if not view.hold %} hidden{% endif %}>Not ready to sign: <span>{{ view.hold or '' }}</span>.</p>
-{% elif view.hold and not snapshot %}<p class="form-message error">Not ready to sign: {{ view.hold }}.</p>{% endif %}
-{% if edit %}<p class="form-message warn" id="plan-caution"{% if not view.caution %} hidden{% endif %}>Check before signing: <span>{{ view.caution or '' }}</span>.</p>
-{% elif view.caution and not snapshot %}<p class="form-message warn">Check before signing: {{ view.caution }}.</p>{% endif %}
+{% from "_icons.html" import edit_question, icon, party_icon %}
+{% block title %}{{ view.plan_id if view else aid }}{% if snapshot %}, the plan of a run{% endif %} | Snoopy{% endblock %}
+{% block head %}{% if view and not snapshot %}<script src="/assets/sign.js" defer></script><script src="/assets/plan.js?v={{ asset_version }}" defer></script>{% endif %}{% endblock %}
 
+{# One party's signature on one line: the name, then the word on its line. `own` adds the way to take
+   your own signature back. The line says what is verified, never whose turn it is: that is the button. #}
+{% macro slim_seat(party, s, own=False) %}
+<div class="seat">
+  <h3 class="seat-name">{{ party_icon(party) }}{{ party | capitalize }}</h3>
+  <div class="seat-line{% if s.status == "ok" %}{% if just_signed == party %} is-new{% endif %}{% elif s.status == "missing" %} seat-line--blank{% else %} seat-line--old{% endif %}">
+    {% if s.status == "ok" %}<span>{{ "Signed by the server" if s.auto else "Signed" }}</span>
+    {% if own %}<form method="post" action="{{ base }}/sign/remove" data-confirm="This removes your signature for this version. You will need to sign it again." data-confirm-title="Remove your signature?" data-confirm-label="Remove my signature"><input type="hidden" name="party" value="{{ party }}"><input type="hidden" name="next" value="{{ base }}/plan"><button class="btn btn--quiet">Remove my signature</button></form>{% endif %}
+    {% elif s.status == "missing" %}<span class="qq">Waiting for the {{ party }}</span>
+    {% else %}<span class="mark">Older version</span>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% block top %}
 {% if snapshot %}
-<div class="notice"><p>Read only. This is the plan version that run <a class="link mono" href="/runs/{{ snapshot.id }}">{{ snapshot.id }}</a> sent to the box, copied from agreement <a class="link" href="/a/{{ aid | urlencode }}/plan">{{ aid }}</a> when the run started{% if snapshot.plan and snapshot.plan.signed %}, when both signatures verified{% endif %}. The badge above checks the signatures again against the keys trusted now. The agreement may have changed since; its own page shows the current version.</p><p>Digest <span class="mono">{{ view.digest }}</span></p></div>
-{% elif editor %}
-<div class="notice"><p>{{ editor.user }} ({{ editor.party }}) is editing this agreement since {{ editor.since | hhmm }}. You can read it; editing opens up when they leave, sign or stay idle for 15 minutes.</p></div>
+<div class="head">
+  <a class="head-back" href="/runs/{{ snapshot.id }}">{{ icon("back") }}The run</a>
+  <div class="head-body">
+    {% set name = view.plan_id if view else aid %}
+    <div class="head-line"><h1{% if name | length > 28 %} class="is-long"{% endif %}>{{ name }}</h1></div>
+    {% if view and view.description %}<p class="lead agreement-lead{% if view.description | length > 320 %} agreement-lead--long{% endif %}">{{ view.description }}</p>{% endif %}
+    <p class="facts">Read only. This is the plan version that run <a class="link mono" href="/runs/{{ snapshot.id }}">{{ snapshot.id }}</a> sent to the box, copied from agreement <a class="link" href="/a/{{ aid | urlencode }}/plan">{{ aid }}</a> when the run started{% if snapshot.plan and snapshot.plan.signed %}, when both signatures verified{% endif %}.</p>
+  </div>
+</div>
 {% else %}
+{% set acts %}
+{% if view and not editor %}
 {% set mine = view.signatures[user.party] %}
-<div class="row" style="gap: var(--space-4); margin-bottom: var(--space-3); align-items: center; flex-wrap: wrap">
-  {% if not edit %}
-  <form method="post" action="{{ base }}/plan/edit" class="inline" data-confirm="{{ edit_warning }}"><button class="btn btn--primary">Edit this plan</button></form>
-  {% endif %}
-  {% if mine.status == 'ok' %}
-  <form method="post" action="{{ base }}/sign/remove" class="inline" data-confirm="This removes your signature for this version. You will need to sign it again. Continue?"><input type="hidden" name="party" value="{{ user.party }}"><input type="hidden" name="next" value="{{ base }}/plan"><button class="btn btn--ghost">Re-sign</button></form>
-  {% elif view.issue %}
-  <button class="btn btn--ghost" disabled title="The box would reject this plan: {{ view.issue }}">Sign</button>
-  {% elif edit %}
+{# One black button: the next right act for this person in this state (DESIGN.md 4.6). #}
+{% set next = "sign" if edit or (mine.status != "ok" and not view.issue and not view.hold) else "edit" if view.issue or view.hold else "run" if view.signed_by_both else "" %}
+<span class="btn-row">
+  {% if edit %}
+  <a class="btn btn--ghost" href="{{ base }}/plan">Done editing</a>
+  {% if mine.status != "ok" %}
   {# The builder saves by itself. After each save plan.js shows the saved digest and one of the two Signs. The Sign
      link carries no digest: the Sign screen reads the saved version itself. #}
-  <a class="btn btn--primary" id="plan-sign" href="{{ base }}/sign"{% if view.hold %} hidden{% endif %}>Sign</a>
-  <button class="btn btn--ghost" id="plan-sign-held" disabled{% if view.hold %} title="Not ready to sign: {{ view.hold }}"{% else %} hidden{% endif %}>Sign</button>
-  {% elif view.hold %}
-  <button class="btn btn--ghost" disabled title="Not ready to sign: {{ view.hold }}">Sign</button>
-  {% else %}
-  <a class="btn btn--ghost quick-sign" href="{{ base }}/sign" data-party="{{ user.party }}" data-digest="{{ view.digest }}" data-trusted="{{ view.public_keys[user.party] or '' }}" data-upload="{{ base }}/sign/upload" data-next="{{ base }}/plan"{% if server_certifies %} data-certify="/sign/certificate"{% endif %}>Sign</a>
+  {% set held = "The box would reject this plan: " ~ view.issue if view.issue else "Not ready to sign: " ~ view.hold if view.hold else "" %}
+  <a class="btn btn--primary" id="plan-sign" href="{{ base }}/sign"{% if held %} hidden{% endif %}>Sign</a>
+  <button class="btn btn--primary" id="plan-sign-held" disabled{% if held %} title="{{ held }}"{% else %} hidden{% endif %}>Sign</button>
   {% endif %}
-  {# When the builder last saved, or why it has not. It counts up, so it is no live region; the builder's own toast
-     announces a failed save. #}
-  {% if edit %}<span class="text-muted" id="plan-save-note"></span>{% endif %}
-  <span class="text-muted"><a class="link" href="{{ base }}/plan/bundle.zip" download>plan.zip</a> · the plan files, to check the digest yourself</span>
-  <a class="plan-history" href="{{ base }}/history" title="History: who changed what" aria-label="History"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>{% if view.history %}<span>{{ view.history | length }}</span>{% endif %}</a>
-</div>
-<p class="plan-state{% if view.signed_by_both %} ok{% endif %}">{% for party in parties %}{% set s = view.signatures[party] %}{% if s.status == 'ok' %}Signed by the {{ party }}{% if s.auto %} (by the server){% endif %}{% elif s.status == 'missing' %}Waiting for the {{ party }}{% else %}The {{ party }} signed an older version{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}.</p>
+  {% else %}
+  <form method="post" action="{{ base }}/plan/edit" {{ edit_question(edit_warning, view.signatures.values() | selectattr("present") | list) }}><button class="btn {{ "btn--primary" if next == "edit" else "btn--ghost" }}">Edit this plan</button></form>
+  {% if next == "sign" %}
+  <a class="btn btn--primary quick-sign" href="{{ base }}/sign" data-party="{{ user.party }}" data-digest="{{ view.digest }}" data-trusted="{{ view.public_keys[user.party] or '' }}" data-upload="{{ base }}/sign/upload" data-next="{{ base }}/plan"{% if server_certifies %} data-certify="/sign/certificate"{% endif %}>Sign</a>
+  {% elif next == "run" %}
+  <a class="btn btn--primary" href="/runs?agreement={{ aid | urlencode }}">Run</a>
+  {% endif %}
+  {% endif %}
+</span>
 {% endif %}
+{% endset %}
+{% with tab = "plan" %}{% include "_agreement_head.html" %}{% endwith %}
+{% endif %}
+{% endblock %}
 
+{# A plan that does not load says so once, below, under the agreement's name. #}
+{% block messages %}
+{% if msg %}<p class="form-message success" role="status"{% if just_signed %} data-once{% endif %}>{{ msg }}</p>{% endif %}
+{% if err and err != error %}<p class="form-message error" role="alert">{{ err | mark_first }}</p>{% endif %}
+{% if editor %}<p class="form-message" role="status">{{ editor.user }} ({{ editor.party }}) is editing this agreement since {{ editor.since | time_tag("clock_short") }} UTC. You can read it; editing opens up when they leave, sign or stay idle for 15 minutes.</p>{% endif %}
+{% endblock %}
 
-{# While editing, the builder shows this itself (the Report block), following unsaved changes. #}
-{% if not edit %}{% with leaves = view.leaves, unfolded = snapshot %}{% include "_released.html" %}{% endwith %}{% endif %}
-
-{# The "Build your plan with AI" chat (plan_chat.html) is hidden for now; the builder is the editor. #}
-
-{% if not snapshot %}<iframe class="builder" id="builder" title="Plan builder" src="/audit-plan-playground/?agreement={{ aid }}{% if not edit %}&amp;readonly=1{% endif %}"></iframe>{% endif %}
-
-<div class="stack" style="margin-top: var(--space-6)">
+{% block content %}
+{% if not view %}
+<div class="sheet">
+  <section class="sec"><div class="sec-name"><h2>Plan</h2></div><div class="sec-body plan-broken">
+    <p class="lead"><span class="mark mark--bad">This plan does not load</span></p>
+    <p class="q">The server could not read the plan folder, so there is nothing to show, edit or sign.</p>
+    <p><code>{{ error }}</code></p>
+    <a class="btn btn--ghost" href="{{ "/runs/" ~ snapshot.id if snapshot else "/agreements" }}">{{ "Back to the run" if snapshot else "Back to agreements" }}</a>
+  </div></section>
 </div>
+{% else %}
+<div class="sheet plan-sheet{% if not snapshot %} plan-sheet--builder{% endif %}">
+  {% if view.discloses %}
+  <section class="sec"><div class="sec-name"><h2>Disclosure</h2></div><div class="sec-body"><p class="disclose">{{ view.discloses | mark_first("mark") }}</p></div></section>
+  {% endif %}
+
+  {# What stands between this version and a signature. While editing it is always here and always as high,
+     so the diagram under it never moves; plan.js keeps it true to the saved version after each save. #}
+  {% if not snapshot and (edit or view.issue or view.hold or view.caution) %}
+  <section class="sec plan-before{% if edit and view.signatures[user.party].status != "ok" %} plan-before--edit{% endif %}"><div class="sec-name"><h2>Before signing</h2></div><div class="sec-body">
+    {% if view.issue %}
+    <div id="plan-issue">
+      <p><span class="mark mark--bad">The box would reject this plan:</span> <code>{{ view.issue }}</code>, {{ view.issue_where }}.</p>
+      {% if view.issues %}<ul class="plan-issues">{% for i in view.issues[:8] %}<li>{{ i.message }}</li>{% endfor %}{% if view.issues | length > 8 %}<li class="q">{{ view.issues | length - 8 }} more, listed in the builder</li>{% endif %}</ul>{% endif %}
+    </div>
+    {% endif %}
+    {% if edit %}
+    <div><p class="plan-check" id="plan-hold"{% if view.issue or not view.hold %} hidden{% endif %}>Not ready to sign: <span>{{ view.hold or '' }}</span></p></div>
+    <div><p class="plan-check plan-check--warn" id="plan-caution"{% if not view.caution %} hidden{% endif %}>Check before signing: <span>{{ view.caution or '' }}</span></p></div>
+    <p class="q" id="plan-ready"{% if view.issue or view.hold or view.caution or view.signatures[user.party].status == "ok" %} hidden{% endif %}>Ready to sign.</p>
+    {# Opened for editing by its address while a signature of mine still freezes it: the builder is read only. #}
+    {% if view.signatures[user.party].status == "ok" and not (view.issue or view.hold or view.caution) %}<p class="q">The {{ user.party }} signed this version.</p>{% endif %}
+    {% else %}
+    {% if view.hold and not view.issue %}<p><span class="mark mark--bad">Not ready to sign:</span> {{ view.hold }}.</p>{% endif %}
+    {% if view.caution %}<p><span class="mark">Check before signing:</span> {{ view.caution }}.</p>{% endif %}
+    {% endif %}
+  </div></section>
+  {% endif %}
+
+  <section class="sec"><div class="sec-name"><h2>This version</h2></div><div class="sec-body">
+    <div class="copy-line plan-version">
+      <p class="plan-digest" id="plan-digest">{{ view.digest }}</p>
+      <span class="btn-row"><button type="button" class="btn btn--quiet" data-copy-from="plan-digest">Copy the digest</button>{% if not snapshot %}<a class="btn btn--quiet" title="The plan files, to check the digest yourself" href="{{ base }}/plan/bundle.zip" download>plan.zip</a>{% endif %}</span>
+    </div>
+    {# When the builder last saved this version, or why it has not. It counts up, so it is no live region; the
+       builder's own toast announces a failed save. Its line is always there, so nothing under it moves. #}
+    {% if edit %}<p class="plan-save" id="plan-save-note"></p>{% endif %}
+  </div></section>
+
+  <section class="sec" id="plan-signatures"><div class="sec-name"><h2>Signatures</h2></div><div class="sec-body">
+    <div class="seats seats--slim" role="group" aria-label="{% for party in parties %}{% set s = view.signatures[party] %}{% if s.status == 'ok' %}Signed by the {{ party }}{% if s.auto %} (by the server){% endif %}{% elif s.status == 'missing' %}Waiting for the {{ party }}{% else %}The {{ party }} signed an older version{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}.">
+      {% for party in parties %}{{ slim_seat(party, view.signatures[party], own=not snapshot and not editor and user.party == party) }}{% endfor %}
+    </div>
+    {% if snapshot %}<p class="small qq plan-again">The badge above checks the signatures again against the keys trusted now. The agreement may have changed since; its own page shows the current version.</p>{% endif %}
+  </div></section>
+
+  {# While editing, the builder shows this itself (the Report block), following unsaved changes. #}
+  {% if not edit %}{% with leaves = view.leaves, unfolded = snapshot %}{% include "_released.html" %}{% endwith %}{% endif %}
+
+  {# The "Build your plan with AI" chat (plan_chat.html) is hidden for now; the builder is the editor. #}
+  {% if not snapshot %}
+  <div class="plan-builder">
+    <iframe class="builder" id="builder" title="Plan builder" src="/audit-plan-playground/?agreement={{ aid }}{% if not edit %}&amp;readonly=1{% endif %}"></iframe>
+    {# Stands over the frame until the plan is in it (plan.js): never an empty box, never another plan. #}
+    <div class="plan-wait{% if edit and view.signatures[user.party].status != "ok" %} plan-wait--edit{% endif %}" id="plan-wait" role="img" aria-label="Loading the plan" hidden><i></i><i></i><i></i></div>
+  </div>
+  {% endif %}
+</div>
+{% if not snapshot %}
+{# On a long plan, the way back to the signatures. No act of signing here: there is one Sign on the page. #}
+<div class="plan-foot" id="plan-foot" hidden><div class="plan-foot-in"><span class="q">This version</span><code class="hash" title="{{ view.digest }}">{{ view.digest | short_hash }}</code><button type="button" class="btn btn--ghost">Go to signatures</button></div></div>
+{% endif %}
 {% endif %}
 {% endblock %}

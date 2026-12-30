@@ -1,0 +1,59 @@
+{
+ "schema": "snoopy-plan/v1",
+ "plan_id": "subscription-use",
+ "created": "2026-12-28T09:12:00Z",
+ "created_by": {
+  "party": "lab",
+  "username": "ines",
+  "name": "Ines Moreau"
+ },
+ "repository": {
+  "url": "https://git.example/northwind/subscription-use",
+  "shown": "git.example/northwind/subscription-use",
+  "branch": "main",
+  "folder": ""
+ },
+ "source_id": "prod",
+ "head": "255d004e6781147fca5361264b95e68b5fea75f6",
+ "failing": null,
+ "current": 3,
+ "versions": [
+  {
+   "n": 1,
+   "digest": "sha256:95d08eedf0d29f0673ba0bd34107233282c148ab409a4507ebbc7f1ccd5888ac",
+   "commit": "7a5002526f02fb342da34b07ba56291e4f07202b",
+   "built": "2026-12-28T09:12:00Z"
+  },
+  {
+   "n": 2,
+   "digest": "sha256:f795ebca36b9710e0528dc502bd237dad6e0eb2832c77501c2e8482787585fe1",
+   "commit": "8a30b8e9e2b9fa4559ed1c412d235bd8c31e6ec4",
+   "built": "2026-12-28T09:22:00Z"
+  },
+  {
+   "n": 3,
+   "digest": "sha256:e637936c063c282ad56edc4c167e25f1ff3df5f96d76ecc77a398274064cab0e",
+   "commit": "81dd9529aed1d98a47c667be2ecc938aedf8280d",
+   "built": "2026-12-28T09:38:00Z"
+  }
+ ],
+ "agreed": [
+  {
+   "n": 2,
+   "at": "2026-12-28T09:28:00Z"
+  }
+ ],
+ "reviews": [
+  1,
+  2,
+  3
+ ],
+ "check": {
+  "at": "2026-12-28T10:09:00Z",
+  "ok": true,
+  "error": null,
+  "reached": "2026-12-28T10:09:00Z",
+  "failures": 0,
+  "next": null
+ }
+}

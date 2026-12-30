@@ -8,6 +8,7 @@ checks signatures against is SIGN_TEST_DIR/trust.json (default /tmp/aiab-sign-br
 which the browser script fills with the key the page made.
 """
 
+import json
 import os
 import shutil
 from dataclasses import replace
@@ -29,6 +30,12 @@ def main():
     agreements = root / "agreements"
     shutil.copytree(FIXTURE, agreements / "bio", ignore=shutil.ignore_patterns("trust.json"))
     (agreements / "bio/signatures/lab.sig").unlink()
+    # The fixture's Log Source names no session, which holds signing back (plan_view.sign_hold).
+    plan_file = agreements / "bio/plan.json"
+    plan = json.loads(plan_file.read_text())
+    source = next(n for n in plan["nodes"] if n["type"] == "input_logs")
+    source["config"].setdefault("filter", {})["sessions"] = ["s1"]
+    plan_file.write_text(json.dumps(plan, indent=2) + "\n")
     shutil.copy(FIXTURE / "trust.json", root / "trust.json")
     web.settings = replace(
         load_settings(),

@@ -1,0 +1,27 @@
+/* Snoopy, the product: a run on paper. Linked from run.html with media="print"; the rules are
+   also wrapped, so the sheet is harmless if it is ever linked without it.
+
+   A4, light, one column, the same page as on the screen without the frame: the header with the
+   facts, the line of a simulated run, the output, the five stages, the record. The first line
+   says what Snoopy is. A browser prints borders and not grounds, so every block keeps its
+   line, and the texture stays out: it says nothing. */
+@page { size: A4; margin: 16mm 15mm 18mm; }
+
+@media print {
+  body { font-size: 10.5pt; line-height: 1.45; }
+  .stack { gap: 12pt; }
+  .btn, .btn-icon, .info, .help, .bar-acts, .tex, .run-plan, .band-actions { display: none !important; }
+  a { color: inherit; }
+  .run-about { display: block; padding-bottom: 6pt; border-bottom: .75pt solid var(--ink); font-size: 9.5pt; color: var(--ink-2); }
+  .band, .card, .simnote, .message { background: none !important; border: .75pt solid var(--line-strong); break-inside: avoid; }
+  .run-record { break-inside: auto; }
+  .simnote { border-style: dashed; }
+  .card-head, .card-foot, .band-facts, .stage-line { background: none !important; }
+  .band .t-title { font-size: 18pt; line-height: 1.2; }
+  .fig-v { font-size: 26pt; }
+  .run-segs { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .hd, .fig { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .stage-line { min-height: 0; padding: 5pt 10pt; }
+  .kv > dt, .kv > dd { padding-top: 4pt; padding-bottom: 4pt; }
+  h2, .card-head { break-after: avoid; }
+}

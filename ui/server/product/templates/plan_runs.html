@@ -1,0 +1,29 @@
+{# A plan, tab Runs: every run of this plan, newest first. The action "New run" stands in the
+   header. page: views.PlanRunsPage. One row opens one run. When every run is simulated the
+   list says so once, above its rows.
+   Live regions: plan-head, runs-list (a run in progress advances in place). #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% from "_planhead.html" import plan_head with context %}
+{% from "_runrow.html" import runs_table with context %}
+{% block head %}
+<link rel="stylesheet" href="{{ asset("pages/simple.css") }}">
+<link rel="stylesheet" href="{{ asset("pages/runs.css") }}">
+<link rel="stylesheet" href="{{ asset("pages/plan.css") }}">
+{% endblock %}
+
+{% block content %}
+{{ plan_head(page.head, message) }}
+
+<div class="stack" id="runs-list" data-live>
+<h2 class="sr-only" id="plan-runs-title">Runs</h2>
+{% if page.runs.rows %}
+{% if page.runs.note %}{{ ui.sim_note(page.runs.note) }}{% endif %}
+<section class="card" aria-labelledby="plan-runs-title">
+{{ runs_table(page.runs.rows) }}
+</section>
+{% elif page.runs.empty %}
+{{ ui.empty(page.runs.empty, mark="runs") }}
+{% endif %}
+</div>
+{% endblock %}
