@@ -1,0 +1,136 @@
+/* Logs: the list and one session. Rules for these pages only; shared parts are in aiab.css. */
+
+/* ---- the list ---- */
+.tools > .logs-count.is-long { min-width: 0; white-space: normal; text-align: right; text-wrap: balance; }  /* an auditor with many sender names */
+.logs-col-start { width: 144px; }
+.logs-col-who { width: 160px; }
+.logs-list--flat .logs-col-start { width: 164px; }  /* not by month: each date carries its year */
+.logs-list--flat .logs-col-who { width: 148px; }
+.logs-list td:nth-child(1) { white-space: nowrap; }
+.logs-list td:nth-child(2) .logs-item { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }  /* a long sender name keeps to one line; its session's title has it whole */
+.logs-col-place { width: 148px; }  /* as Model: Size keeps its place on every tab */
+.logs-fetching { display: flex; align-items: center; height: var(--control); }
+.logs-list .logs-place { padding-right: 12px; line-height: 20px; overflow-wrap: anywhere; }
+.logs-skel-num { width: 40px; margin-left: auto; }
+.logs-copy { margin-top: 40px; }
+.list-foot + .logs-copy { margin-top: 24px; }
+.logs-copy code { overflow-wrap: anywhere; }
+.logs-copy .link { white-space: nowrap; }
+.logs-copy form { flex: none; }
+.logs-size { white-space: nowrap; }
+.logs-copy .copy-line { align-items: flex-start; }
+.logs-copy form { margin-block: -8px; }  /* centred on the first line of the sentence */
+.logs-empty { margin-top: 24px; }
+.logs-empty code { overflow-wrap: anywhere; }
+
+/* ---- one session: its requests in time ---- */
+.strip { display: block; width: 100%; height: 92px; overflow: visible; }
+.strip line { stroke: var(--blank); }
+.strip rect { fill: var(--ink-3); }
+.strip .is-on { fill: var(--cobalt); }
+.strip .is-bad { fill: var(--bad); }
+.logs-axis { display: flex; justify-content: space-between; position: relative; height: 20px; font: var(--t-small); color: var(--ink-3); white-space: nowrap; }
+.logs-axis span { position: absolute; transform: translateX(-50%); }
+.logs-axis :nth-child(1) { left: 0; transform: none; }
+.logs-axis :nth-child(2) { left: 25%; }
+.logs-axis :nth-child(3) { left: 50%; }
+.logs-axis :nth-child(4) { left: 75%; }
+.logs-axis :nth-child(5) { right: 0; transform: none; }
+
+/* The requests, and beside them the facts of the chosen one, which stay in view. */
+.logs-split { display: grid; grid-template-columns: minmax(0, 1fr) 296px; column-gap: 72px; align-items: start; }
+.logs-pick { position: sticky; top: calc(var(--bar) + 16px); }
+.logs-pick h3 { padding: 2px 0 8px; }
+.logs-pick dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--hair); }
+.logs-pick dt { color: var(--ink-2); }
+.logs-pick dd { min-width: 0; overflow-wrap: anywhere; text-align: right; }
+.logs-requests tr { scroll-margin-top: 45vh; }  /* choosing a request loads the page at its row: keep it mid window */
+
+/* ---- one thread: who, when and how long. Not a link and not a hidden text: no hover ---- */
+.logs-col-name { width: 192px; }
+.logs-col-time { width: 112px; }
+.logs-col-date { width: 144px; }
+.logs-col-what { width: 232px; }
+.logs-posts .is-reply td:first-child { padding-left: 16px; }
+.logs-length { display: flex; align-items: center; gap: 24px; }
+.logs-length > span { flex: 0 0 136px; text-align: right; white-space: nowrap; }
+.logs-length-head { display: block; width: 136px; text-align: right; }  /* on the numbers' right edge */
+.logs-length > i { flex: 1; min-width: 0; }  /* the track: a bar is a share of it, never of the cell */
+.logs-length b { display: block; min-width: 2px; height: 8px; background: var(--tone-2); }
+
+/* ---- one plant session: a chart per run ---- */
+.plant-run { margin: 0; }
+.plant-peak { padding-bottom: 6px; font: var(--t-small); color: var(--ink-3); }
+.plant-chart { display: block; width: 100%; height: 168px; overflow: visible; }
+.plant-chart > * { vector-effect: non-scaling-stroke; }
+.plant-base { stroke: var(--blank); stroke-width: 1; }
+.plant-grid { stroke: var(--hair); stroke-width: 1; stroke-dasharray: none; }
+.plant-line { fill: none; stroke: var(--ink); stroke-width: 1.75; stroke-linejoin: round; transition: opacity var(--fast) linear; }
+.plant-line-2 { stroke: var(--ink-3); stroke-dasharray: none; }
+.plant-line-3 { stroke: var(--ink-2); stroke-dasharray: 5 4; }
+.plant-line-4 { stroke: var(--ink); stroke-dasharray: 1 4; stroke-linecap: round; }
+.plant-legend { margin: 12px 0 0; font: var(--t-text); color: var(--ink); }
+.plant-key { display: inline-block; width: 20px; margin: 0 12px 0 0; border-top: 2px solid var(--ink); vertical-align: 5px; }
+.plant-key-2 { border-color: var(--ink-3); }
+.plant-key-3 { border-color: var(--ink-2); border-top-style: dashed; }
+.plant-key-4 { border-color: var(--ink); border-top-style: dotted; }
+.plant-run .logs-axis { margin-top: 6px; }
+/* Four lines cross each other: pointing at one in the legend leaves it alone on the chart. */
+@media (hover: hover) {
+  .plant-run:has(.plant-legend tr:nth-child(2):hover, .plant-legend tr:nth-child(3):hover, .plant-legend tr:nth-child(4):hover) .plant-line-1,
+  .plant-run:has(.plant-legend tr:nth-child(1):hover, .plant-legend tr:nth-child(3):hover, .plant-legend tr:nth-child(4):hover) .plant-line-2,
+  .plant-run:has(.plant-legend tr:nth-child(1):hover, .plant-legend tr:nth-child(2):hover, .plant-legend tr:nth-child(4):hover) .plant-line-3,
+  .plant-run:has(.plant-legend tr:nth-child(1):hover, .plant-legend tr:nth-child(2):hover, .plant-legend tr:nth-child(3):hover) .plant-line-4 { opacity: .16; }
+}
+
+@media (max-width: 1100px) {
+  .logs-col-who { width: 144px; }
+  .logs-col-place { width: auto; }
+  .logs-list thead th:not(:has(.sorter)) { white-space: normal; }  /* "One mark each, red if it failed" takes a second line */
+  /* The chosen request's facts stand above the table, and stay under the header: choosing
+     another one far down the list shows them at once. */
+  .logs-split { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
+  .logs-pick { order: -1; z-index: 1; top: var(--bar); background: var(--sheet); }
+  .logs-pick dl { border-bottom: 1px solid var(--hair); }  /* rows pass under it */
+  .logs-col-name { width: 152px; }
+  .logs-col-time { width: 104px; }
+  .logs-col-date { width: 128px; }
+  .logs-col-what { width: 184px; }
+  .logs-length { gap: 16px; }
+  .logs-length > span { flex-basis: 120px; }
+  .logs-length-head { width: 120px; }
+}
+@media (max-width: 720px) {
+  .logs-axis :is(:nth-child(2), :nth-child(4)) { display: none; }
+  .logs-copy form { margin: 0; }
+  /* a row: the name and when on the first line, how many and the marks on the second */
+  .logs-list tbody tr:not(.list-group) { gap: 2px 12px; }
+  .logs-list tbody tr:not(.list-group)::after { content: ""; order: 2; flex: 0 0 100%; }
+  .logs-list--flat .list-group, .logs-list--wait .list-group { display: none; }  /* no month to name */
+  .logs-list--flat .list-group + tr, .logs-list--wait .list-group + tr { border-top: 0; }
+  .logs-list td { order: 3; }
+  .logs-list td:nth-child(2) .logs-item { white-space: normal; }
+  .logs-list td:nth-child(1) { flex: none; order: 1; }
+  .logs-list td:nth-child(2) { flex: 0 1 auto; order: 0; }
+  .logs-list td:nth-child(4) { flex: 1 1 0; min-width: 0; }
+  .logs-list td.num[data-unit]::after { content: " " attr(data-unit); color: var(--ink-2); }  /* the head is gone */
+  /* the plant: the run first, then when, whose and how many */
+  .logs-list--plant td:nth-child(4), .logs-list--hub td:nth-child(3) { flex: 0 0 100%; order: 0; }
+  .logs-list--plant td:nth-child(2), .logs-list--hub td:nth-child(2) { order: 2; }
+  .logs-list--plant tbody tr:not(.list-group)::after, .logs-list--hub tbody tr:not(.list-group)::after { display: none; }
+  .logs-requests :is(th, .mark, time) { white-space: nowrap; }
+  .logs-requests :is(th, td):not(:last-child) { padding-right: 8px; }
+  /* a post: who and when, what, then its length */
+  .logs-posts :is(colgroup, th:nth-child(n + 3)) { display: none; }
+  .logs-posts, .logs-posts :is(thead, tbody) { display: block; }
+  .sec-body .logs-posts:not(.list) { display: block; }
+  .logs-posts tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 8px 0; border-top: 1px solid var(--hair); }
+  .logs-posts thead tr { padding: 0 0 4px; border-top: 0; }
+  .logs-posts th { padding: 0; }
+  .logs-posts td { height: auto; padding: 0; border: 0; }
+  .logs-posts td:nth-child(n + 3) { grid-column: 1 / -1; }
+  .logs-posts .is-reply td:not(:nth-child(2)) { padding-left: 16px; }  /* the whole answer is set in; its bar is not */
+  .logs-length > span { flex-basis: 136px; text-align: left; }
+  .is-reply .logs-length > span { flex-basis: 120px; }
+}
+@media (max-width: 359px) { .logs-requests :is(.mark, time, .num.qq) { white-space: normal; } }

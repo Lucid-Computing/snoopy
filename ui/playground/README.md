@@ -17,9 +17,31 @@ Three menu entries are not node types of the plan file, which is unchanged:
 - **AND** and **OR** are one node type, `combine_logs`, by its `op`.
 
 Each card
-shows what the block reads and the type and shape of what it produces, so types can be checked
-across every connection. The same rules run in the box (`static/aiab/baked/plan_ir.py`): a plan that is
+shows the block's kind, its title and what it does in one line. Its settings, in a column at
+the right, name what it reads and what it hands on. The same rules run in the box (`static/aiab/baked/plan_ir.py`): a plan that is
 valid here is a plan the box loads.
+
+## What the screen shows
+
+- **The box**, drawn as a grey region: the Log Source stands on its top edge, the Report on
+  its bottom edge ("Leaves the box"), everything between runs inside. It is a drawing of where
+  each block runs, not a check of anything.
+- **What leaves the box**, in the Report's settings, as a receipt: one line per field with its
+  name, type, an example value and its meaning. A line opens to be edited.
+- **The state of the plan**, in the bar, as a sentence that opens the list ("1 error, 2 things
+  to finish"), or nothing. An unfinished block is told apart from a wrong one; both stop a save.
+  Errors that only follow from a wrong connection are not counted again (`causes`).
+- **A plan that is only read** (`&readonly=1`, or no edit lease): the same column with values
+  as text. There is no field to disable: `components/fields.tsx` renders each control as its
+  value, and the store takes no action that would change the plan (`readsOnly`). In the plan
+  page the builder says how high its bar and whole diagram are (`height` in `pageMessage`),
+  and `ui/assets/plan.js` gives the frame that height, within limits.
+- **The plan file**, in place of the diagram, with the chosen block's lines lit.
+
+Choosing a block never changes the zoom: the diagram moves only if the block would be covered,
+and goes back when the settings close. The wheel moves the diagram, then the page around it;
+with Ctrl or Cmd, or a pinch, it zooms. Tab reaches the blocks, Enter opens a block's settings,
+Escape leaves them, Delete deletes the block. Under 900 px the settings cover the diagram.
 
 ## What it says about the box
 
@@ -27,11 +49,11 @@ The box reads `plan.json` and nothing else (`static/aiab/baked/graph.py`, `run_p
 only Python it runs from a plan is the `code` text of a Code or Query block. The builder
 shows the box's side in three places, none of them invented:
 
-- **In the plan file**, at the foot of every block's settings: the block's node as
+- **In the plan file**, under Details in every block's settings: the block's node as
   `plan.json` holds it, with every setting the box reads, also those with no control. The
-  toolbar's toggle shows the whole file.
+  bar's Plan file tab shows the whole file.
 - **What the auditor LLM is sent**, for a block that asks the model: the system and user
-  messages as the box builds them, with ⟨…⟩ where it puts a text at run time.
+  messages as the box builds them, with a mark where it puts a text at run time.
   `src/plan/prompt.ts` is a copy of `static/aiab/baked/prompts.py`;
   `src/plan/fixtures/prompts.json` holds what the box's own functions return and is checked
   on both sides (`prompt.test.ts` here, `ui/tests/test_prompt_preview.py` against the box).
@@ -65,7 +87,7 @@ pnpm build          # writes dist/ (git-ignored)
 cd .. && make dev   # http://127.0.0.1:8090/audit-plan-playground/
 ```
 
-Checks: `pnpm test` (Vitest, the plan layer) and `pnpm typecheck`.
+Checks: `pnpm test` (Vitest: the plan layer, the view and the read-only settings) and `pnpm typecheck`.
 
 ## How it is built
 
@@ -87,8 +109,10 @@ and the plan file are two projections of it:
 | `src/plan/report.ts` | What a Final Report field may read: declared Value fields, or aggregates of classifications. |
 | `src/plan/released.ts` | What leaves the box: each report field with its type, its meaning in plain words and an example value. The agreement UI's pages show the same text (`ui/server/released.py`); `fixtures/released.json` holds the two to one wording. |
 | `src/plan/mockLogs.ts`, `samples.ts` | Synthetic log sources and the example plans of the standalone playground. |
+| `src/plan/describe.ts` | What the builder says about a block and about the checks: a card's line, a message without ids, the state of the plan. |
+| `src/plan/layout.ts`, `view.ts` | Where blocks stand (rows, the nearest free place) and how the diagram is seen: the box's region, the first view, the route of a connection around blocks. |
 | `src/state/store.ts` | Editor state: the last valid plan, layout, the code text, persistence. |
-| `src/components/` | Toolbar (`App.tsx`), menu, canvas, node view, inspector, the plan file pane. |
+| `src/components/` | The bar's menu, the row of blocks to add, canvas, card, connection, settings (`Inspector.tsx`, `FilterForms.tsx`, `SessionPicker.tsx`, built from `fields.tsx`), the plan file. `App.tsx` is the bar and the saving. |
 
 Connections are input bindings on the consuming node, `inputs: { name: "<node>.<output>" }`,
 so one output can feed several nodes and Run Python / Run LLM can take several named inputs.
@@ -96,5 +120,5 @@ The Final Report is a sink with exactly one input, `result`; its fields are the 
 releases, each read from that input. An imported file that does not parse, fails the schema or breaks the
 graph (unknown ids, dangling references, cycles) is not loaded: the builder keeps the plan it had and says why.
 
-The styles are the agreement UI's own `ui/assets/swiss.css` and `aiab.css`, imported
-directly.
+The colours, type, buttons and fields are the agreement UI's own `ui/assets/tokens.css`,
+imported directly; the rest is `src/styles.css`. `swiss.css` and `aiab.css` are not loaded.

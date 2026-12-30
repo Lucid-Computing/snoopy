@@ -7,4 +7,6 @@ runs/
 logs/
 # Feedback form entries and post-it notes (AIAB_FEEDBACK_DIR).
 feedback/
+# The product's state: plans, versions, reviews, runs (AIAB_PRODUCT_DIR).
+product-data/
 # Who is lab and who is auditor under the Okta login. Local; the server writes it.

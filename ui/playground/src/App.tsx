@@ -1,16 +1,20 @@
 import { ReactFlowProvider } from "@xyflow/react";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { AGREEMENT, loadAgreement, pageMessage, READONLY, saveAgreement, savedAgo, type ServerIssue, type SignChecks } from "./agreement";
 import Canvas from "./components/Canvas";
 import CodePane from "./components/CodePane";
-import { Select } from "./components/fields";
+import { ReadOnly, Select } from "./components/fields";
+import { Icon } from "./components/icons";
 import Inspector from "./components/Inspector";
+import Menu, { Confirm, type Question } from "./components/Menu";
+import { causes, stateOf } from "./plan/describe";
 import { badBindings, lintPlan } from "./plan/lint";
 import { completeLayout } from "./plan/layout";
 import { SAMPLE_SOURCES, samplePlan } from "./plan/samples";
 import type { Issue } from "./plan/types";
-import { exportJson, locateIssues, planToJson, jsonToPlan } from "./plan/json";
-import { type Action, initialState, persist, reducer } from "./state/store";
+import { exportJson, planToJson, jsonToPlan } from "./plan/json";
+import { drawing, drawnHeight } from "./plan/view";
+import { type Action, initialState, persist, readsOnly, reducer } from "./state/store";
 
 /** What the server holds for the agreement being edited (agreement mode only). */
 interface Server {
@@ -69,11 +73,11 @@ function editGroup(): string {
 }
 
 /** "last saved ... ago", counting up on its own so the diagram is not drawn again each second. */
-function SaveNote({ text, savedAt, className, tell }: {
+function SaveNote({ text, savedAt, bad, tell }: {
   /** Shown instead of the time: loading, saving, or why the plan is not saved. */
   text: string | null;
   savedAt: number | null;
-  className: string;
+  bad: boolean;
   /** Hands the note to the plan page around the builder, which then shows it. */
   tell: ((note: string) => void) | null;
 }) {
@@ -84,21 +88,27 @@ function SaveNote({ text, savedAt, className, tell }: {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [text, savedAt]);
-  const note = text ?? savedAgo(savedAt, now);
+  const words = text ?? savedAgo(savedAt, now);
+  const note = words.charAt(0).toUpperCase() + words.slice(1);
   useEffect(() => tell?.(note), [note, tell]);
-  return tell ? null : <span className={className}>{note}</span>;
+  return tell ? null : <span className={`bar-note bar-save${bad ? " is-bad" : ""}`}>{note}</span>;
 }
 
 export default function App() {
   const [state, rawDispatch] = useReducer(reducer, undefined, initialState);
-  const dispatch = useCallback((a: Action) => rawDispatch({ ...a, group: editGroup() }), []);
+  // A plan that is only read answers to looking around and to nothing else (readsOnly).
+  const readOnly = useRef(READONLY);
+  const dispatch = useCallback((a: Action) => {
+    if (!readOnly.current || readsOnly(a)) rawDispatch({ ...a, group: editGroup() });
+  }, []);
   useEffect(() => {
     const onFocus = () => (focusSeq += 1);
     document.addEventListener("focusin", onFocus);
     return () => document.removeEventListener("focusin", onFocus);
   }, []);
-  // The plan panel (title, description, all issues) opens from the status button.
+  // The plan panel (title, description, what is left to do) opens from the state and the menu.
   const [planOpen, setPlanOpen] = useState(false);
+  const [question, setQuestion] = useState<Question | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const { plan, codeOpen, selected } = state;
   const [server, setServer] = useState<Server>({
@@ -113,6 +123,9 @@ export default function App() {
     savedAt: null,
     failed: null,
   });
+
+  const ro = READONLY || (Boolean(AGREEMENT) && !server.loading && !server.editable);
+  readOnly.current = ro;
 
   useEffect(() => {
     const t = setTimeout(() => persist(state), 250);
@@ -141,7 +154,6 @@ export default function App() {
       .catch((e: Error) => {
         if (cancelled) return;
         setServer((x) => ({ ...x, loading: false, error: e.message }));
-        dispatch({ type: "toast", kind: "error", text: e.message });
       });
     return () => {
       cancelled = true;
@@ -149,16 +161,10 @@ export default function App() {
   }, []);
 
   const lint = useMemo(() => lintPlan(plan, { agreement: Boolean(AGREEMENT) }), [plan]);
-  const issues = useMemo(() => [...server.refused, ...lint], [server.refused, lint]);
+  const issues = useMemo(() => causes([...server.refused, ...lint]), [server.refused, lint]);
   const bad = useMemo(() => badBindings(plan), [plan]);
-  const located = useMemo(
-    () => (state.codeIssues.length ? issues : locateIssues(state.code, issues)),
-    // Only re-locate when the applied text changes, not on every keystroke.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [issues, state.codeIssues.length ? "" : state.code],
-  );
   const nErr = issues.filter((i) => i.severity === "error").length;
-  const nWarn = issues.length - nErr;
+  const left = stateOf(issues);
 
   // A new edit retires the server's objections to the previous attempt.
   const currentCode = planToJson(plan);
@@ -242,9 +248,8 @@ export default function App() {
   // code editor the keys stay with the field's own undo.
   const canUndo = state.past.length > 0;
   const canRedo = state.future.length > 0;
-  const showHistory = !READONLY && !(AGREEMENT && !server.loading && !server.editable);
   useEffect(() => {
-    if (!showHistory) return;
+    if (ro) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || isTextField(e.target as Element)) return;
       const key = e.key.toLowerCase();
@@ -256,16 +261,13 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [showHistory]);
+  }, [ro]);
 
   const modified = (key: string) => planToJson(plan) !== planToJson(samplePlan(key));
-  const loadSample = (key: string) => {
-    if (
-      modified(state.sample) &&
-      !window.confirm("Replace the current plan with the sample? Export first to keep your changes.")
-    )
-      return;
-    dispatch({ type: "loadPlan", plan: samplePlan(key), sample: key });
+  const loadSample = (key: string, title: string, label: string) => {
+    const yes = () => dispatch({ type: "loadPlan", plan: samplePlan(key), sample: key });
+    if (!modified(state.sample)) return yes();
+    setQuestion({ title, text: "Your changes to this plan are lost. Export the plan first to keep them.", label, yes });
   };
 
   const download = () => {
@@ -298,190 +300,218 @@ export default function App() {
     dispatch({ type: "toast", text: `Imported ${file.name}${r.layout ? "" : " (laid out automatically)"}` });
   };
 
-  // Which half shows next to the diagram: a block's settings, or the plan as text.
+  // The settings stand at the right of the diagram, or of the plan file.
   const pane = Boolean(selected) || planOpen;
+  const unfinished = issues.some((i) => i.kind === "incomplete") && !left?.wrong;
   const saveNote = !AGREEMENT
     ? null
     : server.loading
-      ? "loading…"
+      ? "Loading"
       : server.error
         ? server.error
-        : !server.editable
-          ? "read only"
+        : ro
+          ? "Read only"
           : server.saving
-            ? "saving…"
+            ? "Saving"
             : dirty
               ? nErr
-                ? "not saved · fix the errors"
-                : (failed?.message ?? "saving…")
+                ? unfinished
+                  ? "Not saved: finish the plan first"
+                  : "Not saved: fix the errors first"
+                : (failed?.message ?? "Saving")
               : null; // saved: SaveNote says when
   const noteBad = Boolean(server.error) || (dirty && (nErr > 0 || Boolean(failed)));
+  // In the plan page a plan that is only read takes the height of its diagram, not a whole window.
+  const bar = useRef<HTMLElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  const measured = EMBEDDED && READONLY && !server.loading && !server.error;
+  useLayoutEffect(() => {
+    if (!measured) return;
+    const measure = () => {
+      const box = drawing(plan, state.layout);
+      if (box) setHeight((bar.current?.offsetHeight ?? 0) + drawnHeight(box, document.documentElement.clientWidth));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measured, plan, state.layout]);
   const tellPage = useCallback(
     (note: string) =>
-      window.parent.postMessage(pageMessage({ dirty, canSave, note, bad: noteBad }, server), window.location.origin),
+      window.parent.postMessage(pageMessage({ dirty, canSave, note, bad: noteBad }, server, height), window.location.origin),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dirty, canSave, noteBad, server.digest, server.checks],
+    [dirty, canSave, noteBad, server.digest, server.checks, height],
   );
+
+  // Enter on a block opens its settings with the focus in them; Escape goes back to the block.
+  const side = useRef<HTMLElement>(null);
+  const [focusPane, setFocusPane] = useState(0);
+  useEffect(() => {
+    if (focusPane) side.current?.focus();
+  }, [focusPane]);
+  const open = useCallback(
+    (id: string) => {
+      dispatch({ type: "select", id });
+      setFocusPane((n) => n + 1);
+    },
+    [dispatch],
+  );
+  const closePane = () => {
+    const id = selected;
+    dispatch({ type: "select", id: null });
+    setPlanOpen(false);
+    // Back to the block, or to what opened the plan's own settings.
+    const from = id ? `.react-flow__node[data-id="${CSS.escape(id)}"]` : ".bar-status, .bar .pop > .icon-btn";
+    document.querySelector<HTMLElement>(from)?.focus({ preventScroll: true });
+  };
+  const showPlan = () => {
+    dispatch({ type: "select", id: null });
+    setPlanOpen(true);
+  };
+  const show = (file: boolean) => file !== codeOpen && dispatch({ type: "toggleCode" });
+  const loaded = !server.loading && !server.error;
 
   return (
     <ReactFlowProvider>
-      <div className="app">
-        <header className="bar">
-          <span
-            className="nav-wordmark"
-            title={
-              AGREEMENT
-                ? "The plan of this agreement. Each change is saved through the box's own loader."
-                : "Playground: nothing here runs or is sent anywhere"
-            }
-          >
-            {AGREEMENT ? `Plan builder · ${AGREEMENT}` : "Plan playground"}
-          </span>
-          {!AGREEMENT && (
-            <Select
-              className="bar-select"
-              value={state.sample}
-              onChange={(e) => loadSample(e.target.value)}
-            >
-              {SAMPLE_SOURCES.map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.label}
-                </option>
-              ))}
-            </Select>
-          )}
-          <button
-            className={`bar-status ${state.codeIssues.length ? "bad" : nErr ? "bad" : nWarn ? "warn" : "ok"}`}
-            onClick={() => {
-              dispatch({ type: "select", id: null });
-              setPlanOpen(true);
-            }}
-            title="Show all issues"
-          >
-            {state.codeIssues.length
-              ? `Code not applied (${state.codeIssues.length})`
-              : nErr
-                ? `${nErr} error${nErr === 1 ? "" : "s"}`
-                : nWarn
-                  ? `${nWarn} warning${nWarn === 1 ? "" : "s"}`
-                  : "Valid"}
-          </button>
-          {AGREEMENT && (
-            <SaveNote
-              text={saveNote}
-              savedAt={server.savedAt}
-              className={`bar-note${noteBad ? " bad" : dirty ? "" : " ok"}`}
-              tell={EMBEDDED ? tellPage : null}
-            />
-          )}
-          <div className="bar-spacer" />
-          {showHistory && (
-            <>
-              <button
-                className="bar-icon"
-                title="Undo"
-                aria-label="Undo"
-                disabled={!canUndo}
-                onClick={() => rawDispatch({ type: "undo" })}
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M5.5 3 2 6.5 5.5 10M2.5 6.5h7a4 4 0 0 1 0 8H6" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
-              </button>
-              <button
-                className="bar-icon"
-                title="Redo"
-                aria-label="Redo"
-                disabled={!canRedo}
-                onClick={() => rawDispatch({ type: "redo" })}
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M10.5 3 14 6.5 10.5 10M13.5 6.5h-7a4 4 0 0 0 0 8H10" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
-              </button>
-            </>
-          )}
-          <button className="bar-link" onClick={() => fileInput.current?.click()}>
-            Import
-          </button>
-          <button className="bar-link" onClick={download}>
-            Export
-          </button>
-          {!AGREEMENT && (
-            <button
-              className="bar-link"
-              onClick={() =>
-                window.confirm("Reset to the selected sample? Your changes will be lost.") &&
-                dispatch({ type: "loadPlan", plan: samplePlan(state.sample) })
-              }
-            >
-              Reset
-            </button>
-          )}
-          <button
-            className={`bar-toggle${codeOpen ? " on" : ""}`}
-            aria-pressed={codeOpen}
-            title={codeOpen ? "Hide the plan file" : "Show the plan file"}
-            onClick={() => dispatch({ type: "toggleCode" })}
-          >
-            <svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true">
-              <rect x="0.75" y="0.75" width="16.5" height="14.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-              <rect x="10" y="2.5" width="5.75" height="11" fill="currentColor" />
-            </svg>
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,application/json"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) importFile(f);
-              e.target.value = "";
-            }}
-          />
-        </header>
-
-        {/* At most two halves: the diagram, and either a block's settings or the plan as text.
-            With the text open, the selected block's settings sit as a card over the diagram. */}
-        <main className={`work ${codeOpen || pane ? "work--two" : "work--one"}`}>
-          <section className="graph">
-            <Canvas state={state} dispatch={dispatch} issues={issues} bad={bad} />
-            {codeOpen && pane && (
-              <div className="card-over">
-                <Inspector
-                  plan={plan}
-                  selected={selected}
-                  issues={issues}
-                  dispatch={dispatch}
-                  onClose={() => setPlanOpen(false)}
-                />
+      <ReadOnly.Provider value={ro}>
+        <div className="app">
+          <header className="bar" ref={bar}>
+            <div className="bar-left">
+              {!AGREEMENT && (
+                <>
+                  <Select
+                    className="bar-select"
+                    label="Sample plan"
+                    value={state.sample}
+                    onChange={(e) => loadSample(e.target.value, "Replace this plan with the sample?", "Replace the plan")}
+                  >
+                    {SAMPLE_SOURCES.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.label.replace(/^\d+ · /, "")}
+                      </option>
+                    ))}
+                  </Select>
+                  <span className="bar-note">Nothing here runs or is sent anywhere</span>
+                </>
+              )}
+              {AGREEMENT && ro && loaded && <span className="bar-note">Read only</span>}
+              {loaded && left && (
+                <button type="button" className={`bar-status${left.wrong ? " is-bad" : ""}`} aria-expanded={planOpen} onClick={showPlan}>
+                  {left.text}
+                </button>
+              )}
+              {AGREEMENT && (EMBEDDED || (!ro && loaded)) && (
+                <SaveNote text={saveNote} savedAt={server.savedAt} bad={noteBad && !unfinished} tell={EMBEDDED ? tellPage : null} />
+              )}
+            </div>
+            {loaded && (
+              <div className="bar-right">
+                {!ro && (
+                  <span className="bar-history">
+                    <button type="button" className="icon-btn" title="Undo" aria-label="Undo" disabled={!canUndo} onClick={() => rawDispatch({ type: "undo" })}>
+                      <Icon name="undo" />
+                    </button>
+                    <button type="button" className="icon-btn" title="Redo" aria-label="Redo" disabled={!canRedo} onClick={() => rawDispatch({ type: "redo" })}>
+                      <Icon name="redo" />
+                    </button>
+                  </span>
+                )}
+                <span className="bar-tabs" role="group" aria-label="Show the plan as">
+                  <button type="button" className={`bar-tab${codeOpen ? "" : " is-on"}`} aria-pressed={!codeOpen} onClick={() => show(false)}>
+                    Diagram
+                  </button>
+                  <button type="button" className={`bar-tab bar-toggle${codeOpen ? " is-on" : ""}`} aria-pressed={codeOpen} onClick={() => show(true)}>
+                    Plan file
+                  </button>
+                </span>
+                {!ro && (
+                  <Menu
+                    label="More for this plan"
+                    items={[
+                      { label: "Title and description", onClick: showPlan },
+                      { label: "Import plan", onClick: () => fileInput.current?.click() },
+                      { label: "Export plan", onClick: download },
+                      ...(AGREEMENT
+                        ? []
+                        : [{ label: "Reset to sample", onClick: () => loadSample(state.sample, "Reset to the sample?", "Reset to sample") }]),
+                    ]}
+                  />
+                )}
               </div>
             )}
-          </section>
-          {codeOpen ? (
-            <CodePane state={state} dispatch={dispatch} lint={located} />
-          ) : (
-            pane && (
-              <aside className="side">
-                <Inspector
-                  plan={plan}
-                  selected={selected}
-                  issues={issues}
-                  dispatch={dispatch}
-                  onClose={() => setPlanOpen(false)}
-                />
-              </aside>
-            )
-          )}
-        </main>
+            {!ro && (
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) importFile(f);
+                  e.target.value = "";
+                }}
+              />
+            )}
+          </header>
 
-        {toast && (
-          <div key={toast.seq} className={`toast ${toast.kind}`} role="status" onClick={() => setToast(null)}>
-            {toast.text}
+          <main className={`work${pane && loaded ? " work--pane" : ""}`}>
+            {server.loading ? (
+              <Loading strip={!ro} />
+            ) : server.error ? (
+              <div className="failed" role="alert">
+                <h2>The plan did not load</h2>
+                <p>{server.error}</p>
+                <button type="button" className="btn btn--ghost" onClick={() => window.location.reload()}>
+                  Try again
+                </button>
+              </div>
+            ) : (
+              <>
+                <section className="stage">
+                  {/* The diagram stays under the plan file, so it is found where it was left. */}
+                  <div className="stage-in" {...(codeOpen ? { inert: "" } : {})}>
+                    <Canvas state={state} dispatch={dispatch} issues={issues} bad={bad} paneOpen={pane} onOpen={open} />
+                  </div>
+                  {codeOpen && <CodePane plan={plan} code={currentCode} selected={selected} dispatch={dispatch} onExport={download} />}
+                </section>
+                {pane && (
+                  <aside
+                    className="side nokey" // Delete pressed in here is not for the diagram (React Flow)
+                    ref={side}
+                    tabIndex={-1}
+                    aria-label={selected ? "Settings of the block" : "Settings of the plan"}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape" && !e.defaultPrevented) closePane();
+                    }}
+                  >
+                    <Inspector plan={plan} selected={selected} issues={issues} dispatch={dispatch} onClose={closePane} onOpen={open} />
+                  </aside>
+                )}
+              </>
+            )}
+          </main>
+
+          {question && <Confirm question={question} onClose={() => setQuestion(null)} />}
+          <div className="toasts" role="status">
+            {toast && (
+              <button type="button" key={toast.seq} className="toast" title="Dismiss" onClick={() => setToast(null)}>
+                {toast.kind === "error" && <Icon name="alert" className="is-bad" />}
+                <span>{toast.text}</span>
+              </button>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      </ReadOnly.Provider>
     </ReactFlowProvider>
+  );
+}
+
+/** Three blocks and two lines, where the diagram will draw its first ones: no plan stands in for the plan. */
+export function Loading({ strip = false }: { /** Leaves room for the row of blocks over the diagram. */ strip?: boolean }) {
+  return (
+    <div className={`loading${strip ? " loading--strip" : ""}`} role="status" aria-label="Loading the plan">
+      <i />
+      <i />
+      <i />
+    </div>
   );
 }

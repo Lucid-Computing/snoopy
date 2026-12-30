@@ -1,15 +1,16 @@
 {% extends "base.html" %}
+{% block title %}How it works | Snoopy{% endblock %}
+{% block top %}
+<div class="head"><div class="head-body">
+  <div class="head-line"><h1>Snoopy</h1></div>
+  <p class="lead q">Using LLMs to provide privacy-preserving and verifiable audits.</p>
+</div></div>
+{% endblock %}
 {% block content %}
-<div class="home">
-<h1>Snoopy</h1>
-<p class="lead">Using LLMs to provide privacy-preserving and verifiable audits.</p>
-
 <ol class="howto">
-  <li><span><strong>Only runs signed plans.</strong> The lab and the auditor agree on a plan and both sign it. The box runs nothing else.</span></li>
-  <li><span><strong>Checks what comes in.</strong> The box verifies the logger's signature on the records and reads only the logs named in the plan.</span></li>
-  <li><span><strong>Only a short report comes out.</strong> The plan fixes what the report may hold, and the box signs it. The logs never leave.</span></li>
-  <li><span><strong>Attested.</strong> The box runs in a confidential VM. The chip states which image is running, and anyone can check it.</span></li>
+  <li class="sec"><strong>Only runs signed plans.</strong> <span class="lead">The lab and the auditor agree on a plan and both sign it. The box runs nothing else.</span></li>
+  <li class="sec"><strong>Checks what comes in.</strong> <span class="lead">The box verifies the logger's signature on the records and reads only the logs named in the plan.</span></li>
+  <li class="sec"><strong>Only a short report comes out.</strong> <span class="lead">The plan fixes what the report may hold, and the box signs it. The logs never leave.</span></li>
+  <li class="sec"><strong>Attested.</strong> <span class="lead">The box runs in a confidential VM. The chip states which image is running, and anyone can check it.</span></li>
 </ol>
-</div>
-{% include "_hills.html" %}
 {% endblock %}

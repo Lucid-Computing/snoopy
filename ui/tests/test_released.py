@@ -129,7 +129,7 @@ def test_run_page_puts_the_meaning_next_to_each_value(draft, monkeypatch):
     monkeypatch.setattr(web.runs, "load_run", lambda settings, run_id: state)
     page = client.get("/runs/run-1").text
     assert "number of items judged" in page
-    assert "described in the plan as “Items judged; a long session is several items”" in page
+    assert "In the plan: Items judged; a long session is several items" in page
     assert "a longer session is several items" in page
     snapshot = client.get("/runs/run-1/plan").text
     assert '<details class="info released" open>' in snapshot  # the page has no builder

@@ -1,0 +1,20 @@
+/* Snoopy, sign-in: the veil, the picture half of the page. Needs tokens.css and simple.css.
+   The ground is a still of the piece (tools/product/signin.cjs): the first paint, and all there is without
+   scripts. signin.js lays its canvas over it and reads its colours here: the ground, five tones from
+   the darkest fold to the light, and amber for a value that leaves the box. --veil-over: 1 is ink
+   laid on a light ground, 0 is light added to the night. Dark is written twice, as in tokens.css. */
+.veil { position: relative; overflow: hidden; background: var(--veil-ground) var(--veil-still) center / cover no-repeat;
+  --veil-still: url("/assets/product/img/veil-light.webp");
+  --veil-ground: #E9ECF3; --veil-0: #A9B2CC; --veil-1: #5F78F2; --veil-2: #1B3BFF; --veil-3: #1230D9; --veil-4: #0A1766; --veil-plain: #DB8400; --veil-over: 1; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .veil {
+  --veil-still: url("/assets/product/img/veil-dark.webp");
+  --veil-ground: #07080C; --veil-0: #0B1657; --veil-1: #1B3BFF; --veil-2: #3853FF; --veil-3: #93A5FF; --veil-4: #FFFFFF; --veil-plain: #F2A73B; --veil-over: 0;
+} }
+[data-theme="dark"] .veil {
+  --veil-still: url("/assets/product/img/veil-dark.webp");
+  --veil-ground: #07080C; --veil-0: #0B1657; --veil-1: #1B3BFF; --veil-2: #3853FF; --veil-3: #93A5FF; --veil-4: #FFFFFF; --veil-plain: #F2A73B; --veil-over: 0;
+}
+.veil canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 400ms var(--ease); }
+.veil canvas.is-on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .veil canvas { transition: none; } }
+@media (max-width: 820px) { .veil { display: none; } }   /* one column: the form alone */

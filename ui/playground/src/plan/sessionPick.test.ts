@@ -66,10 +66,15 @@ describe("the session picker's three layers", () => {
     expect(total(["gone", "s1"], (id) => (id === "s1" ? MB : 0))).toBe(MB);
   });
 
-  it("writes sizes in KB and MB", () => {
+  // The same values as test_display.py: one form for a size, here and on the server's pages.
+  it("writes sizes in KB and MB, as the pages do", () => {
     expect(sizeText(0)).toBe("0 KB");
-    expect(sizeText(300)).toBe("1 KB");
-    expect(sizeText(320 * 1024)).toBe("320 KB");
+    expect(sizeText(10)).toBe("under 0.1 KB");
+    expect(sizeText(300)).toBe("0.3 KB");
+    expect(sizeText(717)).toBe("0.7 KB");
+    expect(sizeText(320 * 1024)).toBe("320.0 KB");
+    expect(sizeText(MB - 1)).toBe("1 MB");
     expect(sizeText(1.4 * MB)).toBe("1.4 MB");
+    expect(sizeText(50 * MB)).toBe("50 MB");
   });
 });

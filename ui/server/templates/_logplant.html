@@ -1,24 +1,23 @@
-{# One plant session, read-only: a line chart per plant run on a UTC axis
-   (plantlogs.timeline). Metadata only: times, counts and sizes, never the records' text. #}
-<h2 class="logs-h">{{ current.title }}</h2>
-<p class="logs-sub">session {{ current.id }}</p>
+{# The sheet of one plant session: a line chart per plant run on a UTC axis
+   (plantlogs.timeline). Metadata only: times, counts and sizes, never the records' text.
+   The points are in timeline's own units, 40 to 990 across and 170 up to 20: the viewBox is
+   that plot, and every word is HTML, so it keeps its size on a narrow screen. #}
 {% for c in plant %}
-<section class="plant-run">
-  <p class="req-meta">{{ c.run }} · {{ c.start }} to {{ c.end }} UTC · {{ c.records }} records</p>
-  <svg class="plant-chart" viewBox="0 0 1000 215" role="img" aria-label="Records over time">
-    <line class="plant-base" x1="40" y1="170" x2="990" y2="170"/>
-    <line class="plant-grid" x1="40" y1="20" x2="990" y2="20"/>
-    <text class="plant-tick" x="34" y="24" text-anchor="end">{{ c.peak }}</text>
-    <text class="plant-tick" x="34" y="174" text-anchor="end">0</text>
-    <text class="plant-tick" transform="translate(12 95) rotate(-90)" text-anchor="middle">records per {{ c.step }}</text>
-    {% for a in c.axis %}<text class="plant-tick" x="{{ a.x }}" y="190" text-anchor="{{ 'start' if loop.first else 'end' if loop.last else 'middle' }}">{{ a.label }}</text>{% endfor %}
-    <text class="plant-tick" x="515" y="210" text-anchor="middle">time of day, UTC</text>
-    {% for l in c.lines %}<polyline class="plant-line plant-line-{{ loop.index }}" points="{{ l.points }}"/>{% endfor %}
-  </svg>
-  <table class="plant-legend">
-    {% for l in c.lines %}<tr><td><i class="plant-key plant-key-{{ loop.index }}"></i>{{ l.name }}</td><td>{{ l.count }}</td><td>{{ l.meaning }}</td></tr>{% endfor %}
-  </table>
-  <p class="plant-read">Across: the time the run was going. Up: how many records were written in each {{ c.step }}. The dotted line is the busiest {{ c.step }}, {{ c.peak }} record{{ "s" if c.peak != 1 }} of one kind.</p>
-</section>
+<section class="sec"><div class="sec-name"><h2>{{ c.run }}</h2>{% if plant | length > 1 %}
+    <p>{{ c.start | time_tag }} to {{ c.end | time_tag("clock_short" if c.start[:10] == c.end[:10] else "day_time") }}</p><p>{{ c.records | plural("record") }}</p>{% endif %}</div>
+  <div class="sec-body">
+    <div class="plant-run">
+      <p class="plant-peak">At most {{ c.peak | plural("record") }} of one kind in {{ c.step }}</p>
+      <svg class="plant-chart" viewBox="40 20 950 150" preserveAspectRatio="none" role="img" aria-label="Records over time, one line per kind, {{ c.start }} to {{ c.end }} UTC">
+        <path class="plant-grid" d="M40 20H990"/><path class="plant-base" d="M40 170H990"/>
+        {% for l in c.lines %}<polyline class="plant-line plant-line-{{ loop.index }}" points="{{ l.points }}"/>{% endfor %}
+      </svg>
+      <div class="logs-axis" aria-hidden="true">{% for a in c.axis %}<span{% if loop.first or loop.last %} title="{{ c.start if loop.first else c.end }} UTC"{% endif %}>{{ a.label }}{% if loop.last %} UTC{% endif %}</span>{% endfor %}</div>
+      <table class="table plant-legend">
+        <caption class="sr">The lines of this chart</caption>
+        <colgroup><col style="width:184px"><col style="width:88px"><col></colgroup>
+        <tbody>{% for l in c.lines %}<tr><td><i class="plant-key plant-key-{{ loop.index }}"></i>{{ l.name }}</td><td class="num">{{ l.count | number }}</td><td class="q">{{ l.meaning }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div></section>
 {% endfor %}
-<p class="text-muted">Record text is not shown here. A run sends it sealed to the box.</p>

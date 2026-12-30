@@ -1,10 +1,10 @@
-// The Feedback button (bottom right, base.html) and post-it notes on the page, for everyone
+// The Feedback button (in the header, base.html) and post-it notes on the page, for everyone
 // logged in (server/feedback.py keeps them).
 //
 // The button opens a menu: "Write feedback" opens the Feedback dialog; "Stick a note on this
 // page" starts note mode (crosshair cursor, a banner at the top, Esc cancels), and the next
 // click on the page, in the main column or the empty space either side of it (not the nav),
-// opens a small form at that spot; Save sends it. A note's spot is kept relative to the
+// opens a small form at that spot; Save note sends it. A note's spot is kept relative to the
 // nearest element with an id around the click (a fraction of its width, pixels below its
 // top), and relative to <main> for when that element is gone or hidden; a note beside the
 // column keeps its distance from that edge of the column. So notes stay put when the window
@@ -59,7 +59,7 @@
       var r = a.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) { left = r.left - m.left + note.ax * r.width; top = r.top - m.top + note.ay; }
     }
-    var low = 0, high = m.width - w;
+    var low = 8, high = m.width - w - 8;
     if (note.side) { low = 8 - m.left; high = document.documentElement.clientWidth - m.left - w - 8; }
     return { left: Math.max(low, Math.min(left, high)), top: Math.max(0, top) };
   }
@@ -70,10 +70,32 @@
     el.style.top = s.top + "px";
   }
 
+  // 28 Dec 2026, 09:12 UTC: the server's form (server/display.py), so a note has the same time
+  // here and in the Feedback list.
+  var MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+  function two(n) { return (n < 10 ? "0" : "") + n; }
   function when(iso) {
     var d = new Date(iso);
-    return isNaN(d) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " +
-      d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    return isNaN(d) ? "" : d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear() + ", " +
+      two(d.getUTCHours()) + ":" + two(d.getUTCMinutes()) + " UTC";
+  }
+
+  // The actions of a note are icons with names (the paths are those of _icons.html).
+  var ICONS = {
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
+    trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v5M14 11v5"/>'
+  };
+  function act(icon, name, run) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "icon-btn";
+    b.title = name;
+    b.setAttribute("aria-label", name);
+    b.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[icon] + "</svg>";
+    b.addEventListener("click", function () { run(b); });
+    return b;
   }
 
   function text(tag, cls, value) {
@@ -88,25 +110,15 @@
     el.className = "postit" + (note.resolved ? " postit--resolved" : "") + (note.id === focus ? " postit--focus" : "");
     el.dataset.note = note.id;
     el.appendChild(text("p", "postit-text", note.text));
-    var who = note.name ? note.name + " · " + note.user : note.user;
-    el.appendChild(text("p", "postit-meta", who + " · " + when(note.time) + (note.edited ? " · edited" : "")));
+    var who = note.name ? note.name + " (" + note.user + ")" : note.user;
+    el.appendChild(text("p", "postit-meta", who + (note.edited ? ", edited" : "")));
+    el.appendChild(text("p", "postit-meta", when(note.time)));
     var actions = document.createElement("div");
     actions.className = "postit-links";
-    if (lab) {
-      var b = text("button", "postit-resolve", note.resolved ? "Reopen" : "Resolve");
-      b.type = "button";
-      b.addEventListener("click", function () { resolve(note); });
-      actions.appendChild(b);
-    }
+    if (lab) actions.appendChild(act(note.resolved ? "undo" : "check", note.resolved ? "Reopen" : "Resolve", function () { resolve(note); }));
     if (note.mine) {
-      var e = text("button", "postit-resolve", "Edit");
-      e.type = "button";
-      e.addEventListener("click", function () { editCard(note, el); });
-      actions.appendChild(e);
-      var d = text("button", "postit-resolve", "Delete");
-      d.type = "button";
-      d.addEventListener("click", function () { remove(note, d); });
-      actions.appendChild(d);
+      actions.appendChild(act("edit", "Edit", function () { editCard(note, el); }));
+      actions.appendChild(act("trash", "Delete", function (b) { remove(note, b); }));
     }
     if (actions.firstChild) el.appendChild(actions);
     place(el, note);
@@ -145,10 +157,10 @@
     send("/notes/" + note.id + "/resolve", { resolved: !note.resolved }).then(function (d) {
       note.resolved = d.note.resolved;
       draw();
-    }).catch(function () { /* left as it was */ });
+    }).catch(function () { showBanner("The note was not changed. Try again.", false); });
   }
 
-  // The author's note becomes a small form in place: the text, Cancel and Save.
+  // The author's note becomes a small form in place: the text, Cancel and Save note.
   function editCard(note, el) {
     var form = document.createElement("form");
     form.className = "postit-edit";
@@ -157,10 +169,10 @@
     area.value = note.text;
     var row = document.createElement("div");
     row.className = "postit-actions";
-    var cancel = text("button", "btn btn--ghost btn--sm", "Cancel");
+    var cancel = text("button", "btn btn--ghost", "Cancel");
     cancel.type = "button";
     cancel.addEventListener("click", draw);
-    var save = text("button", "btn btn--primary btn--sm", "Save");
+    var save = text("button", "btn btn--primary", "Save note");
     row.appendChild(cancel); row.appendChild(save);
     form.appendChild(area); form.appendChild(row);
     form.addEventListener("keydown", function (event) {
@@ -174,7 +186,7 @@
         note.text = d.note.text; note.edited = d.note.edited;
         draw();
         showBanner("Note saved", false);
-      }).catch(function () { save.disabled = false; save.textContent = "Not saved · retry"; });
+      }).catch(function () { save.disabled = false; save.textContent = "Not saved, try again"; });
     });
     while (el.firstChild) el.removeChild(el.firstChild);
     el.classList.add("postit--editing");
@@ -184,13 +196,16 @@
   }
 
   function remove(note, button) {
-    if (!window.confirm("Delete this note?")) return;
-    button.disabled = true;
-    send("/notes/" + note.id + "/delete", {}).then(function () {
-      notes = notes.filter(function (n) { return n.id !== note.id; });
-      draw();
-      showBanner("Note deleted", false);
-    }).catch(function () { button.disabled = false; button.textContent = "Not deleted · retry"; });
+    var ask = { title: "Delete this note?", text: "It goes from the page for everyone.", label: "Delete the note", tone: "danger" };
+    window.AiabConfirm(ask).then(function (yes) {
+      if (!yes) return;
+      button.disabled = true;
+      send("/notes/" + note.id + "/delete", {}).then(function () {
+        notes = notes.filter(function (n) { return n.id !== note.id; });
+        draw();
+        showBanner("Note deleted", false);
+      }).catch(function () { button.disabled = false; showBanner("The note was not deleted. Try again.", false); });
+    });
   }
 
   // The banner at the top of the window: the note-mode hint with Cancel, or a short message
@@ -207,7 +222,7 @@
   function setPlacing(on) {
     placing = on;
     document.body.classList.toggle("notes-placing", on);
-    if (on) showBanner("Click where you want the note · Esc to cancel", true);
+    if (on) showBanner("Click where you want the note. Press Escape to cancel.", true);
     else if (!bannerCancel.hidden) banner.hidden = true;
   }
 
@@ -246,10 +261,10 @@
     name.autocomplete = "name";
     var row = document.createElement("div");
     row.className = "postit-actions";
-    var cancel = text("button", "btn btn--ghost btn--sm", "Cancel");
+    var cancel = text("button", "btn btn--ghost", "Cancel");
     cancel.type = "button";
     cancel.addEventListener("click", closeDraft);
-    var save = text("button", "btn btn--primary btn--sm", "Save");
+    var save = text("button", "btn btn--primary", "Save note");
     row.appendChild(cancel); row.appendChild(save);
     form.appendChild(area); form.appendChild(name); form.appendChild(row);
     form.addEventListener("submit", function (e) {
@@ -258,9 +273,9 @@
       send("/notes", { page: page, text: area.value, name: name.value, anchor: pos.anchor, side: pos.side, gap: pos.gap, ax: pos.ax, ay: pos.ay, x: pos.x, y: pos.y })
         .then(function (d) {
           notes.unshift(d.note); closeDraft(); hidden = false; draw();
-          showBanner("Note saved · the team will see it", false);
+          showBanner("Note saved. The team will see it.", false);
         })
-        .catch(function () { save.disabled = false; save.textContent = "Not saved · retry"; });
+        .catch(function () { save.disabled = false; save.textContent = "Not saved, try again"; });
     });
     closeDraft();
     draft = { el: form, pos: pos };

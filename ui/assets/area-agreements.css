@@ -1,0 +1,76 @@
+/* Agreements: the list, New agreement and History. Rules for these pages only; shared parts are in aiab.css. */
+
+/* ---- the list ---- */
+/* The digest is inside the row's link and above its cover: the whole value shows on hover there,
+   and a click on it still opens the row. */
+.agr-list .hash { position: relative; z-index: 1; }
+.agr-gap { word-spacing: 8px; }  /* 12 px before the digest, and nothing when it takes the next line */
+.agr-list .list-sub + .list-sub { padding-top: 0; }
+.agr-list .list-sub .mark + code { margin-left: 4px; }
+.agr-list .agr-one { padding-top: 20px; }  /* a name alone is centred on the row */
+.agr-list .agr-act { text-align: right; }
+.agr-act .btn { height: 44px; }
+.agr-who { display: none; }  /* the column heads say it, until there are none (720 px) */
+.agr-list .agr-more td { height: var(--row); vertical-align: middle; color: var(--ink-2); }
+.agr-seats { max-width: 464px; margin: 8px 0; }
+.agr-seats .seat-name { color: var(--ink); }
+
+/* ---- New agreement: the label of a field stands in the margin, on the field's baseline ---- */
+.new-agr .sec-name { padding-top: 8px; }
+.new-agr .sec-name:has(+ fieldset) { padding-top: 0; }
+.new-agr label { cursor: pointer; }
+.new-copy { display: flex; align-items: center; gap: 8px; max-width: 464px; margin-top: 4px; }
+.new-copy .choice { flex: none; }
+.new-copy select, .new-copy .sel { flex: 1; width: 100%; min-width: 0; }
+.new-copy-hint { margin: 6px 0 0 24px; }
+.new-agr .field--wide { max-width: 704px; }
+.new-agr .field--wide textarea { min-height: 136px; }
+.new-foot { margin: 20px 0 0 var(--axis); }
+
+/* ---- History ---- */
+/* From the end of the first cell's text to the end of the row: the cell's own padding, the time
+   and the chevron. */
+.hist-list { --rest: calc(var(--s5) + 136px + 16px); }
+.hist-list .list-name, .hist-list .list-sub { display: block; }
+.hist-list td:nth-last-child(2) { padding-top: 21px; font: var(--t-small); color: var(--ink-2); white-space: nowrap; }
+.hist-utc { display: none; }  /* the column head says it, except on a phone */
+.hist-list summary { list-style: none; }
+.hist-list summary::-webkit-details-marker { display: none; }
+/* Open, the row's own two lines stay the target: the change under them can be selected. */
+.hist-list details[open] > summary { position: relative; }
+.hist-list details[open] > summary::after { inset: -10px calc(-12px - var(--rest)) -9px -12px; }
+.hist-list tr:hover > td details[open] > summary:not(:hover)::after { background: none; }  /* over the change: a click there does nothing */
+.hist-list tr:has(details[open]) > td > .chev { pointer-events: none; transform: rotate(90deg); }
+.hist-list tr:hover:has(details) > td > .chev { transform: none; }
+.hist-list tr:hover:has(details[open]) > td > .chev { transform: rotate(90deg); }
+/* The change takes the width of the whole row, under the time and the chevron. */
+.hist-diff { margin: 20px calc(-1 * var(--rest)) 15px 0; }
+.hist-diff pre { white-space: break-spaces; padding: 0; border-radius: 0; background: none; color: var(--ink-3); }
+.hist-diff pre span { display: block; min-height: 20px; padding-left: 2ch; text-indent: -2ch; }  /* a long line goes on beside the signs, not under them */
+.hist-diff .is-add { color: var(--ink); }
+.hist-diff .is-cut { color: var(--ink-2); }
+.hist-diff del { text-decoration-color: var(--blank); }
+.hist-none td { padding-block: 16px; color: var(--ink-2); }
+.hist-none .lead { margin-bottom: 4px; color: var(--ink); }
+.hist-diff p { margin-top: 8px; font: var(--t-small); color: var(--ink-3); }
+
+@media (max-width: 1100px) { .hist-list { --rest: calc(var(--s4) + 136px + 16px); } }
+@media (max-width: 720px) {
+  .hist-list { --rest: 24px; }  /* the chevron stands in the row's padding */
+  .agr-list .agr-one { padding-top: 0; }
+  .agr-list .agr-more td { position: static; height: auto; }
+  .agr-list tr:not(.list-group) { align-items: flex-start; }
+  .agr-list .agr-who { display: block; margin-top: 4px; font: var(--t-small); color: var(--ink-3); }
+  /* the act keeps its place when there is none, so the lines of every row are as long */
+  .agr-list .agr-act { flex: 0 0 40px; }
+  .agr-list td:has(> .menu) { margin: 6px -32px 0 0; }
+  .agr-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .new-agr .sec-name { padding-top: 0; margin-bottom: 6px; }
+  .new-foot { margin-left: 0; }
+  .hist-list td:nth-last-child(2) { position: absolute; right: 24px; top: 12px; padding: 0; }
+  .hist-list .list-name { padding-right: 136px; }
+  .hist-utc { display: inline; }
+  .hist-list .hist-none td { position: static; }
+  .hist-list details[open] > summary::after { bottom: -8px; }
+}

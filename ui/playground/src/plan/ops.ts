@@ -390,3 +390,22 @@ export function narrowing(node: PlanNode): string[] {
   if (c.filter.keywords.length) out.push("keywords");
   return out;
 }
+
+/** An empty plan's first blocks, already connected: the logs, the question, the report. */
+export function starterPlan(plan: Plan): Plan {
+  let next = plan;
+  const ids: string[] = [];
+  for (const type of ["input_logs", "classifier", "final_report"] as const) {
+    const added = addNode(next, type);
+    next = added.plan;
+    ids.push(added.id);
+  }
+  for (const [source, target] of [
+    [ids[0], ids[1]],
+    [ids[1], ids[2]],
+  ]) {
+    const r = connect(next, { source, target });
+    if (r.ok) next = r.plan;
+  }
+  return next;
+}

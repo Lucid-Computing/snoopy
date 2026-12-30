@@ -1,0 +1,68 @@
+/* Snoopy, the product: a help topic (templates/_topic.html), on "How it works", in the help
+   panel and inside a dialog. Needs tokens.css, base.css, parts.css. */
+
+.plain-doc { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); min-width: 0; }
+.plain-doc-lead { font-size: 15px; line-height: 22px; font-weight: var(--w-medium); text-wrap: pretty; }
+.plain-doc-text { font-size: 15px; line-height: 23px; }
+.plain-sub { font-size: var(--fs-body); line-height: var(--lh-body); font-weight: var(--w-name); }
+.plain-old-id { position: absolute; }
+
+.plain-points { display: grid; max-width: 78ch; border: 1px solid var(--line); border-radius: var(--r-control); overflow: hidden; }
+.plain-points li, .plain-doc-caps li { padding: 9px 14px; color: var(--ink-2); }
+.plain-points li + li, .plain-doc-caps li + li { border-top: 1px solid var(--line-soft); }
+.plain-doc-caps { border: 1px solid var(--line); border-radius: var(--r-control); background: var(--block); }
+.panel .plain-points, .page > .panel-body .plain-points { background: var(--block); }
+
+/* steps and stages: the tiles of a run's stages, joined because they run in order */
+.plain-seq { border: 1px solid var(--line); border-radius: var(--r-control); background: var(--block); overflow: hidden; }
+.plain-seq-item { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px 14px; }
+.plain-seq-item + .plain-seq-item { border-top: 1px solid var(--line-soft); }
+.plain-seq-item + .plain-seq-item::before, .plain-seq-item:not(:last-child)::after { content: ""; position: absolute; left: 28px; width: 1px; background: var(--line-strong); }
+.plain-seq-item + .plain-seq-item::before { top: -1px; height: 13px; }
+.plain-seq-item:not(:last-child)::after { top: 40px; bottom: 0; }
+.plain-seq-text { align-self: center; color: var(--ink-2); }
+.plain-seq-text strong { color: var(--ink); }
+.plain-seq-more { display: grid; gap: 2px; padding-top: 4px; }
+.plain-seq-what { color: var(--ink-2); max-width: 78ch; }
+.plain-seq-why { font-size: var(--fs-small); line-height: var(--lh-small); color: var(--ink-3); max-width: 84ch; }
+
+.plain-check-seal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: var(--s4); border-top: 1px solid var(--line-soft); }
+.plain-cmd-text { padding: 12px 14px; overflow-x: auto; font: 400 var(--fs-mono)/var(--lh-mono) var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.plain-cmd .push { margin-left: auto; }
+
+.plain-terms { border: 1px solid var(--line); border-radius: var(--r-control); background: var(--block); overflow: hidden; }
+.plain-term { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 2px var(--s4); padding: 10px 14px; scroll-margin-top: 80px; }
+.plain-term + .plain-term { border-top: 1px solid var(--line-soft); }
+.plain-term dt { font-weight: var(--w-name); }
+.plain-term dd { color: var(--ink-2); max-width: 78ch; }
+.plain-term:target, .plain-term.is-asked { background: var(--blue-wash); }
+.panel-content .plain-term, .dialog .plain-term { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 640px) { .plain-term { grid-template-columns: minmax(0, 1fr); } }
+
+/* in the article the same parts are set to be read: no frame, the size of the text around them */
+.plain-doc.is-wide { gap: 24px; }
+.is-wide .plain-doc-lead { font-size: inherit; line-height: inherit; }
+.is-wide .plain-doc-text { gap: 18px; max-width: none; font-size: inherit; line-height: inherit; }
+.is-wide code { font-size: .86em; padding: 2px 5px; border-radius: 4px; background: var(--band); color: var(--ink); overflow-wrap: anywhere; }
+.is-wide .plain-points { gap: 10px; max-width: none; padding-left: 20px; border: 0; border-radius: 0; list-style: disc; overflow: visible; }
+.is-wide .plain-points li { padding: 0 0 0 4px; border: 0; }
+.is-wide .plain-points li::marker { color: var(--blue); }
+.is-wide .plain-seq { border: 0; border-radius: 0; background: none; overflow: visible; }
+.is-wide .plain-seq-item { grid-template-columns: 32px minmax(0, 1fr); gap: 18px; padding: 0 0 24px; border: 0; }
+.is-wide .plain-seq-item:last-child { padding-bottom: 0; }
+.is-wide .plain-seq-item + .plain-seq-item::before { display: none; }
+.is-wide .plain-seq-item:not(:last-child)::after { left: 16px; top: 36px; bottom: 4px; }
+.is-wide .stage-n { width: 32px; height: 32px; border-radius: 50%; border-color: var(--blue-line); background: none; color: var(--blue-ink); font-size: 13px; }
+.is-wide .plain-seq-text { padding-top: 1px; align-self: start; }
+.is-wide .plain-seq-more { gap: 4px; padding-top: 1px; }
+.is-wide .plain-seq-what, .is-wide .plain-seq-why { max-width: none; }
+.is-wide .plain-seq-why { font-size: 15px; line-height: 24px; }
+.is-wide .plain-check-seal { gap: 16px; padding-top: 12px; border: 0; }
+.is-wide .plain-sub { font-size: 20px; line-height: 28px; letter-spacing: -.015em; color: var(--ink); }
+.is-wide .plain-cmd code { padding: 0; background: none; font-size: var(--fs-mono); }
+.is-wide .plain-terms { display: grid; gap: 22px; border: 0; border-radius: 0; background: none; overflow: visible; }
+.is-wide .plain-term { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 0; border: 0; }
+.is-wide .plain-term dt { color: var(--ink); }
+.is-wide .plain-term dd { max-width: none; }
+.is-wide .plain-term:target { background: none; }
+.is-wide .plain-term:target dt { text-decoration: underline; text-decoration-color: var(--blue); text-decoration-thickness: 2px; text-underline-offset: 5px; }

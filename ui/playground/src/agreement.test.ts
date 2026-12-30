@@ -58,6 +58,12 @@ describe("the message the builder sends the plan page", () => {
     });
   });
 
+  it("carries the height of the diagram when it is given one", () => {
+    const checks = { hold: null, caution: null };
+    expect(pageMessage(state, { digest: "sha256:new", checks }, 612)).toMatchObject({ digest: "sha256:new", height: 612 });
+    expect("height" in pageMessage(state, { digest: "sha256:new", checks })).toBe(false);
+  });
+
   it("carries no digest or checks before the plan has loaded", () => {
     const m = pageMessage({ ...state, note: "loading…" }, { digest: "", checks: null });
     expect(m).toEqual({ type: "aiab-plan", ...state, note: "loading…" });

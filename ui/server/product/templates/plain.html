@@ -1,0 +1,17 @@
+{# Not found, Something went wrong, the locked storage.
+   page: views.PlainPage(frame, title, text, home). The empty state of
+   the product: a title, one sentence. In the shell the sidebar is the way out. Without a shell (nobody is signed
+   in, or the storage is locked): the mark of bare.html and, when page.home is given, one
+   link to Home. #}
+{% extends "base.html" if shell else "bare.html" %}
+{% import "_ui.html" as ui with context %}
+{% block head %}<link rel="stylesheet" href="{{ asset("pages/simple.css") }}">{% endblock %}
+
+{% block content %}
+<div class="empty plain-stop">
+<h1 class="t-title">{{ page.title }}</h1>
+<p class="empty-text">{{ page.text }}</p>
+{% if page.home and page.home.href %}<p><a class="btn" href="{{ page.home.href }}">{{ page.home.text }}{{ ui.icon("arrow-right", 16) }}</a></p>{% endif %}
+</div>
+{% if shell %}{{ ui.message(message) }}{% endif %}
+{% endblock %}

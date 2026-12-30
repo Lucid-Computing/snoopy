@@ -1,50 +1,64 @@
 {% extends "base.html" %}
-{% set active = "agreements" %}
+{% from "_icons.html" import icon %}
+{% block title %}New agreement | Snoopy{% endblock %}
+{% block top %}
+<div class="head">
+  <a class="head-back" href="/agreements">{{ icon("back") }}Agreements</a>
+  <div class="head-body"><div class="head-line"><h1>New agreement</h1></div></div>
+</div>
+{% endblock %}
 {% block content %}
-<p class="crumb"><a href="/agreements" class="link">← Agreements</a></p>
-<h1>New agreement</h1>
-<form method="post" action="/agreements/new" class="card" data-confirm="Create this agreement?">
-  <div class="card-body stack">
-    <div class="field"><label for="plan_id">Name</label>
-      <input id="plan_id" name="plan_id" value="{{ form.plan_id or '' }}" placeholder="letters, digits, _ and -" required autocomplete="off" spellcheck="false" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,127}" aria-describedby="plan_id-hint">
-      <p id="plan_id-hint" class="field-hint" aria-live="polite" hidden></p>
-    </div>
-    <div class="field"><label>Start from</label>
-      <label class="choice"><input type="radio" name="source" value="template" {% if form.source != 'copy' %}checked{% endif %}> the baseline plan</label>
-      {% if agreements %}
-      <label class="choice choice--copy"><input type="radio" name="source" value="copy" {% if form.source == 'copy' %}checked{% endif %}> a copy of
-        <select name="copy_from" onchange="this.form.source.value = 'copy'">{% for a in agreements %}<option value="{{ a }}" {% if a == form.copy_from %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></label>
-      {% endif %}
-    </div>
-    <details class="add-description" {% if form.problem %}open{% endif %}>
-      <summary>Add description</summary>
-      <textarea id="problem" name="problem" class="question" aria-label="Description" placeholder="Did any session send an API key or password to the model provider?">{{ form.problem or '' }}</textarea>
-    </details>
-    {# "Create with AI" (chat=1) is hidden for now, with the chat card on the plan page. #}
-    <div class="row">
-      <button class="btn btn--primary">Create draft</button>
-    </div>
+{% set wrong = wrong or {} %}
+{% set copying = form.source == "copy" and agreements %}
+<form method="post" action="/agreements/new" class="sheet new-agr" data-loading="Creating the draft" data-confirm="The lab and the auditor can both open it, edit it and sign it." data-confirm-title="Create this agreement?" data-confirm-label="Create draft">
+  <div class="sec">
+    <div class="sec-name"><h2><label for="plan_id">Name</label></h2></div>
+    <div class="sec-body"><div class="field">
+      <input id="plan_id" name="plan_id" value="{{ form.plan_id or '' }}"{% if wrong.plan_id %} class="is-invalid" aria-invalid="true"{% endif %} required autofocus autocomplete="off" autocapitalize="none" spellcheck="false" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,127}" aria-describedby="plan_id-hint">
+      <p id="plan_id-hint" class="field-hint{% if wrong.plan_id %} field-hint--error{% endif %}" aria-live="polite">{{ wrong.plan_id or "Letters, digits, _ and -" }}</p>
+    </div></div>
   </div>
+  <div class="sec">
+    <div class="sec-name"><h2>Start from</h2></div>
+    <fieldset class="sec-body">
+      <legend class="sr">Start from</legend>
+      <label class="choice"><input type="radio" name="source" value="template"{% if not copying %} checked{% endif %}> <span>The template: a Log Source, a Query, an Auditor LLM and a Report to fill in</span></label>
+      {% if agreements %}
+      <div class="new-copy">
+        <label class="choice"><input type="radio" name="source" value="copy"{% if copying %} checked{% endif %}> <span>A copy of</span></label>
+        <select name="copy_from" class="input{% if wrong.copy_from %} is-invalid{% endif %}"{% if wrong.copy_from %} aria-invalid="true"{% endif %} aria-label="The agreement to copy" onchange="this.form.source.value = 'copy'">{% for a in agreements %}<option value="{{ a }}" {% if a == form.copy_from %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+      </div>
+      <p class="field-hint{% if wrong.copy_from %} field-hint--error{% endif %} new-copy-hint">{{ wrong.copy_from or "A copy takes the plan only: no signatures and no history" }}</p>
+      {% endif %}
+    </fieldset>
+  </div>
+  <div class="sec">
+    <div class="sec-name"><h2><label for="problem">Description</label></h2><p>Optional</p></div>
+    <div class="sec-body"><div class="field field--wide">
+      <textarea id="problem" name="problem"{% if wrong.problem %} class="is-invalid" aria-invalid="true"{% endif %} maxlength="16384" aria-describedby="problem-hint" placeholder="Did any session send an API key or password to the model provider?">{{ form.problem or '' }}</textarea>
+      <p id="problem-hint" class="field-hint{% if wrong.problem %} field-hint--error{% endif %}">{{ wrong.problem or "With the template, it is also the question the Auditor LLM answers" }}</p>
+    </div></div>
+  </div>
+  {# "Create with AI" (chat=1) is hidden for now, with the chat card on the plan page. #}
+  <div class="btn-row new-foot"><button class="btn btn--primary">Create draft</button><a class="btn btn--quiet" href="/agreements">Cancel</a></div>
 </form>
 <script>
-  // The name is checked as it is typed, with the same rule the server applies, so the
-  // reason appears under the field instead of after a round trip. An invalid name also
-  // blocks the submit (setCustomValidity). Spaces become "-" and letters lowercase as they
-  // are typed; the server rule itself still allows capitals.
+  // The name is checked as it is typed, with the same rule the server applies, so the reason
+  // stands under the field, in the place of the hint, instead of after a round trip. An invalid
+  // name also blocks the submit (setCustomValidity). Spaces become "-" and letters lowercase as
+  // they are typed; the server rule itself still allows capitals.
   (function () {
     var input = document.getElementById("plan_id"), hint = document.getElementById("plan_id-hint");
     if (!input || !hint) return;
-    var taken = {{ taken | tojson }};
+    var taken = {{ taken | tojson }}, rule = "Letters, digits, _ and -";
     function problem(name) {
       if (!name) return "";
-      var bad = name.replace(/[A-Za-z0-9_-]/g, "");
-      if (bad) {
-        var shown = Array.from(new Set(bad.split(""))).map(function (c) { return c === " " ? "space" : "\u201c" + c + "\u201d"; });
-        return "Not allowed: " + shown.join(", ") + ". Use letters, digits, _ and -.";
-      }
+      var bad = Array.from(new Set(name.replace(/[A-Za-z0-9_-]/g, "")));
+      // At most three are named, so the reason stays on its one line.
+      if (bad.length) return "Not allowed: " + bad.slice(0, 3).map(function (c) { return "'" + c + "'"; }).join(", ") + (bad.length > 3 ? " and others" : "") + ". Use letters, digits, _ and -.";
       if (!/^[A-Za-z0-9]/.test(name)) return "Must start with a letter or digit, not " + name[0] + ".";
       if (name.length > 128) return "Too long: 128 characters at most, this is " + name.length + ".";
-      if (taken.indexOf(name) !== -1) return "An agreement called " + name + " already exists.";
+      if (taken.indexOf(name) !== -1) return "An agreement called " + (name.length > 26 ? "this" : name) + " already exists.";
       return "";
     }
     // One character in, one character out, so the caret can stay where it was.
@@ -57,15 +71,16 @@
     }
     function check() {
       tidy();
-      var name = input.value, why = problem(name);
+      var why = problem(input.value);
       input.setCustomValidity(why);
-      hint.textContent = why;
-      hint.hidden = !why;
+      hint.textContent = why || rule;
       hint.classList.toggle("field-hint--error", !!why);
       input.classList.toggle("is-invalid", !!why);
+      input.setAttribute("aria-invalid", String(!!why));
     }
     input.addEventListener("input", check);
-    check();
+    // A reason the server gave stays until the name changes, unless this script knows it too.
+    if (!hint.classList.contains("field-hint--error") || problem(input.value)) check();
   })();
 </script>
 {% endblock %}

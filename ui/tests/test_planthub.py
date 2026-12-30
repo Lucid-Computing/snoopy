@@ -559,7 +559,8 @@ def test_the_pages_list_hub_runs_and_a_run_sends_what_it_fetched(tmp_path, hub, 
     client = TestClient(ui.app, follow_redirects=False)
 
     page = client.get("/logs?logs=plant").text
-    assert "1 run on the hub" in page and "research · transcript" in page
+    assert "1 run on the hub" in page
+    assert 'aria-label="research, transcript, ' in page
     assert f"{len(RECORD_2) / 1024:.1f} KB" in page and "question" not in page
     one = client.get(f"/logs?logs=plant&session={SESSION}-transcript").text
     assert "Nothing of this run is kept here" in one and RUN in one

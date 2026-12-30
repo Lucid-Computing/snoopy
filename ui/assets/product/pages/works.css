@@ -1,0 +1,30 @@
+/* Snoopy, the product: the explorer of a plan's Plan tab (templates/_works.html). The list, its
+   items and the code are the kit's; this file sets what the pane holds. Classes start with
+   "works-". Needs tokens.css, base.css, parts.css. */
+
+.works-pane { align-self: start; transition: opacity var(--t-fast) var(--ease); }
+.works-pane.is-loading { opacity: .6; }
+.works-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s2) var(--s4); padding: 18px var(--s5) 16px; border-bottom: 1px solid var(--line-soft); }
+.works-head > .ver { margin-top: 4px; }
+.works-title { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.works-title .t-head.mono { font: 500 19px/28px var(--mono); letter-spacing: -.02em; }
+.works-title .hd { width: 8px; height: 8px; margin-right: 3px; }
+.works-amber { color: var(--amber-ink); }
+.works-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); padding: var(--s4) var(--s5) var(--s6); }
+.works-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.works-name { font-size: var(--fs-small); line-height: var(--lh-small); font-weight: var(--w-medium); color: var(--ink-3); }
+/* facts in the pane stand close: no line between them */
+.works-in .kv { grid-template-columns: fit-content(220px) minmax(0, 1fr); gap: 6px var(--s5); max-width: 96ch; }
+.works-in .kv > dt, .works-in .kv > dd { padding: 0; border: 0; }
+.works-in .kv > dt { min-width: 76px; }
+.works-in .quote blockquote::before { content: "\201C"; }
+.works-in .quote blockquote::after { content: "\201D"; }
+/* the lab's words to the model, as matter to read: a well */
+.works-said { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 12px 14px; background: var(--well); border: 1px solid var(--line); border-radius: var(--r-control); overflow-wrap: anywhere; }
+.works-said p { max-width: 84ch; }
+.works-pre { white-space: pre-wrap; }
+.works-notes { display: grid; gap: 4px; max-width: 96ch; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--ink-2); overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .works-in .kv { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .works-in .kv > dd { margin-bottom: 8px; }
+}

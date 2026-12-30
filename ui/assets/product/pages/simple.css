@@ -1,0 +1,129 @@
+/* Snoopy, the product: the list pages (Plans, Runs, Activity), Settings, the pages that hold one
+   message, and sign-in. Needs tokens.css, base.css, parts.css. */
+
+/* ---- the table of plans */
+.plan-table .plan-c-name { min-width: 250px; }
+@media (max-width: 1180px) { .plan-table .plan-c-name { min-width: 170px; } }
+@media (max-width: 1100px) { .plan-table .plan-c-name { min-width: 144px; } }
+.plan-question { text-wrap: pretty; }
+/* a long name of a source takes a second line, and the last column stays in sight; an ordinary one is whole */
+.plan-table td > code { display: inline-block; min-width: 14ch; max-width: 24ch; white-space: normal; overflow-wrap: break-word; }
+.plan-out { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ---- Activity: a block a day */
+.plain-filters { margin-top: -4px; }
+.plain-filter-plan { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
+.plain-filter-plan { min-width: 0; max-width: 100%; }
+.plain-filter-plan .menu-pop { left: auto; right: 0; }
+.plain-earlier { display: flex; justify-content: center; }
+
+/* ---- How it works: an article. One column to read, its contents beside it, no block. */
+.plain-docs { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--s14); align-items: start; padding: var(--s6) 0 var(--s14); }
+.plain-toc { position: sticky; top: calc(var(--bar) + 40px); padding-top: 14px; }
+.plain-toc-name { margin-bottom: 10px; font-size: var(--fs-small); line-height: var(--lh-small); font-weight: var(--w-name); color: var(--ink); }
+.plain-toc ol { display: grid; border-left: 1px solid var(--line); }
+.plain-toc a { display: block; margin-left: -1px; padding: 5px 0 5px 14px; border-left: 1px solid transparent; font-size: var(--fs-small); line-height: 19px; color: var(--ink-3); }
+.plain-toc a:hover { color: var(--blue-ink); border-left-color: var(--blue); }
+.plain-article { width: 100%; max-width: 680px; margin-inline: auto; font-size: 17px; line-height: 29px; color: var(--ink-2); text-wrap: pretty; }
+.plain-article strong { color: var(--ink); font-weight: var(--w-name); }
+.plain-open { position: relative; padding-bottom: 36px; }
+.plain-open h1 { font-size: 48px; line-height: 54px; letter-spacing: -.04em; font-weight: var(--w-medium); color: var(--ink); text-wrap: balance; }
+.plain-open-lead { margin-top: 16px; font-size: 21px; line-height: 32px; letter-spacing: -.01em; color: var(--ink-2); }
+/* a link of the contents puts the heading level with "On this page" */
+.plain-topic { padding-top: 64px; scroll-margin-top: -46px; }
+@media (max-width: 860px) { .plain-topic { scroll-margin-top: -64px; } }
+.plain-topic h2 { margin-bottom: 16px; font-size: 28px; line-height: 36px; letter-spacing: -.028em; font-weight: var(--w-medium); color: var(--ink); text-wrap: balance; }
+.plain-topic:target h2 { text-decoration: underline; text-decoration-color: var(--blue); text-decoration-thickness: 2px; text-underline-offset: 8px; }
+/* the one figure: what goes in, the box, what comes out */
+.plain-drawing { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--line); }
+.plain-drawing li { position: relative; min-width: 0; padding: 22px 22px 24px; }
+.plain-drawing li:first-child { padding-left: 0; }
+.plain-drawing li:last-child { padding-right: 0; }
+.plain-drawing li + li { border-left: 1px solid var(--line); }
+/* an arrow head on each line between two parts: the order is the way the data goes */
+.plain-drawing li + li::before { content: ""; position: absolute; left: -5px; top: 28px; width: 8px; height: 8px; border: solid var(--ink-3); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); background: var(--sheet); }
+.plain-drawing .ico { width: 20px; height: 20px; color: var(--ink-2); }
+.plain-drawing .hd { margin-left: 4px; transform: translateY(-2px); }
+.plain-drawing p { margin-top: 12px; font-size: 15px; line-height: 23px; }
+.plain-drawing p strong { display: block; font-size: 17px; line-height: 26px; }
+
+/* ---- Settings */
+.plain-orgs .kv { grid-template-columns: 132px minmax(0, 1fr); }
+/* the marks are taller than a line: they reach out of it, so that the names stand on the line of "Members" */
+.plain-members { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-block: -2px; }
+.plain-org > .card-head .avatar { border-radius: var(--r-tile); }
+.plain-members li { display: inline-flex; align-items: center; gap: 8px; }
+.plain-root { font-weight: 600; }
+.plain-key-help { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.plain-key-body { display: flex; align-items: center; gap: var(--s3) var(--s4); padding: 13px var(--s4); }
+.plain-key-text { flex: 1; min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.plain-forget-key { display: grid; gap: 2px; }
+
+/* ---- Connect a repository: the fields and the checks */
+.plain-connect { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+.plain-connect-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.plain-connect-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.plain-check { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px var(--s4); min-height: 58px; }
+.plain-check + .plain-check { border-top: 1px solid var(--line-soft); }
+.plain-check-state { font-size: var(--fs-small); font-weight: var(--w-medium); }
+.plain-check.is-waiting { color: var(--ink-3); }
+.plain-check.is-waiting .stage-n { color: var(--ink-3); border-color: var(--line); background: none; }
+.plain-check.is-done .stage-n { color: var(--green); }
+.plain-check.is-running { background: var(--blue-wash); }
+.plain-check.is-failed .stage-n { color: var(--red); border-color: var(--red); }
+.plain-check.is-failed .plain-check-state, .plain-check-why { color: var(--red); }
+.plain-check-why { font-size: var(--fs-small); line-height: var(--lh-small); overflow-wrap: anywhere; }
+
+/* ---- the pages that hold one message */
+.plain-stop { background: none; border: 0; min-height: min(560px, 70vh); }
+.plain-stop { grid-template-columns: minmax(0, 1fr); }
+.plain-stop h1 { overflow-wrap: anywhere; max-width: 100%; font-size: 26px; line-height: 32px; }
+.bare-main > .plain-stop { min-height: 100vh; }
+
+/* ---- sign in: the form on the sheet; the other half is pages/signin.css */
+.plain-login { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; }
+.plain-login-half { display: grid; place-items: center; padding: 88px var(--s6) 64px; }
+.plain-login-in { width: 100%; max-width: 320px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+.plain-login-in h1 { font-size: 26px; line-height: 32px; margin-bottom: 6px; }
+.plain-login-in .form { display: grid; gap: var(--s4); }
+.plain-login-in .input { background: var(--block); }
+/* a field the browser has filled keeps the page's colours */
+.plain-login-in .input:autofill { -webkit-text-fill-color: var(--ink); caret-color: var(--ink); box-shadow: inset 0 0 0 40px var(--block); }
+/* a refusal: close to the field it is about, which stays red while the cursor is in it */
+.plain-login-in .input[aria-invalid]:focus { outline-color: var(--red); border-color: var(--red); }
+.plain-login-in .form-row + .plain-login-said { margin-top: -8px; }
+.plain-login-in .btn { width: 100%; }
+.plain-login-in .form-actions { margin-top: 4px; }
+.plain-login-swap .btn { height: auto; min-height: 30px; padding-block: 5px; line-height: 18px; white-space: normal; text-align: center; overflow-wrap: anywhere; color: var(--ink-2); }
+.plain-login-demo { margin-top: var(--s1); }
+@media (pointer: coarse) { .plain-login-in .input { font-size: 16px; } }   /* under 16 px a phone zooms in on the field */
+@media (max-width: 480px) { .plain-login-half { padding-inline: 22px; } .plain-login-in { max-width: none; } }
+
+@media (max-width: 1100px) { .plain-connect-split { grid-template-columns: minmax(0, 1fr); } .plain-docs { grid-template-columns: 160px minmax(0, 1fr); gap: var(--s10); } }
+@media (max-width: 820px) {
+  .plain-login { grid-template-columns: minmax(0, 1fr); }
+  .plain-docs { grid-template-columns: minmax(0, 1fr); gap: var(--s8); padding-top: 0; }
+  /* one column: the title and its lead, then the contents, then the rest */
+  .plain-docs { gap: 0; }
+  .plain-article { display: contents; }
+  .plain-open { order: -2; }
+  .plain-toc { position: static; order: -1; padding: 0 0 36px; }
+  .plain-orgs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .plain-orgs .kv { grid-template-columns: minmax(0, 1fr); }
+  .plain-orgs .plain-members { margin-block: 3px 2px; }
+  /* a line of its own: its menu opens to the right, inside the window */
+  .plain-filter-plan { flex-basis: 100%; margin-left: 0; }
+  .plain-filter-plan .menu-pop { left: 0; right: auto; max-width: min(320px, calc(100vw - 72px)); }
+  .plain-connect-pair { grid-template-columns: minmax(0, 1fr); }
+  .plain-open h1 { font-size: 36px; line-height: 42px; }
+  .plain-open-lead { font-size: 19px; line-height: 29px; }
+  .plain-article { font-size: 16px; line-height: 27px; }
+  .plain-topic { padding-top: 48px; scroll-margin-top: -36px; }
+  .plain-drawing { grid-template-columns: minmax(0, 1fr); }
+  .plain-drawing li, .plain-drawing li:first-child { padding: 16px 0 18px; }
+  .plain-drawing li + li { border-left: 0; border-top: 1px solid var(--line); }
+  .plain-drawing li + li::before { left: 6px; top: -5px; transform: rotate(135deg); }
+  .plain-key-body { flex-wrap: wrap; }
+}

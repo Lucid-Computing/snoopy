@@ -21,8 +21,10 @@
   }
   function tell(text, error = false) {
     status.hidden = !text;
-    status.textContent = text;
-    status.className = error ? "form-message error" : "text-muted";
+    const words = document.createElement("span");
+    words.textContent = text;
+    words.className = error ? "mark mark--bad" : "q";
+    status.replaceChildren(words);
   }
   function message(role, text) {
     const entry = document.createElement("div");
@@ -54,13 +56,20 @@
     input.disabled = busy || !ready;
     form.setAttribute("aria-busy", String(busy));
     byId("chat-stop").hidden = mode !== "chat";
-    byId("chat-send").textContent = mode === "chat" ? "Thinking…" : "Send";
+    byId("chat-send").textContent = mode === "chat" ? "Thinking" : "Send";
     byId("chat-thinking").hidden = mode !== "chat";
     updateStarters();
+  }
+  // One black button at a time: Apply while a proposal can be applied, Send otherwise.
+  function weigh() {
+    const send = byId("chat-send"), apply = Boolean(proposal);
+    send.classList.toggle("btn--primary", !apply);
+    send.classList.toggle("btn--ghost", apply);
   }
   function clearProposal() {
     candidate = proposal = null;
     preview.hidden = true;
+    weigh();
     byId("chat-files").replaceChildren();
   }
   function renderProposal(data) {
@@ -69,23 +78,26 @@
     if (!data.candidate && !data.validation_error) return; // A conversational reply keeps the proposal.
     proposal = data.proposal || null;
     preview.hidden = false;
+    weigh();
     byId("chat-summary").textContent = data.message;
     const validation = byId("chat-validation");
-    validation.textContent = proposal
-      ? "Structure checked: schema, bundle and code restrictions pass. Behavioral evaluation has not run; classifier correctness is not established. Applying clears prior evaluation results."
-      : "Structure check failed: " + data.validation_error + ". Revise this proposal before applying. Behavioral evaluation has not run.";
-    validation.className = proposal ? "form-message" : "form-message error";
+    const lead = document.createElement("span");
+    lead.className = "mark mark--bad";
+    lead.textContent = "Structure check failed:";
+    if (proposal) validation.textContent =
+      "Structure checked: schema, bundle and code restrictions pass. Behavioral evaluation has not run; classifier correctness is not established. Applying clears prior evaluation results.";
+    else validation.replaceChildren(lead, " " + data.validation_error + ". Revise this proposal before applying. Behavioral evaluation has not run.");
     const files = byId("chat-files");
     files.replaceChildren();
     const changes = proposal ? proposal.changes : (candidate ? candidate.changes : []);
     byId("chat-file-count").textContent = `${changes.length} changed file${changes.length === 1 ? "" : "s"}`;
-    byId("chat-file-list").textContent = changes.map(c => c.path).join(" · ");
+    byId("chat-file-list").textContent = changes.map(c => c.path).join(", ");
     for (const [index, change] of changes.entries()) {
       const details = document.createElement("details"), summary = document.createElement("summary");
-      details.className = "chat-file";
+      details.className = "fold chat-file";
       details.open = index === 0;
       summary.textContent = change.path;
-      if (change.diff) summary.textContent += `  (+${change.added} / −${change.removed})`;
+      if (change.diff) summary.textContent += `  (+${change.added} / -${change.removed})`;
       details.append(summary);
       const pre = document.createElement("pre");
       pre.className = "cmd chat-diff";
@@ -193,7 +205,7 @@
   byId("chat-apply").addEventListener("click", async () => {
     if (!proposal || busy) return;
     pending("apply");
-    tell("Rechecking structure and saving your draft…");
+    tell("Rechecking structure and saving your draft");
     try {
       const data = await request("/apply", {files: proposal.files, base_digest: proposal.base_digest});
       action(`Proposal applied to the draft (${data.digest}). It has not been deployed.`);
@@ -216,8 +228,12 @@
   window.addEventListener("beforeunload", event => {
     if (dirty()) { event.preventDefault(); event.returnValue = ""; }
   });
-  byId("chat-reset").addEventListener("click", () => {
-    if (busy || (dirty() && !window.confirm("Start a new chat? This clears the conversation, typed message and unapplied proposal. Saved draft changes are kept."))) return;
+  byId("chat-reset").addEventListener("click", async () => {
+    if (busy) return;
+    const text = "This clears the conversation, typed message and unapplied proposal. Saved draft changes are kept.";
+    if (dirty() && !(await (window.AiabConfirm
+      ? window.AiabConfirm({title: "Start a new chat?", text, label: "Start a new chat", tone: "danger"})
+      : window.confirm("Start a new chat? " + text)))) return;
     history = []; events = []; retryEntry = null;
     log.replaceChildren();
     clearProposal(); tell(""); backup("");

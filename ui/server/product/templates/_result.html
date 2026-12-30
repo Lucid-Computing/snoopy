@@ -1,0 +1,80 @@
+{# What a run gave: its output, or why there is none, and its record.
+
+       {% import "_result.html" as res with context %}
+       {{ res.output(page.output) }}     o: views.RunOutput
+       {{ res.failed(page.failed) }}     f: views.RunFailed
+       {{ res.record(page) }}            page: views.RunPage
+
+   output   the released values, at the block's full width: the field's name behind its
+            square, the value exactly as it was released, large, its meaning in the lab's
+            words, its type. Four values or more are a table. Amber is for what a box released
+            and this server verified, and for nothing else: the values of a simulated run have
+            a hollow grey square and are marked "Sample values" beside the title.
+   failed   no result: what happened, what came out, what to do. The values of a report whose
+            signature could not be verified stand under a red line, never in amber.
+   record   ids, times, signatures and the plan digest, as a list of facts.
+
+   Styles: the kit's (output, figs, table, kv) and assets/product/pages/run.css. #}
+{% import "_ui.html" as ui with context %}
+
+{% macro _values(figures, released) -%}
+<div class="table-wrap">
+<table class="table run-values">
+<thead><tr><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Type</th><th scope="col">Meaning</th></tr></thead>
+<tbody>
+{% for f in figures %}
+<tr><th scope="row">{{ ui.out(f.name, not released) }}</th><td class="run-v{% if f.text|length > 24 %} is-long{% endif %}">{{ f.text }}{% if f.released_as %}<small class="sub">{{ f.released_as }}</small>{% endif %}</td><td class="run-type">{{ f.type }}</td><td class="t-2">{% if f.has_meaning %}{{ f.meaning }}{% endif %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{%- endmacro %}
+
+{# Three values at most stand side by side; more, or a long one, are a table. #}
+{% macro _figures(figures, released) -%}
+{% set long = figures|map(attribute="text")|map("length")|max > 24 if figures else False %}
+{% if figures|length > 3 or long %}{{ _values(figures, released) }}
+{% else %}{{ ui.figs(figures, not released) }}{% endif %}
+{%- endmacro %}
+
+{% macro output(o) -%}
+<section class="card run-output{% if o.released %} is-released{% endif %}" aria-labelledby="run-output-title">
+<header class="card-head">
+<h2 class="t-section" id="run-output-title">Output</h2>{{ ui.info(o.help) }}
+{% if o.sample %}{{ ui.simulated(o.sample) }}{% endif %}
+<span class="head-end">{{ ui.help(o.limits) }}</span>
+</header>
+{% if o.alert %}<p class="run-alert" role="alert">{{ ui.icon("alert") }}<span>{{ o.alert }}</span></p>{% endif %}
+{{ _figures(o.figures, o.released) }}
+<div class="card-foot run-line">{% if o.released %}{{ ui.leaving(o.line) }}{% else %}<span>{{ o.line }}</span>{% endif %}{% if o.verified %}<span class="run-line-verified end">{{ ui.icon("check") }}{{ o.verified }}</span>{% endif %}</div>
+</section>
+{%- endmacro %}
+
+{% macro failed(f) -%}
+<section class="card run-failed" aria-labelledby="run-failed-title">
+<header class="card-head"><h2 class="t-section" id="run-failed-title">{{ f.title }}</h2></header>
+<dl class="kv run-failed-facts">
+<dt>What happened</dt><dd><span class="is-bad">{{ f.happened }}</span>{% if f.code %}<code class="t-3">{{ f.code }}</code>{% endif %}</dd>
+<dt>What came out</dt><dd><span>{{ f.came_out }}</span></dd>
+<dt>What to do</dt><dd><span>{{ f.to_do }}</span></dd>
+</dl>
+{% if f.unverified %}
+<p class="run-alert" role="alert">{{ ui.icon("alert") }}<span>{{ f.unverified }}</span></p>
+{% if f.figures %}{{ _values(f.figures, False) }}{% endif %}
+{% endif %}
+</section>
+{%- endmacro %}
+
+{% macro record(page) -%}
+<section class="card run-record" aria-labelledby="run-record-title">
+<header class="card-head"><h2 class="t-section" id="run-record-title">Record</h2></header>
+<dl class="kv">
+<dt>Version</dt><dd>{{ ui.obj(page.head.version) }}</dd>
+{% for row in page.details %}
+<dt>{{ row.label }}</dt>
+<dd>{% for value in row["values"] %}{% if row.code %}<code>{{ value }}</code>{% else %}<span>{{ value }}</span>{% endif %}{% endfor %}{% if row.note %}<span class="sub">{{ row.note }}</span>{% endif %}</dd>
+{% endfor %}
+<dt>Plan digest</dt><dd><span class="digest-row">{{ ui.digest(page.digest, id="run-digest") }}{{ ui.action(page.copy_digest, small=True) }}</span></dd>
+</dl>
+</section>
+{%- endmacro %}

@@ -538,6 +538,11 @@ def load_run(settings: Settings, run_id: str) -> dict | None:
     return state
 
 
+def frozen_plan(settings: Settings, state: dict) -> dict | None:
+    """The plan a run sent, from the copy in its folder; None when it does not load."""
+    return _plan(settings.runs_dir / state["id"] / "plan")
+
+
 def list_runs(settings: Settings) -> list[dict]:
     if not settings.runs_dir.is_dir():
         return []

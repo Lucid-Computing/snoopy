@@ -1,0 +1,190 @@
+/* Snoopy, the product: the review of one version (templates/version.html and its partials).
+   Needs tokens.css, base.css, parts.css, code.css. Classes start with "ver-". */
+
+/* ---------------------------------------------------------------- the header */
+.ver-subject { color: var(--ink); overflow-wrap: anywhere; }
+.ver-band-status { color: var(--ink-2); overflow-wrap: anywhere; }
+.ver-strip { align-items: stretch; }
+.ver-strip > dl { margin: 0; padding: 12px 20px 13px; border-right: 1px solid var(--line); min-width: 0; }
+.ver-strip > dl:first-child { padding-left: var(--s4); }
+/* the signatures keep their width; what does not fit beside them goes to a line of its own, whose
+   top edge lies on that of the strip while there is one line */
+.ver-strip > .ver-signs { flex: 999 1 320px; min-width: 240px; border-right: 0; }
+.ver-head-signs { display: flex; align-items: center; gap: 10px; }
+.ver-head-signs > span { min-width: 0; font-weight: var(--w-regular); }
+.ver-sign-one { display: block; font-size: var(--fs-small); line-height: 18px; }
+.ver-strip > .ver-strip-end { flex: 1 1 auto; display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s4); margin-top: -1px; padding: 10px var(--s4); border: 0; border-top: 1px solid var(--line); }
+.ver-notices { display: grid; gap: var(--s2); }
+/* what can be done goes under the sentence when both do not fit */
+.ver-notices > .notice { flex-wrap: wrap; }
+.ver-notices .notice-main { flex: 1 1 260px; }
+.ver-notice-end { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s3); margin: -4px 0; min-height: 28px; }
+.ver-notice-end:empty { display: none; }
+
+/* ---------------------------------------------------------------- the request for changes */
+.ver-request > .card-head > .ico, .ver-request-ended .ico { color: var(--ink-2); }
+.ver-request-text { display: grid; gap: 10px; padding: 14px var(--s4); }
+.ver-request-quote { margin: 0; max-width: 80ch; display: grid; gap: 8px; overflow-wrap: anywhere; }
+.ver-request-open { display: flex; align-items: center; gap: 8px; font-size: var(--fs-small); color: var(--ink-2); }
+.ver-request-todo { flex: 1 1 320px; min-width: 0; }
+.ver-request-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px var(--s3); }
+.check-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--s3); }
+
+/* ---------------------------------------------------------------- what changes */
+/* the list of versions may be longer than this block: it is not cut */
+.ver-what:has(.picker[open]) { overflow: visible; }
+.ver-what:has(.picker[open]) > .card-head { border-radius: calc(var(--r-block) - 1px) calc(var(--r-block) - 1px) 0 0; }
+.ver-compared { display: flex; align-items: center; gap: 4px var(--s3); min-width: 0; }
+.ver-what-say { padding: 12px var(--s4); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px var(--s6); }
+.ver-what-say > p:first-child { flex: 1 1 420px; overflow-wrap: anywhere; }
+.ver-what-bits { display: flex; align-items: center; gap: 2px; font-size: var(--fs-small); color: var(--ink-3); }
+.ver-changes { border-top: 1px solid var(--line-soft); }
+.ver-change { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 0 var(--s3); align-items: baseline; padding: 10px var(--s4); }
+.ver-change + .ver-change { border-top: 1px solid var(--line-soft); }
+.ver-change:target { background: var(--blue-wash); }
+.ver-change-mark { align-self: start; width: 24px; height: 20px; display: grid; place-items: center; color: var(--ink-3); }
+.ver-change-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); overflow-wrap: anywhere; }
+.ver-change-name { font-weight: 500; color: var(--amber-ink); }
+.ver-change-type { font: 400 12px/20px var(--mono); color: var(--ink-3); }
+.ver-change-was { flex-basis: 100%; font-size: var(--fs-small); color: var(--ink-3); }
+.ver-at { grid-column: -2 / -1; justify-self: end; max-width: 44ch; overflow-wrap: anywhere; font: 400 12px/20px var(--mono); color: var(--ink-3); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.ver-at:hover { color: var(--blue-ink); text-decoration-color: currentColor; }
+
+/* ---------------------------------------------------------------- the files, last */
+.ver-code-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px var(--s3); margin-top: var(--s2); }
+.ver-code-lead { flex: 1; min-width: 0; }
+.ver-files { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.ver-plain-form { display: grid; gap: var(--s3); padding: var(--s4); border-top: 1px solid var(--line); background: var(--block); }
+/* review mode: the bar at the foot of the window */
+.ver-bar { position: sticky; bottom: 16px; z-index: 8; display: flex; align-items: center; gap: var(--s3); padding: 10px 12px 10px 16px; background: var(--band); border: 1px solid var(--blue); border-radius: var(--r-block); box-shadow: var(--shadow-float); }
+/* what the keyboard reaches stands clear of the bar, and of the head of its file */
+html:has(.ver-bar) { scroll-padding-bottom: 88px; }
+.ln-btn, .under :is(a, button, summary, textarea) { scroll-margin-top: 40px; }
+.ver-bar > .ico { width: 18px; height: 18px; color: var(--blue-ink); }
+.ver-bar-text { flex: 1; min-width: 0; font-weight: var(--w-name); }
+.ver-bar-acts { display: flex; gap: var(--s2); }
+
+/* ---------------------------------------------------------------- comments and their forms */
+.push { margin-left: auto; }
+.ver-thread-from { padding: 10px 14px 0; }
+.thread-lines { padding: 7px 14px; border-bottom: 1px solid var(--line-soft); font-size: var(--fs-small); line-height: var(--lh-small); font-weight: var(--w-medium); color: var(--ink-3); }
+html:not(.js) .ver-hint-range { display: none; }
+.ver-thread .code { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.ver-thread .code .code-head { min-height: 34px; background: var(--band); }
+.thread-place { min-height: 34px; }
+/* the reply, its button, then what else can be done with the thread */
+.ver-reply { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+@media (max-width: 640px) { .thread-foot { flex-wrap: wrap; } .ver-reply { flex-basis: 100%; } }
+/* a refusal stands over the field: the buttons stay on one line at its foot */
+.ver-reply > .said { order: -1; }
+.thread-reply { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); align-items: end; }
+.thread-reply .textarea { min-height: 28px; padding: 4px 10px; resize: none; font-size: var(--fs-small); line-height: 18px; border-radius: var(--r-tag); }
+.thread-actions > .inline-form .btn, .ver-pending-actions > .inline-form .btn { background: none; border-color: transparent; color: var(--ink-2); }
+.thread-actions > .inline-form .btn:hover, .ver-pending-actions > .inline-form .btn:hover { background: var(--control-hover); color: var(--ink); }
+.ver-folded > summary { width: fit-content; padding: 0 8px; border-radius: var(--r-tag); min-height: 28px; font: 400 var(--fs-small)/18px var(--sans); }
+.ver-folded > summary .ico:nth-child(2) { color: var(--green); }
+.ver-folded > .thread { margin-top: 6px; }
+.ver-pending-actions { align-items: flex-start; flex-wrap: wrap; }
+.ver-edit > summary { list-style: none; }
+.ver-edit > summary::-webkit-details-marker { display: none; }
+.ver-edit[open] { flex: 1 0 100%; }
+/* open: "Delete" stays beside "Edit", and the form takes the width under both */
+@supports selector(::details-content) {
+  .ver-edit[open] { display: contents; }
+  .ver-edit[open]::details-content { order: 1; flex: 1 0 100%; }
+}
+html:not(.js) [data-cancel-edit] { display: none; }
+.ver-edit-form { display: grid; gap: var(--s2); margin-top: var(--s2); }
+.form-actions { display: flex; gap: var(--s2); }
+/* brought into view, a form clears the head of its file */
+.ver-line-form, .ver-edit-form { scroll-margin: 44px 0 8px; }
+.ver-line-form { display: grid; gap: 8px; max-width: 700px; padding: 12px 14px 14px; background: var(--block); border: 1px solid var(--blue); border-radius: var(--r-control); font: 400 var(--fs-body)/var(--lh-body) var(--sans); color: var(--ink); }
+
+/* ---------------------------------------------------------------- tab Discussion: a conversation */
+.ver-talk { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+.entries { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+/* what somebody wrote: the avatar beside a box with a head */
+.entry-box { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 14px; align-items: start; }
+.entry-box > .avatar { width: 32px; height: 32px; margin-top: 5px; font-size: 12px; }
+.entry-card { min-width: 0; background: var(--block); border: 1px solid var(--line); border-radius: var(--r-block); }
+.entry-head { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; min-height: 42px; padding: 8px 10px 8px var(--s4); background: var(--band); border-radius: calc(var(--r-block) - 1px) calc(var(--r-block) - 1px) 0 0; }
+.entry-head:not(:last-child) { border-bottom: 1px solid var(--line); }
+/* the small beak that points at the author */
+.entry-head::before { content: ""; position: absolute; left: -6px; top: 15px; width: 10px; height: 10px; background: var(--band); border: solid var(--line); border-width: 0 0 1px 1px; transform: rotate(45deg); }
+.entry-text { min-width: 0; font-size: inherit; font-weight: var(--w-regular); overflow-wrap: anywhere; }
+.entry-text strong { font-weight: var(--w-strong); }
+.ver-add .entry-text { font-weight: var(--w-name); }
+.entry-head > .pill { margin-left: auto; }
+.entry-body { padding: 14px var(--s4) 16px; }
+.entry-body + .ver-entry-threads { border-top: 1px solid var(--line-soft); }
+.ver-entry-threads { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px var(--s4) var(--s4); }
+.ver-entry-threads .thread, .ver-talk-moved .thread { max-width: none; }
+/* what merely happened: one slim line, its icon under the avatars */
+.entry-event { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; min-height: 24px; padding: 2px 0 2px 46px; color: var(--ink-2); }
+.entry-event .entry-text strong { color: var(--ink); font-weight: var(--w-name); }
+.entry-event .obj { margin-left: 4px; }
+.entry-mark { position: absolute; left: 0; top: 0; width: 32px; height: 24px; display: grid; place-items: center; color: var(--ink-3); }
+.entry-event + .entry-event { margin-top: -6px; }
+.entry-agreed .entry-mark, .entry-signed .entry-mark, .entry-resolved .entry-mark { color: var(--green); }
+.ver-entries-earlier { margin: 4px 0 4px -26px; }
+.ver-talk-none { padding-left: 46px; color: var(--ink-3); }
+.ver-talk-moved, .ver-talk > .ver-closed { margin-left: 46px; }
+.ver-add { margin-top: 4px; }
+.ver-add-in { display: grid; gap: 10px; padding: 12px; }
+.ver-add-foot { display: flex; justify-content: flex-end; }
+.ver-closed > .ico { margin-top: 2px; }
+
+/* ---------------------------------------------------------------- the dialogs */
+.ver-finish, .ver-finish-sign, .ver-sign { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+.ver-finish-pending { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.ver-finish-pending .ico { color: var(--blue-ink); }
+.ver-finish-sign > h3:empty { display: none; }
+.ver-sign-top { display: flex; align-items: center; gap: var(--s3); }
+.ver-sign-under { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.ver-sign-digest { color: var(--ink-3); }
+.ver-sign-seal { color: var(--blue-ink); display: grid; }
+.ver-sign-lines { display: grid; gap: 7px; color: var(--ink-2); }
+.ver-sign-lines li { padding-left: 16px; position: relative; }
+.ver-sign-lines li::before { content: ""; position: absolute; left: 0; top: 8px; width: 5px; height: 1px; background: var(--ink-3); }
+.ver-sign > .plain { border: 1px solid var(--line); border-radius: var(--r-control); background: var(--block); }
+.ver-sign .plain > summary { padding: 0 12px; }
+.ver-sign > .plain > .open-body { padding: 6px 14px 14px; }
+.ver-exact { display: grid; gap: var(--s3); }
+.ver-exact-digest { display: grid; gap: 4px; }
+.ver-exact-bits { display: grid; gap: 6px; justify-items: start; }
+/* the 256 squares of a digest: ones in ink, zeros in grey, to compare with another screen */
+.bits { max-width: 100%; height: auto; }
+.bits .b0 { fill: var(--line-strong); }
+.bits .b1 { fill: var(--ink); }
+.ver-exact-acts { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ver-exact-check > summary { padding: 0; }
+.ver-exact-check .open-body { padding: 6px 0 0; }
+
+@media (max-width: 1100px) {
+  .ver-strip > .ver-strip-end { width: 100%; }
+}
+@media (max-width: 860px) {
+  .ver-change { grid-template-columns: 24px minmax(0, 1fr) auto; }
+  .ver-at { grid-column: 2; justify-self: start; min-width: 0; max-width: none; }
+}
+@media (max-width: 640px) {
+  .ver-notice-end { flex-basis: 100%; margin: 0; padding-left: 27px; }
+  .entry-box { grid-template-columns: minmax(0, 1fr); }
+  .entry-box > .avatar { display: none; }
+  .entry-head::before { display: none; }
+  .entry-event { display: grid; grid-template-columns: minmax(0, 1fr); padding-left: 28px; }
+  .entry-event > .pill { justify-self: start; }
+  .entry-event > .entry-mark { width: 18px; }
+  .ver-talk-moved, .ver-talk > .ver-closed { margin-left: 0; }
+  .ver-talk-none { padding-left: 0; }
+  .ver-entry-threads { padding: 10px; }
+  .ver-entries-earlier { margin-left: -26px; }
+  .ver-strip { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .ver-strip > dl, .ver-strip > dl:first-child { padding: 10px var(--s4); border-right: 0; border-bottom: 1px solid var(--line); }
+  .ver-code-lead { order: 3; flex-basis: 100%; }
+  .ver-code-top > .filter-row { margin-left: auto; }
+  html:has(.ver-bar) { scroll-padding-bottom: 128px; }
+  .ver-bar { flex-wrap: wrap; bottom: 8px; }
+  .ver-bar-acts { width: 100%; }
+  .ver-compared { flex-wrap: wrap; margin-left: 0; }
+}

@@ -9,15 +9,20 @@ import { nodeById, outputPort, splitRef } from "./ports";
 import { describeNode, type NodeShape } from "./shape";
 import type { Issue, Layout, Plan, PlanNode, PortType } from "./types";
 import { type Result, validatePlan } from "./validate";
+import { portsSwapped } from "./view";
 
 /** Target handle on dynamic-input nodes that creates a new named input when connected. */
 export const NEW_INPUT = "__new__";
 
-/** `io` is what the card shows for ports: inputs with the type each receives, the output and its shape. */
-export type FlowNodeData = { node: PlanNode; issues: Issue[]; io: NodeShape };
+/**
+ * `io` is what the card shows for ports: inputs with the type each receives, the output and
+ * its shape. `swapped`: B is drawn left of A. `look` is how the diagram shows the block now:
+ * off the path of the chosen block, or unable to take the connection being drawn.
+ */
+export type FlowNodeData = { node: PlanNode; issues: Issue[]; io: NodeShape; swapped?: boolean; look?: "aside" | "refuses" };
 export type FlowNode = Node<FlowNodeData, PlanNode["type"]>;
 /** `type` is what the edge carries (the source output type), null if the reference does not resolve. */
-export type FlowEdgeData = { invalid: boolean; type: PortType | null };
+export type FlowEdgeData = { invalid: boolean; type: PortType | null; onRemove?: () => void };
 export type FlowEdge = Edge<FlowEdgeData>;
 
 export function planToFlow(
@@ -30,7 +35,12 @@ export function planToFlow(
     id: n.id,
     type: n.type,
     position: layout[n.id] ?? { x: 0, y: 0 },
-    data: { node: n, issues: issues.filter((i) => i.nodeId === n.id), io: describeNode(plan, n) },
+    data: {
+      node: n,
+      issues: issues.filter((i) => i.nodeId === n.id),
+      io: describeNode(plan, n),
+      swapped: n.type === "combine_logs" && portsSwapped(n.inputs, layout),
+    },
   }));
   const byId = nodeById(plan);
   const edges: FlowEdge[] = plan.nodes.flatMap((n) =>
@@ -45,7 +55,6 @@ export function planToFlow(
         sourceHandle: port,
         target: n.id,
         targetHandle: name,
-        label: port === name ? name : `${port} → ${name}`,
         data: { invalid, type: out && out.name === port ? out.type : null },
       };
     }),

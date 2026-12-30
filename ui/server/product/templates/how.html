@@ -1,0 +1,46 @@
+{# How it works: an article, the documentation of the product on one page. page: views.HowPage.
+   It is read, not worked in, so it has no blocks: one column of text at a reading size, plain
+   headings, a list of the contents beside it, and one figure: what goes in, the box, what
+   comes out. The help panel shows one of these sections (help.html); the page shows them all.
+
+   Nothing here leads away: the list at the left moves inside the page. The command has a
+   copy button.
+   Ids: each section has its topic's key (#seal, #box), each word its own (#bits), a stage
+   "stage-<n>", so that a help link without a script lands on its place. page.old_ids gives
+   empty anchors for the addresses of the first round. #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% from "_topic.html" import topic with context %}
+{% block head %}<link rel="stylesheet" href="{{ asset("pages/simple.css") }}">
+<link rel="stylesheet" href="{{ asset("pages/help.css") }}">{% endblock %}
+
+{% block content %}
+{{ ui.message(message) }}
+
+<div class="plain-docs">
+<nav class="plain-toc" aria-label="On this page">
+<p class="plain-toc-name">On this page</p>
+<ol>
+{% for t in page.topics %}<li><a href="#{{ t.key }}">{{ t.title }}</a></li>
+{% endfor %}
+</ol>
+</nav>
+<article class="plain-article">
+<header class="plain-open">
+<h1>How it works</h1>
+<p class="plain-open-lead">{{ page.lead }}</p>
+</header>
+<ol class="plain-drawing" aria-label="What goes in and what comes out">
+<li>{{ ui.icon("data", 20) }}<p><strong>In</strong>{{ page.captions[0] }}</p></li>
+<li class="is-box">{{ ui.icon("box", 20) }}<p><strong>The box</strong>{{ page.captions[1] }}</p></li>
+<li>{{ ui.icon("leaves", 20) }}<p><strong>Out {{ ui.hd() }}</strong>{{ page.captions[2] }}</p></li>
+</ol>
+{% for t in page.topics %}
+<section class="plain-topic" id="{{ t.key }}" aria-labelledby="topic-{{ loop.index }}">
+<h2 id="topic-{{ loop.index }}">{{ t.title }}</h2>
+{{ topic(t, heading=0, wide=True, anchors=page.old_ids) }}
+</section>
+{% endfor %}
+</article>
+</div>
+{% endblock %}

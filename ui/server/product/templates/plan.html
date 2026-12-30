@@ -1,0 +1,45 @@
+{# A plan, tab Plan: the plan at one version, read like a repository.
+
+   page: views.PlanPage. Above the explorer, one line for what is new: the commit that did not
+   build (lab), the proposed version, each with the way to it. Then the explorer (_works.html):
+   at the left the data in, the steps, the values out and the files; at the right the selected
+   one. For the lab, one line under it says how the plan is changed.
+
+   Live regions: plan-head (the header), plan-lines. The explorer is not one: a version never
+   changes. Script: pages/works.js swaps the right pane in place; without it each item is a
+   link to ?item=<key>. #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% from "_planhead.html" import plan_head with context %}
+{% from "_works.html" import explorer with context %}
+{% block head %}
+<link rel="stylesheet" href="{{ asset("pages/plan.css") }}">
+<link rel="stylesheet" href="{{ asset("pages/works.css") }}">
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset("pages/works.js") }}" defer></script>
+{% endblock %}
+
+{% block content %}
+{{ plan_head(page.head, message) }}
+
+<div class="plan-lines" id="plan-lines" data-live{% if not page.lines %} hidden{% endif %}>
+{% for l in page.lines %}
+<div class="notice leads plan-line plan-line-{{ l.tone }}" id="{{ l.key }}">
+{{ ui.icon("alert" if l.tone == "bad" else "pull") }}
+<p class="notice-main">{{ l.text }}</p>
+{% if l.obj %}{{ ui.obj(l.obj, block=True) }}{% endif %}
+</div>
+{% endfor %}
+</div>
+
+{% if page.explorer %}
+{{ explorer(page.explorer) }}
+{% elif page.problem %}
+<p class="notice notice-bad plan-problem">{{ ui.icon("alert") }}<span>{{ page.problem }}</span></p>
+{% endif %}
+
+{% if page.change_note %}
+<p class="plan-change">{{ ui.icon("repo") }}<span>{{ page.change_note }}</span></p>
+{% endif %}
+{% endblock %}

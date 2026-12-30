@@ -12,6 +12,11 @@
     button.setAttribute("aria-haspopup", "listbox");
     button.setAttribute("aria-expanded", "false");
     if (select.id) { button.id = select.id + "-button"; }
+    button.disabled = select.disabled;
+    // Its name is the select's: aria-label, or its <label> (a click on which opens this one).
+    var label = select.labels && select.labels[0];
+    var name = select.getAttribute("aria-label") || (label ? label.textContent.trim() : "");
+    if (label && button.id && label.htmlFor === select.id) label.htmlFor = button.id;
     var value = document.createElement("span");
     value.className = "sel-value";
     var caret = document.createElement("span");
@@ -27,6 +32,8 @@
     function show() {
       var chosen = select.options[select.selectedIndex];
       value.textContent = chosen ? chosen.textContent : "";
+      if (name) button.setAttribute("aria-label", name + ": " + value.textContent.trim());
+      button.disabled = select.disabled;
       Array.prototype.forEach.call(list.children, function (li, k) {
         li.firstChild.classList.toggle("on", k === select.selectedIndex);
         li.setAttribute("aria-selected", k === select.selectedIndex ? "true" : "false");
@@ -36,6 +43,20 @@
       list.hidden = true;
       box.classList.remove("is-open");
       button.setAttribute("aria-expanded", "false");
+    }
+    function open() {
+      list.hidden = false;
+      box.classList.add("is-open");
+      box.classList.remove("sel--up");
+      button.setAttribute("aria-expanded", "true");
+      // Upwards when the list would leave the window and there is room above.
+      var need = list.getBoundingClientRect(), at = button.getBoundingClientRect();
+      if (need.bottom > window.innerHeight - 8 && at.top - need.height > 8) box.classList.add("sel--up");
+      go(select.selectedIndex);
+    }
+    function go(k) {
+      var li = list.children[Math.max(0, Math.min(k, list.children.length - 1))];
+      if (li) li.firstChild.focus();
     }
     function fill() {
       list.textContent = "";
@@ -47,6 +68,7 @@
         item.textContent = option.textContent;
         item.addEventListener("click", function () {
           close();
+          button.focus();
           if (select.selectedIndex === k) return;
           select.selectedIndex = k;
           show();
@@ -65,14 +87,20 @@
       if (names() !== filled) { filled = names(); fill(); }
       show();
     };
-    button.addEventListener("click", function () {
-      var open = list.hidden;
-      list.hidden = !open;
-      box.classList.toggle("is-open", open);
-      button.setAttribute("aria-expanded", open ? "true" : "false");
+    button.addEventListener("click", function () { if (list.hidden) open(); else close(); });
+    // The arrows, Home and End move in the list; Escape closes it and gives the focus back.
+    box.addEventListener("keydown", function (e) {
+      if (list.hidden) {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(); }
+        return;
+      }
+      var at = Array.prototype.indexOf.call(list.children, document.activeElement && document.activeElement.parentNode);
+      var to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: list.children.length - 1 }[e.key];
+      if (to !== undefined) { e.preventDefault(); go(to); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); button.focus(); }
+      else if (e.key === "Tab") close();
     });
     document.addEventListener("mousedown", function (e) { if (!box.contains(e.target)) close(); });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
     select.addEventListener("change", show);
     box.appendChild(button);
     box.appendChild(list);

@@ -1,0 +1,28 @@
+{# Why a build, or the box, refused a plan: each reason with its place, what was wrong, the
+   rule it broke and the lines, with the line it names marked. For the page of a commit that
+   did not build and for Connect.
+
+       {% from "_reasons.html" import reasons with context %}
+       {{ reasons(page.reasons) }}
+
+   found: tuple of views.Reason(place, message, rule, code, excerpt). Its rules (.reason) are in
+   pages/plan.css: a page that draws it links that sheet. Put it under an h2. #}
+{% import "_ui.html" as ui with context %}
+
+{% macro reasons(found) -%}
+{% if found %}
+<ol class="reasons">
+{% for r in found %}
+<li class="reason">
+<div class="reason-head">
+{{ ui.icon("alert") }}
+<div class="row-main"><h3 class="reason-name">{{ r.message }}</h3>{% if r.place %}<code class="reason-place">{{ r.place }}</code>{% endif %}</div>
+{% if r.code %}<code class="t-3">{{ r.code }}</code>{% endif %}
+</div>
+{% if r.rule %}<p class="t-2 reason-rule">{{ r.rule }}</p>{% endif %}
+{% if r.excerpt %}{{ ui.excerpt(r.excerpt) }}{% endif %}
+</li>
+{% endfor %}
+</ol>
+{% endif %}
+{%- endmacro %}

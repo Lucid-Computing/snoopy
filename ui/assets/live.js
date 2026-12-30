@@ -6,9 +6,10 @@
 // This script fetches a fresh copy in the background, prepares it off screen and changes
 // only the parts of <main> that differ, in one step, so a person watching sees the new
 // state and nothing else: no reload, no jump of the scroll, no fold closing. A copy that is
-// the same as the last one touches nothing. When the fresh copy carries no live meta the
+// the same as the last one touches nothing. The page's title, which names the browser tab,
+// follows the copy too. When the fresh copy carries no live meta the
 // page is finished and the script stops. It waits while the tab is hidden, while a dialog,
-// a dropdown or the busy overlay is open and while the user is typing in the page. When the
+// a dropdown, a menu or the busy overlay is open and while the user is typing in the page. When the
 // server does not answer, the page stays as it is and, after a few tries, a small steady
 // note says so.
 //
@@ -108,7 +109,12 @@
     return writes - before;
   }
 
-  var api = { update: update };
+  /** Name the browser tab as the fresh copy does: "Running" must not outlive the run. */
+  function rename(document, title) {
+    if (title && document.title !== title) document.title = title;
+  }
+
+  var api = { update: update, rename: rename };
   if (typeof module !== "undefined" && module.exports) module.exports = api;  // the node test
   root.AiabLive = api;
 
@@ -124,7 +130,7 @@
   function busy() {
     var active = document.activeElement;
     if (active && main.contains(active) && active.matches("input, textarea, select, [contenteditable]")) return true;
-    if (document.querySelector("dialog[open], .sel.is-open")) return true;
+    if (document.querySelector("dialog[open], .sel.is-open, details.menu[open]")) return true;
     var overlay = document.getElementById("busy");
     return !!(overlay && !overlay.hidden);
   }
@@ -183,7 +189,7 @@
     if (document.hidden || busy()) { schedule(); return; }
     var stop = root.AbortController ? new AbortController() : null;
     var late = stop ? setTimeout(function () { stop.abort(); }, ANSWER_WITHIN) : null;
-    fetch(location.href, {
+    fetch(root.AiabPage || location.href, {  // parts.js takes ?msg= out of the address
       cache: "no-store", credentials: "same-origin", headers: { "X-Live": "1" }, signal: stop ? stop.signal : undefined,
     })
       .then(function (response) {
@@ -202,6 +208,7 @@
         if (!next) throw new Error("no main");
         if (busy()) { schedule(); return; }
         last = html;
+        rename(document, fresh.title);
         if (swap(next)) document.dispatchEvent(new CustomEvent("live:update"));
         if (fresh.querySelector('meta[name="live"]')) schedule(); else done = true;
       })

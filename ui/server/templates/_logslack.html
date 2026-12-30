@@ -1,19 +1,20 @@
-{# The Logs page's detail for a Slack session, by metadata only: who wrote, when, and how
-   long each message is. The text is for the box and is not shown here. Included by
-   logs.html with current, req, keep. #}
-<h2 class="logs-h">{{ current.title }}</h2>
-<p class="logs-sub">{{ current.records | length }} message{% if current.records | length != 1 %}s{% endif %} · started {{ current.started_short }} by {{ current.who }} · session {{ current.id }}</p>
-<table class="table">
-  <thead><tr><th>Who</th><th>When</th><th>Length</th><th></th></tr></thead>
-  <tbody>
-  {% for m in current.records %}
-  <tr id="m-{{ m.ts }}">
-    <td>{{ m.who }}</td>
-    <td class="mono">{{ m.when_short }}</td>
-    <td class="mono">{{ m.text | length }} characters</td>
-    <td class="text-muted">{% if m.thread_ts and m.thread_ts != m.ts %}reply{% endif %}</td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
-<p class="text-muted">The text of this session is not shown here. It is sent sealed to the box, which alone can open it for an agreed audit.</p>
+{# The sheet of a Slack thread, or a channel's day, by metadata only: who wrote, when, and how
+   long each message is. The text is for the box and is not shown here. Included by logs.html
+   with current, detail. #}
+<section class="sec"><div class="sec-name"><h2>Messages</h2><p>A bar is as long as its message.</p></div>
+  <div class="sec-body">
+    <table class="table logs-posts">
+      <caption class="sr">{{ current.records | length | plural("message") }}, oldest first</caption>
+      <colgroup><col class="logs-col-name"><col class="logs-col-{{ "date" if detail.time_form == "day_time_short" else "time" }}"><col></colgroup>
+      <thead><tr><th>Who</th><th>Sent (UTC)</th><th><span class="logs-length-head">Length</span></th></tr></thead>
+      <tbody>
+      {% for p in detail.posts %}
+      <tr id="m-{{ p.post.ts }}"{% if p.answer %} class="is-reply"{% endif %}>
+        <td>{{ p.post.who }}</td>
+        <td class="q">{{ p.post.time | time_tag(detail.time_form) }}</td>
+        <td><div class="logs-length"><span>{{ p.length | plural("character") }}{% if p.answer %}<span class="sr">, reply</span>{% endif %}</span><i><b style="width:{{ "%.1f" | format(p.share) }}%"></b></i></div></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div></section>

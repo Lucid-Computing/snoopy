@@ -1,0 +1,64 @@
+{
+ "schema": "snoopy-review/v1",
+ "n": 3,
+ "opened": "2026-12-28T10:09:00Z",
+ "title": "Count the share over labelled sessions only",
+ "description": "",
+ "author": "Ines Moreau",
+ "base": 2,
+ "versions": [
+  3
+ ],
+ "current": 3,
+ "closed": null,
+ "events": [
+  {
+   "id": "e1",
+   "at": "2026-12-28T10:09:00Z",
+   "kind": "back",
+   "by": null,
+   "n": 3,
+   "replaces": null,
+   "commit": "255d004e6781147fca5361264b95e68b5fea75f6",
+   "author": "Ines Moreau",
+   "thread": null,
+   "party": null,
+   "body": ""
+  },
+  {
+   "id": "e2",
+   "at": "2026-12-28T10:09:00Z",
+   "kind": "comment",
+   "by": {
+    "party": "auditor",
+    "username": "samir",
+    "name": "Samir Haddad"
+   },
+   "n": null,
+   "replaces": null,
+   "commit": null,
+   "author": null,
+   "thread": null,
+   "party": null,
+   "body": "This is the version we read before."
+  },
+  {
+   "id": "e3",
+   "at": "2026-12-28T10:09:30Z",
+   "kind": "request",
+   "by": {
+    "party": "auditor",
+    "username": "samir",
+    "name": "Samir Haddad"
+   },
+   "n": 3,
+   "replaces": null,
+   "commit": null,
+   "author": null,
+   "thread": null,
+   "party": null,
+   "body": "The same remark as before: keep every session in the share."
+  }
+ ],
+ "threads": []
+}

@@ -1,6 +1,8 @@
 """Leaving the editing pages or signing ends an edit lease, so a stale "X is editing"
 never blocks Run."""
 
+import time
+
 from server import app as ui
 from server import editing
 
@@ -44,3 +46,15 @@ def test_clear_drops_any_holder():
     editing.clear("a1")
     assert editing.holder("a1") is None
     editing.clear("a1")  # nothing to drop is fine
+
+
+def test_the_time_it_says_is_utc_like_the_pages_times(monkeypatch):
+    """It was the server's local time, next to pages that say UTC."""
+    monkeypatch.setenv("TZ", "Asia/Tokyo")
+    time.tzset()
+    try:
+        said = editing.describe({"user": "bob", "party": "auditor", "since": 9 * 3600 + 12 * 60})
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+    assert said == "bob (auditor) is editing this agreement since 09:12 UTC"

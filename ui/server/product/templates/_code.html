@@ -1,0 +1,71 @@
+{# A review, the files of the tab Changes: the plan's files as diffs at full width, and the
+   comments on their lines. Included by version.html after _summary.html. code: views.CodeTab.
+
+   A first version shows every file as added. Review mode is a state of this tab, not a place:
+   the bar stays in sight while the reader scrolls, and a new line comment is kept pending.
+   A line number is the button that comments on its line; dragging over the numbers, or a
+   second one with Shift, takes a range.
+
+   Without a script each source file ends with a plain form: line number, the first line of a
+   range if there is one, comment, button.
+   Hooks: data-line, data-file, data-action on a line number (ui.code_lines writes them),
+   <template id="line-form">, [data-comment-form], [data-cancel-comment]: pages/version.js.
+   Styles: pages/version.css. #}
+{% import "_ui.html" as ui with context %}
+{% from "_threads.html" import thread, pending, line_form with context %}
+{% set code = page.code %}
+{% set form = code.form %}
+{% set tab_now = page.head.tabs | selectattr("current") | list %}
+{% set here = tab_now[0].href if tab_now else page.head.tabs[0].href %}
+
+<div class="ver-code-top">
+<h2 class="t-head" id="files-title">Files</h2>
+<p class="t-meta ver-code-lead">{{ code.lead }}{% if code.hint %} <span class="ver-hint">{{ code.hint }}</span> <span class="ver-hint ver-hint-range">Drag, or hold Shift, to take several lines.</span>{% endif %}</p>
+{% if code.filter %}<div class="filter-row">{{ ui.filters(code.filter, "Files shown") }}</div>{% endif %}
+</div>
+
+<div class="ver-files">
+{% set at = namespace(drawn=False) %}
+{% for f in code.files %}
+{% set at.drawn = False %}
+<details class="file ver-file{% if f.kind == "built" %} ver-file-built{% endif %}" id="{{ f.anchor }}"{% if f.open %} open{% endif %}>
+{{ ui.file_bar(f) }}
+{% call(line) ui.code_lines(f.hunks, f.diff, file=f.path, anchor=f.anchor, action=(form.action if form else "")) %}
+{% set refused = form is not none and form.line is not none and form.file == f.path and form.line == line.new %}
+{% if refused %}{% set at.drawn = True %}{% endif %}
+{% if line.threads or line.pending or refused %}
+<div class="under">
+{% for t in line.threads %}{{ thread(t) }}{% endfor %}
+{% for p in line.pending %}{{ pending(p) }}{% endfor %}
+{% if refused %}{{ line_form(form, line.new, "line-comment-" ~ line.new, here) }}{% endif %}
+</div>
+{% endif %}
+{% endcall %}
+{% if form and f.kind == "source" %}
+{# A refused comment on a line that is not drawn comes back here: nothing typed is lost. #}
+{% set again = form.error and form.file == f.path and not at.drawn %}
+<noscript>
+<form class="ver-plain-form" method="post" action="{{ form.action }}">
+<input type="hidden" name="file" value="{{ f.path }}">
+<div class="form-row"><label class="label" for="plain-line-{{ f.anchor }}">Line number</label><input class="input" id="plain-line-{{ f.anchor }}" name="line" type="number" min="1" inputmode="numeric" required{% if again and form.line %} value="{{ form.line }}"{% endif %}></div>
+<div class="form-row"><label class="label" for="plain-first-{{ f.anchor }}">First line, for a comment on several lines</label><input class="input" id="plain-first-{{ f.anchor }}" name="first" type="number" min="1" inputmode="numeric"></div>
+<div class="form-row"><label class="label" for="plain-body-{{ f.anchor }}">Comment on that line</label><textarea class="textarea" id="plain-body-{{ f.anchor }}" name="body" rows="2" required>{% if again %}{{ form.text }}{% endif %}</textarea></div>
+{{ ui.button(form.button) }}
+</form>
+</noscript>
+{% endif %}
+</details>
+{% endfor %}
+</div>
+
+{# Review mode: the bar stays at the foot of the window while the files go by. #}
+{% if code.bar %}
+<div class="ver-bar beam" id="review-bar" role="region" aria-label="Your review">
+{{ ui.icon("review") }}
+{% set told = code.bar.text.rsplit(". ", 1) %}
+<p class="ver-bar-text">{% if told|length == 2 %}{{ told[0] }}. <span class="ver-bar-count">{{ told[1] }}</span>{% else %}{{ code.bar.text }}{% endif %}</p>
+<div class="ver-bar-acts">{{ ui.action(code.bar.discard) }}{{ ui.action(code.bar.finish, main=True) }}</div>
+</div>
+{% endif %}
+
+{% if form %}<template id="line-form">{{ line_form(form, None, "line-comment-new", here, True) }}</template>{% endif %}

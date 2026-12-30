@@ -1,0 +1,41 @@
+{# The title block of one agreement, the same on Plan, Sign and History (DESIGN.md 4.2, 4.3): the way
+   back to Agreements in the margin, the agreement's name as the page's only h1, the plan's own
+   description whole, and the tabs Plan, Sign, History with its count. The tabs touch what follows.
+
+   How to include it, in the page's `top` block, not in `content` (the message goes after it):
+
+     {% block top %}{% with tab = "history" %}{% include "_agreement_head.html" %}{% endwith %}{% endblock %}
+
+   With one group of acts at the right of the title (a .btn, a .btn-row or a form):
+
+     {% block top %}
+     {% set acts %}<a class="btn btn--primary" href="...">Run</a>{% endset %}
+     {% with tab = "plan" %}{% include "_agreement_head.html" %}{% endwith %}
+     {% endblock %}
+
+   Needs:  tab    "plan", "sign" or "history": the tab that is on
+           aid    the agreement's id
+           base   "/a/<id>", the address the tabs start with
+           view   the PlanView (plan_id, description, history), or None when the plan does not
+                  load: then the id is the title and there are no tabs, since only the plan page
+                  can say what is wrong
+   Takes:  acts   markup for the right of the title; leave it unset when there is no act
+
+   Do not use it for the plan a run sent (/runs/<id>/plan): that page may not link to Sign. #}
+{%- from "_icons.html" import icon -%}
+{%- set name = view.plan_id if view else aid -%}
+<div class="head{% if view %} head--tabs{% endif %}">
+  <a class="head-back" href="/agreements">{{ icon("back") }}Agreements</a>
+  <div class="head-body">
+    <div class="head-line"><h1{% if name | length > 28 %} class="is-long"{% endif %}>{{ name }}</h1>{% if acts %}
+      {{ acts }}{% endif %}</div>
+    {% if view %}
+    {% if view.description %}<p class="lead agreement-lead{% if view.description | length > 320 %} agreement-lead--long{% endif %}">{{ view.description }}</p>{% endif %}
+    <nav class="tabs" aria-label="This agreement">
+      <a class="tab{% if tab == "plan" %} on{% endif %}" href="{{ base }}/plan"{% if tab == "plan" %} aria-current="page"{% endif %}>Plan</a>
+      <a class="tab{% if tab == "sign" %} on{% endif %}" href="{{ base }}/sign"{% if tab == "sign" %} aria-current="page"{% endif %}>Sign</a>
+      <a class="tab{% if tab == "history" %} on{% endif %}" href="{{ base }}/history"{% if tab == "history" %} aria-current="page"{% endif %}>History{% if view.history %} <small>{{ view.history | length | number }}</small>{% endif %}</a>
+    </nav>
+    {% endif %}
+  </div>
+</div>

@@ -1,0 +1,25 @@
+{# Runs: every run of every plan, newest first, one table. page: views.RunsPage. A row is one
+   link and opens its run. The picker (two plans or more) filters this page. Live region:
+   runs-list. #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% from "_runrow.html" import runs_table with context %}
+{% block head %}<link rel="stylesheet" href="{{ asset("pages/simple.css") }}">
+<link rel="stylesheet" href="{{ asset("pages/runs.css") }}">{% endblock %}
+
+{% block content %}
+{% if page.plans %}
+{% call ui.page_head("Runs") %}<span class="filter-label">Plan</span>{{ ui.picker(page.plans, "Plan") }}{% endcall %}
+{% else %}{{ ui.page_head("Runs") }}{% endif %}
+{{ ui.message(message) }}
+<div class="stack" id="runs-list" data-live>
+{% if page.runs.rows %}
+{% if page.runs.note %}{{ ui.sim_note(page.runs.note) }}{% endif %}
+<section class="card" aria-label="Runs">
+{{ runs_table(page.runs.rows, names_plan=True) }}
+</section>
+{% elif page.runs.empty %}
+{{ ui.empty(page.runs.empty, mark="runs") }}
+{% endif %}
+</div>
+{% endblock %}

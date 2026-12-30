@@ -1,0 +1,43 @@
+{# A review, the head of the tab Changes: what the version changes, in plain words, one line
+   each. Included by version.html before _code.html. s: views.SummaryTab.
+
+   One sentence, then a short list: the values that leave the box (amber: their name, type and
+   meaning) and the facts that shape them, with a tag only on what is new, changed or removed.
+   A first version lists all it does. Nothing folds: the lines of code behind an item are in
+   the diffs under the list, and its link jumps to them. Styles: pages/version.css. #}
+{% import "_ui.html" as ui with context %}
+{% from "_planhead.html" import info with context %}
+{% set s = page.summary %}
+
+<section class="card ver-what" aria-labelledby="what-title">
+<header class="card-head"><h2 class="t-section" id="what-title">{{ "What it does" if s.first else "What changes" }}</h2>{{ info({"text": "Reading a review", "topic": "review", "entry": ""}) }}
+{% if s.compared %}
+<div class="head-end ver-compared"><span class="t-meta"{% if page.code.compared %} title="{{ page.code.compared }}"{% endif %}>{{ s.compared }}</span>{{ ui.picker(page.code.bases, "Compared with") }}</div>
+{% endif %}
+</header>
+<div class="ver-what-say">
+<p>{{ s.lead }}</p>
+<p class="ver-what-bits"><span>{{ s.bits }}</span>{{ info(s.bits_help) }}</p>
+</div>
+{% if s.values or s.claims %}
+<ul class="ver-changes">
+{% for x in s.values %}
+<li class="ver-change ver-change-out" id="{{ x.key }}">
+<span class="ver-change-mark">{{ ui.hd() }}</span>
+<span class="ver-change-main"><code class="ver-change-name">{{ x.name }}</code><span class="ver-change-type">{{ x.type }}</span>{% if x.has_meaning %}<span class="ver-change-text">{{ x.meaning }}</span>{% endif %}{% if x.was %}<span class="ver-change-was">Was: {{ x.was }}</span>{% endif %}</span>
+{% if x.chip %}{{ ui.chip(x.chip|capitalize, amber=True) }}{% endif %}
+{% if x.out %}<a class="ver-at" href="{{ x.out.href }}">{{ x.out.text }}</a>{% endif %}
+</li>
+{% endfor %}
+{% for c in s.claims %}
+<li class="ver-change" id="claim-{{ c.key }}">
+<span class="ver-change-mark">{{ ui.icon(c.icon) }}</span>
+<span class="ver-change-main"><span class="ver-change-text">{{ c.title }}</span></span>
+{% if c.chip %}{{ ui.chip(c.chip) }}{% endif %}
+{% if c.out %}<a class="ver-at" href="{{ c.out.href }}">{{ c.out.text }}</a>{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% endif %}
+{% if s.unchanged %}<p class="card-foot ver-what-same">{{ s.unchanged }}</p>{% endif %}
+</section>

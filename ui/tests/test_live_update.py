@@ -1,7 +1,8 @@
 """assets/live.js keeps a page that changes by itself up to date without anyone seeing a
 refresh. Its patching is checked in node on a stand-in DOM that counts writes
 (live_update.cjs): a copy that says the same touches nothing, a block that comes or goes
-leaves its neighbours and the reader's folds alone, and what scripts added stays."""
+leaves its neighbours and the reader's folds alone, what scripts added stays, and the browser tab
+is renamed with the page."""
 
 import shutil
 import subprocess

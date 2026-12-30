@@ -1,0 +1,93 @@
+{# The explorer of a plan at one version, for the tab Plan.
+
+       {% from "_works.html" import explorer with context %}
+       {{ explorer(page.explorer) }}
+
+   x: views.Explorer. A narrow list at the left, in the order a run follows: the data that goes
+   in, the steps, the values that leave the box (amber, and only they), then the files. A wide
+   pane at the right: the selected item's few facts, then its code or its part of plan.yaml at
+   full width.
+
+   An item is a link to ?item=<key>: without a script the page is drawn again with that pane.
+   pages/works.js fetches that page and swaps the pane only, so the scroll position and all
+   that is above stay. Nothing opens over the page.
+   Styles: the kit's explorer, and pages/works.css. #}
+{% import "_ui.html" as ui with context %}
+{% from "_planhead.html" import ver, info with context %}
+
+{# A Python file has its own icon; a value that leaves the box has the amber square. #}
+{% macro _item(i) -%}
+{{ ui.explorer_item(i.text, i.href, current=i.current, n=i.n, mark=("file-code" if i.mark == "file" and i.text.endswith(".py") else i.mark), meta=i.meta, mono=i.mono, tone=i.tone) }}
+{%- endmacro %}
+
+{# The lab's words of a model step. A blank line starts a paragraph; lines flow inside one,
+   unless they look like a list or are indented: then they stand as written. #}
+{% macro _said(text) -%}
+<blockquote class="works-said">
+{% for para in text.split("\n\n") %}
+{% set shape = namespace(keep=false) %}
+{% for line in para.split("\n") %}{% if line[:1] in "-*#>|0123456789 \t" %}{% set shape.keep = true %}{% endif %}{% endfor %}
+<p{% if shape.keep %} class="works-pre"{% endif %}>{{ para }}</p>
+{% endfor %}
+</blockquote>
+{%- endmacro %}
+
+{% macro _code(f) -%}
+<div class="code works-code">
+<div class="code-head">{{ ui.icon("file-code" if f.path.endswith(".py") else "file") }}<span class="code-name">{{ f.path }}</span><span class="code-note">{{ f.note }}</span>{% if f.text %}{{ ui.copy(target=f.anchor ~ "-text", label="Copy " ~ f.path) }}{% endif %}{% if f.download %}{{ ui.action(f.download, small=True) }}{% endif %}</div>
+{% if f.text %}<pre id="{{ f.anchor }}-text" hidden>{{ f.text }}</pre>{% endif %}
+{{ ui.code_lines(f.hunks, f.diff) }}
+</div>
+{%- endmacro %}
+
+{% macro _pane(p, x) -%}
+<section class="explorer-pane works-pane" id="explorer-pane" aria-labelledby="pane-title" data-item="{{ p.key }}">
+<header class="works-head">
+<div class="works-head-text">
+<div class="works-title">{% if p.amber %}{{ ui.hd() }}{% endif %}<h2 class="t-head{% if p.mono %} mono{% endif %}" id="pane-title">{{ p.title }}</h2>{% if p.help %}{{ info(p.help) }}{% endif %}</div>
+<p class="t-meta{% if p.amber %} works-amber{% endif %}">{{ p.eyebrow|replace(", python", ", Python") }}</p>
+</div>
+{{ ver(x.n, x.digest) }}
+</header>
+<div class="works-in">
+{% if p.description %}{{ ui.quote(p.description, by=p.described_by or "") }}{% endif %}
+{% if p.facts %}{{ ui.facts(p.facts) }}{% endif %}
+{% if p.instructions %}
+<div class="works-part"><h3 class="works-name">Instructions</h3>{{ _said(p.instructions) }}</div>
+{% endif %}
+{% if p.labels %}
+<div class="works-part">
+<h3 class="works-name">Labels</h3>
+<dl class="kv works-labels">
+{% for f in p.labels %}
+<dt><code>{{ f.label }}</code></dt>
+<dd>{% for value in f.values %}<span>{{ value }}</span>{% endfor %}{% if f.note %}<span class="t-meta">{{ f.note }}</span>{% endif %}</dd>
+{% endfor %}
+</dl>
+</div>
+{% endif %}
+{% if p.examples %}
+<div class="works-part"><h3 class="works-name">Examples</h3>{{ ui.facts(p.examples) }}</div>
+{% endif %}
+{% if p.notes %}
+<ul class="works-notes">
+{% for note in p.notes %}<li>{{ note }}</li>{% endfor %}
+</ul>
+{% endif %}
+{% if p.file %}{{ _code(p.file) }}{% endif %}
+</div>
+</section>
+{%- endmacro %}
+
+{% macro explorer(x) -%}
+<div class="card explorer works" id="explorer" data-explorer>
+<nav class="explorer-list" aria-label="Plan at version {{ x.n }}">
+{% for g in x.groups %}{% if g.items %}
+<p class="explorer-group">{{ g.title }}</p>
+{% for i in g.items %}{{ _item(i) }}
+{% endfor %}
+{% endif %}{% endfor %}
+</nav>
+{{ _pane(x.pane, x) }}
+</div>
+{%- endmacro %}

@@ -1,0 +1,45 @@
+{# Finishing a review: one dialog, two steps at most.
+
+       {% import "_finish.html" as finishing with context %}
+       {{ finishing.finish_dialog(head.finish, close) }}      f: views.FinishDialog
+
+   Step 1 is a real form: an overall comment and one of three outcomes. "Comment" and
+   "Request changes" post it. "Approve and sign" leads to step 2, the signing step of
+   _sign.html, inside the same dialog, with "Back" in place of "Cancel".
+
+   pages/version.js reads data-outcome on the radio cards: it names the button and the field
+   and holds the button back while a needed text is missing. It shows [data-sign-step] in
+   place of [data-finish], and back. Without a script the form posts and the server answers;
+   an approval then says that signing needs a script. Styles: pages/version.css. #}
+{% import "_ui.html" as ui with context %}
+{% from "_sign.html" import sign_box with context %}
+
+{% macro finish_dialog(f, close) %}
+{% set found = f.outcomes | selectattr("key", "equalto", f.chosen) | list %}
+{% set chosen = found[0] if found else f.outcomes[0] %}
+{% set signing_now = f.sign is not none and f.sign.open %}
+{% call ui.dialog("finish", f.title, open=f.open, close=close) %}
+<form class="ver-finish" method="post" action="{{ f.action }}" data-flow data-finish{% if signing_now %} hidden{% endif %}>
+{% if f.pending %}<p class="ver-finish-pending">{{ ui.icon("clock") }}<span>{{ f.pending }}</span></p>{% endif %}
+<div class="form-row">
+<label class="label" for="finish-body" data-finish-label>{{ chosen.label }}</label>
+<textarea class="textarea" id="finish-body" name="body" rows="3">{{ f.text }}</textarea>
+</div>
+<div class="choices ver-outcomes" role="radiogroup" aria-label="Outcome">
+{% for o in f.outcomes %}
+{% call ui.choice("outcome", o.key, checked=(o.key == chosen.key and o.off is none), off=o.off, data_outcome=o.key, data_button=o.button, data_label=o.label, data_needs_text=("1" if o.needs_text else none)) %}
+<strong>{{ o.title }}</strong><span>{{ o.text }}</span>
+{% endcall %}
+{% endfor %}
+</div>
+<p class="said" data-said role="alert" tabindex="-1">{{ f.error or "" }}</p>
+<div class="dialog-actions"><a class="btn btn-ghost" href="{{ close }}" data-close>Cancel</a>{{ ui.button(chosen.button, "main", data_busy="Sending", data_finish_go=True) }}</div>
+</form>
+{% if f.sign %}
+<div class="ver-finish-sign" data-sign-step{% if not signing_now %} hidden{% endif %}>
+<h3 class="t-section" tabindex="-1" data-sign-title>{{ f.sign.title }}</h3>
+{{ sign_box(f.sign, close, back=True, id="finish") }}
+</div>
+{% endif %}
+{% endcall %}
+{% endmacro %}

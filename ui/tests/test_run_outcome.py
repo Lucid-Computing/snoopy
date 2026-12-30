@@ -1,13 +1,14 @@
 import json
 from dataclasses import replace
 
-from jinja2 import Environment, FileSystemLoader
+from fastapi.testclient import TestClient
 
-from server.config import UI_ROOT, load_settings
+from server import app as ui
+from server.config import load_settings
 from server.runs import load_run, outcome
 
 
-def test_old_verified_failure_is_not_an_all_clear(tmp_path):
+def test_old_verified_failure_is_not_an_all_clear(tmp_path, monkeypatch):
     run_id = "20261026T093728Z-aa5894"
     folder = tmp_path / run_id
     folder.mkdir()
@@ -29,11 +30,13 @@ def test_old_verified_failure_is_not_an_all_clear(tmp_path):
         ],
     }
     (folder / "state.json").write_text(json.dumps(state))
-    run = load_run(replace(load_settings(), runs_dir=tmp_path), run_id)
+    settings = replace(load_settings(), runs_dir=tmp_path)
+    run = load_run(settings, run_id)
     assert run["outcome"]["verified"]
-    env = Environment(loader=FileSystemLoader(UI_ROOT / "server/templates"))
-    env.filters["pretty_json"] = str
-    html = env.get_template("run.html").render(run=run)
+    # The page itself, as a signed-in reader gets it.
+    monkeypatch.setattr(ui, "settings", settings)
+    monkeypatch.setattr(ui, "user_of", lambda request: {**state["by"], "username": "lab"})
+    html = TestClient(ui.app).get(f"/runs/{run_id}").text
     assert "Execution failed — no verdict" in html
     assert "not flagged" not in html.lower()
     assert "Finished and verified" not in html

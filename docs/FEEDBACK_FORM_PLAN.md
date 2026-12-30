@@ -1,6 +1,6 @@
 # Feedback in the agreement UI: a form and post-it notes
 
-First written 2026-11-04 as the plan for the form. Updated 2026-11-13 to describe what was built: the form, now with an optional name, and post-it notes left on pages, both reached from a Feedback button at the bottom right of every page. Updated 2026-11-17 after review: authors can delete their notes, notes can go beside the main column, and notifications go to Slack by email instead of a webhook. Scope: the agreement UI in `ui/` (FastAPI and Jinja). The plan builder iframe in `ui/playground/` is out of scope. The form and the notes are part of the page around it, so they work on the plan page too, but a note cannot be placed inside the builder.
+First written 2026-11-04 as the plan for the form. Updated 2026-11-13 to describe what was built: the form, now with an optional name, and post-it notes left on pages, both reached from Feedback in the header of every page (until December 2026 from a button at the bottom right, which the sections below still describe). Updated 2026-11-17 after review: authors can delete their notes, notes can go beside the main column, and notifications go to Slack by email instead of a webhook. Scope: the agreement UI in `ui/` (FastAPI and Jinja). The plan builder iframe in `ui/playground/` is out of scope. The form and the notes are part of the page around it, so they work on the plan page too, but a note cannot be placed inside the builder.
 
 ## Goal
 

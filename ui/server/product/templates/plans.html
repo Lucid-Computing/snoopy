@@ -1,0 +1,25 @@
+{# Plans. page: views.PlansPage. One table: each plan with its state, its version,
+   what leaves the box and when it last changed. A row is one link to the plan. The lab's
+   "Connect a repository" stands in the title row, or in the empty state while there is no
+   plan. Live region: plans-list. #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% from "_plancard.html" import plan_table with context %}
+{% block head %}<link rel="stylesheet" href="{{ asset("pages/simple.css") }}">{% endblock %}
+
+{% block content %}
+{{ ui.page_head("Plans", actions=(page.connect,) if page.connect else ()) }}
+{{ ui.message(message) }}
+{% if page.unreadable %}
+<div class="message message-error" role="alert">{{ ui.icon("alert") }}<div class="message-text"><span>{{ page.unreadable }}</span></div></div>
+{% endif %}
+<div class="stack" id="plans-list" data-live>
+{% if page.cards %}
+<section class="card" aria-label="Plans">
+{{ plan_table(page.cards, full=True) }}
+</section>
+{% elif page.empty %}
+{{ ui.empty(page.empty, mark="plans") }}
+{% endif %}
+</div>
+{% endblock %}

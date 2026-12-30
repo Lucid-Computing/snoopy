@@ -1,0 +1,82 @@
+{# Data: the usage logs this server holds, by source and by month. page: views.DataPage.
+   Counts only. A source belongs to no plan: a run names the one it reads when it starts.
+
+   One block a source: its id and name in the band with its three figures; then its months,
+   newest first, as columns with a line between. A month: its counts, a chart of sessions per
+   day (drawn on the server), its share of the largest month, the runs that covered it (one
+   line each, a link with its arrow) and "New run", which opens New run with the source and
+   the month chosen. An address may name a month (#prod-2026-12). #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% from "_runrow.html" import version_tag with context %}
+{% block head %}
+<link rel="stylesheet" href="{{ asset("pages/data.css") }}">
+{% endblock %}
+
+{% macro _state(row) -%}
+{% set states = {"completed": ("Done", "ok"), "running": ("Running", "now"), "failed": ("Failed", "bad"), "interrupted": ("Interrupted", "bad")} %}
+{% set s = states.get(row.state, ("Done", "ok")) %}
+{{ ui.pill({"text": s[0], "tone": s[1]}) }}
+{%- endmacro %}
+
+{% block content %}
+<header class="head">
+<div class="head-title"><h1 class="t-title">Data {{ ui.info(page.help) }}</h1>{% if page.synthetic %}{{ ui.pill(page.synthetic) }}{% endif %}</div>
+<p class="t-lead">{{ page.lead }}</p>
+</header>
+{{ ui.message(message) }}
+
+<div class="stack">
+{% for source in page.sources %}
+<section class="card data-source" aria-labelledby="source-{{ loop.index }}">
+<header class="data-head">
+<h2 class="data-title" id="source-{{ loop.index }}"><code>{{ source.id }}</code><span>{{ source.label }}</span></h2>
+{% if source.unknown %}
+<p class="t-meta">{{ source.unknown }}</p>
+{% else %}
+<dl class="data-totals">
+<div><dt>Sessions</dt><dd>{{ source.sessions }}</dd></div>
+<div><dt>Records</dt><dd>{{ source.records }}</dd></div>
+{% if source.dates %}<div><dt>First to last record, UTC</dt><dd>{{ source.dates }}</dd></div>{% endif %}
+</dl>
+{% endif %}
+</header>
+{% if source.without_time %}<p class="t-meta data-lost">{{ source.without_time }}</p>{% endif %}
+
+{% if source.periods %}
+<div class="data-months">
+{% for p in source.periods %}
+<article class="data-month" id="{{ p.id }}" aria-labelledby="{{ p.id }}-title">
+<header class="data-month-head">
+<h3 id="{{ p.id }}-title">{{ p.text }}</h3>
+{% if p.pill %}<span class="t-meta">{{ p.pill.text }}</span>{% endif %}
+<span class="data-figs"><span><b>{{ p.sessions|number }}</b> {{ "session" if p.sessions == 1 else "sessions" }}</span><span><b>{{ p.records|number }}</b> {{ "record" if p.records == 1 else "records" }}</span></span>
+</header>
+{% if p.days %}<figure class="chart data-chart">{{ p.days.svg }}<figcaption class="t-meta">{{ p.days.caption }}</figcaption></figure>{% endif %}
+<p class="data-share"><span>Records, beside the largest month</span>{{ ui.bar(p.share, label=p.share ~ " of 100") }}<b aria-hidden="true">{{ p.share }}%</b></p>
+<div class="data-covered">
+{# Simulated runs say so: once above the list when all of them are, else each for itself. #}
+{% set simulated = p.runs|selectattr("simulated")|list|length %}
+{% set all_simulated = simulated and simulated == p.runs|length %}
+<header class="data-covered-head"><h4>Runs over this month</h4>{% if all_simulated %}{{ ui.simulated() }}{% endif %}{% if p.new_runs %}<span class="data-new">{% for a in p.new_runs %}{{ ui.action(a, small=True) }}{% endfor %}</span>{% endif %}</header>
+{% if p.runs %}
+<ul class="data-runs">
+{% for row in p.runs %}
+<li>{% if row.obj.href %}<a class="data-run" href="{{ row.obj.href }}">{% else %}<span class="data-run">{% endif %}<span class="data-run-name"><strong>{{ row.obj.text }}</strong><span class="data-run-plan">{{ row.plan }}</span>{% if row.simulated and not all_simulated %}{{ ui.simulated() }}{% endif %}</span>{{ version_tag(row.tag, row.version.text) }}{{ _state(row) }}<time datetime="{{ row.at }}">{{ row.at|moment }}</time>{% if row.obj.href %}{{ ui.icon("arrow-right") }}</a>{% else %}</span>{% endif %}</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="data-none">None yet.</p>
+{% endif %}
+</div>
+</article>
+{% endfor %}
+</div>
+{% endif %}
+</section>
+{% endfor %}
+{% if not page.sources and page.empty %}
+{{ ui.empty(page.empty, mark="data") }}
+{% endif %}
+</div>
+{% endblock %}

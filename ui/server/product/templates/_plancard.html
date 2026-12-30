@@ -1,0 +1,35 @@
+{# Plans as a table, for Home and Plans. cards: tuple of views.PlanCard.
+
+       {% from "_plancard.html" import plan_table, ver with context %}
+       {{ plan_table(page.cards) }}             Home: name, state, version, values, changed
+       {{ plan_table(page.cards, full=True) }}  Plans: with what it reads and its steps
+
+   A row is one link. Its first cell is the plan: its name, its question. The
+   state is a word behind its sign, one sign for one state. An amber square stands
+   before what leaves the box. #}
+{% import "_ui.html" as ui with context %}
+
+{% macro ver(n, digest="") -%}{{ ui.version(n, digest) }}{%- endmacro %}
+
+{% macro plan_table(cards, full=False) -%}
+<div class="table-wrap">
+<table class="table table-rows plan-table">
+<thead><tr><th scope="col">Plan</th><th scope="col">State</th><th scope="col">Version</th>{% if full %}<th scope="col">Reads</th><th scope="col" class="r">Steps</th>{% endif %}<th scope="col">Leaves the box</th><th scope="col" class="r">Changed</th></tr></thead>
+<tbody>
+{% for card in cards %}
+<tr>
+<td class="plan-c-name">{% if card.obj.href %}<a class="table-link" href="{{ card.obj.href }}">{{ card.obj.text }}</a>{% else %}<strong>{{ card.obj.text }}</strong>{% endif %}
+<span class="sub plan-question">{{ card.title }}</span>
+{% if card.failed %}<span class="sub is-bad">{{ card.failed }}</span>{% endif %}</td>
+<td><span class="pills">{% for p in card.pills %}{{ ui.pill(p) }}{% else %}{{ card.state }}{% endfor %}</span></td>
+<td>{% if card.n %}{{ ver(card.n, card.digest) }}{% endif %}</td>
+{% if full %}<td class="nw">{% if card.reads %}<code>{{ card.reads }}</code>{% endif %}</td>
+<td class="r num">{% if card.steps %}{{ card.steps|number }}{% endif %}</td>{% endif %}
+<td class="nw">{% if card.leaves and card.n %}<span class="plan-out">{{ ui.hd() }}{{ card.leaves }}</span>{% else %}<span class="t-3">{{ card.leaves }}</span>{% endif %}</td>
+<td class="r when"><time datetime="{{ card.changed_at }}">{{ card.changed_at|day }}</time></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{%- endmacro %}

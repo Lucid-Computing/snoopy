@@ -1,0 +1,70 @@
+{# Settings (account). page: views.SettingsPage.
+   Who can act, and which key this browser signs with. Sections: your organisation, the other
+   one with its root key, the signing key of this browser, and for the lab one object link to
+   each plan's Settings tab.
+
+   The signing key lives in the browser, so pages/sign.js fills that section:
+     #signing-key                 data-party, data-member, data-trusted, data-org, data-test-keys
+     [data-key-text]              takes the sentences about the key
+     [data-forget]                "Forget this key": hidden until this browser holds a key
+     <dialog id="forget">         [data-key-name] takes the key's name, [data-forget-confirm] forgets
+   Without a script the section says that signing needs one. #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block head %}<link rel="stylesheet" href="{{ asset("pages/simple.css") }}">{% endblock %}
+{% block scripts %}<script src="/assets/sign.js?v={{ shell.assets }}" defer></script>
+<script src="{{ asset("pages/sign.js") }}" defer></script>{% endblock %}
+
+{% block content %}
+{{ ui.page_head("Settings") }}
+{{ ui.message(message) }}
+
+<div class="stack">
+<div class="grid-2 plain-orgs">
+{% for o in page.orgs %}
+<section class="card plain-org" aria-labelledby="org-{{ loop.index }}">
+<header class="card-head">{{ ui.avatar(o.org.initials, o.org.party, small=True) }}<h2 class="t-section" id="org-{{ loop.index }}">{{ o.org.name }}</h2><span class="t-meta">{{ o.org.role }}{% if o.yours %}, yours{% endif %}</span></header>
+<dl class="kv">
+<dt>Members</dt>
+<dd>{% if o.members %}<ul class="plain-members">{% for name in o.members %}<li>{{ ui.avatar(o.initials[loop.index0] if o.initials is defined and o.initials else name[0]|upper, "", small=True) }}{{ name }}</li>{% endfor %}</ul>{% else %}<span class="t-2">Nobody yet.</span>{% endif %}
+{% if o.yours and page.members_note %}<p class="sub">{{ page.members_note }}</p>{% endif %}</dd>
+{% if o.root %}
+<dt>{% if o.root_help %}{{ ui.help(o.root_help) }}{% else %}Root key{% endif %}</dt>
+<dd><code class="plain-root">{{ o.root }}</code>{% if o.root_note %}<p class="sub">{{ o.root_note }}</p>{% endif %}</dd>
+{% endif %}
+</dl>
+</section>
+{% endfor %}
+</div>
+
+{% set yours = page.orgs[0] %}
+<section class="card plain-key" aria-labelledby="key-title">
+<header class="card-head"><h2 class="t-section" id="key-title">Signing key</h2>{% if page.key_help %}<p class="head-end plain-key-help">{% for h in page.key_help %}{{ ui.help(h) }}{% endfor %}</p>{% endif %}</header>
+<div class="plain-key-body" id="signing-key" data-party="{{ page.party }}" data-member="{{ page.username if page.username is defined and page.username else page.member }}" data-trusted="{{ page.trusted }}" data-org="{{ yours.org.name }}" data-test-keys="{{ "1" if page.test_keys else "" }}">
+<div class="plain-key-text" data-key-text>
+<p class="t-2" data-key-wait>Looking for this browser's key.</p>
+<noscript><p>Signing needs JavaScript in this browser. The key never leaves it.</p></noscript>
+</div>
+<a class="btn btn-danger btn-s" href="?dialog=forget" data-dialog="forget" data-forget hidden>Forget this key</a>
+</div>
+</section>
+
+{% if page.plans %}
+<section class="card plain-plan-settings" aria-labelledby="plans-title">
+<header class="card-head"><h2 class="t-section" id="plans-title">Plans</h2><p class="t-meta">A plan's repository and its removal are in its own settings.</p></header>
+<div class="rows">
+{% for o in page.plans %}
+<div class="row leads">{{ ui.obj(o, block=True) }}</div>
+{% endfor %}
+</div>
+</section>
+{% endif %}
+</div>
+
+{% call ui.dialog(page.forget.id, page.forget.title, page.forget.open) %}
+<p class="plain-forget-key"><span class="t-meta">Key</span><code data-key-name></code></p>
+<p class="t-2">{{ page.forget.text }}</p>
+<p class="said" data-said role="alert"></p>
+<div class="dialog-actions"><a class="btn btn-ghost" href="?" data-close>Cancel</a><button class="btn btn-danger" type="button" data-forget-confirm>{{ page.forget.confirm.text }}</button></div>
+{% endcall %}
+{% endblock %}

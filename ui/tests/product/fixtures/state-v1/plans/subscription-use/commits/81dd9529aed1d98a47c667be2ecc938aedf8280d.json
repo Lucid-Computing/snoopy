@@ -1,0 +1,18 @@
+{
+ "schema": "snoopy-commit/v1",
+ "sha": "81dd9529aed1d98a47c667be2ecc938aedf8280d",
+ "seen": "2026-12-28T09:38:00Z",
+ "committed": "2026-12-28T09:38:00Z",
+ "author": "Ines Moreau",
+ "subject": "Count the share over labelled sessions only",
+ "body": "",
+ "result": "built",
+ "version": 3,
+ "changed": [
+  "plan.yaml",
+  "steps/summary.py"
+ ],
+ "changed_more": 0,
+ "stage": null,
+ "reasons": []
+}

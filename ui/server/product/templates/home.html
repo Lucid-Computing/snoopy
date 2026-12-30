@@ -1,0 +1,167 @@
+{# Home. page: views.HomePage.
+
+   The h1 is the needs sentence. Then, in order: what needs you (the first as a block with a
+   blue edge; the others as rows), what waits for the other organisation, the plans,
+   the latest runs, then the data beside the activity. When nothing needs you the page opens on
+   the output of the latest run. First visit (no plan yet): the five steps in place of all that.
+
+   Live regions (flow.js swaps each when it differs): home-head, home-needs, home-latest,
+   home-waiting, home-plans, home-runs, home-data, home-activity. Each is always in the page,
+   hidden while it holds nothing, so that a plan connected elsewhere shows without a reload. #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% from "_plancard.html" import plan_table, ver with context %}
+{% from "_runrow.html" import runs_table, version_tag with context %}
+{% from "_activity.html" import activity_days, activity_rows with context %}
+{% block head %}<link rel="stylesheet" href="{{ asset("pages/simple.css") }}">
+<link rel="stylesheet" href="{{ asset("pages/runs.css") }}">
+<link rel="stylesheet" href="{{ asset("pages/home.css") }}">{% endblock %}
+
+{% block content %}
+{% set latest = page.runs.rows|selectattr("figures")|first|default(None) if page.runs.rows and not page.needs and not page.first else None %}
+<div id="home-head" data-live>
+{{ ui.page_head(page.h1, lead=page.line or "") }}
+</div>
+{{ ui.message(message) }}
+{% if page.unreadable %}
+<div class="message message-error" role="alert">{{ ui.icon("alert") }}<div class="message-text"><span>{{ page.unreadable }}</span></div></div>
+{% endif %}
+
+{# ---- 1. Needs you; first visit: the five steps #}
+<div class="stack home-needs" id="home-needs" data-live{% if not (page.needs or page.first) %} hidden{% endif %}>
+{% if page.first %}
+<section class="card home-first" aria-labelledby="home-strip-title">
+<header class="card-head"><h2 class="t-section" id="home-strip-title">From a repository to a result</h2></header>
+<ol class="home-strip">
+{% for s in page.stops %}
+<li class="home-stop{% if s.who == "You" %} is-you{% endif %}">
+<span class="stage-n" aria-hidden="true">{{ s.n }}</span>
+<span class="home-stop-text"><strong>{{ s.name }}</strong><span class="sub">{{ s.line }}</span></span>
+<span class="home-stop-who">{{ s.who }}</span>
+</li>
+{% endfor %}
+</ol>
+{% if page.connect or page.help %}<div class="card-foot">{% if page.connect %}{{ ui.action(page.connect) }}{% endif %}{% if page.help %}{{ ui.help(page.help) }}{% endif %}</div>{% endif %}
+</section>
+{% elif page.needs %}
+{% set n = page.needs[0] %}
+<h2 class="sr-only">Needs you</h2>
+<article class="card has-tex leads home-need{% if n.beam %} beam{% endif %}" id="{{ n.key }}">
+{{ ui.texture() }}
+<div class="home-need-in">
+<p class="home-need-head">{{ ui.pill({"text": "Needs you", "tone": "bad" if n.failed else "you"}, mark="alert" if n.failed else "eye") }}{% if n.plan %}<span>{{ n.plan }}</span>{% endif %}{% if n.n %}{{ ver(n.n, n.digest) }}{% endif %}</p>
+<h3 class="home-need-title">{{ n.title }}</h3>
+{% if n.quote %}<p class="home-need-line">&ldquo;{{ n.quote }}&rdquo;</p>{% endif %}
+{% if n.line %}<p class="home-need-line">{{ n.line }}</p>{% endif %}
+<p class="home-need-go"><a class="btn btn-primary obj-block" href="{{ n.obj.href }}"{% if not n.obj.text %} aria-label="{{ n.title or "Open" }}"{% endif %}>{{ n.obj.text }}{{ ui.icon("arrow-right") }}</a></p>
+</div>
+</article>
+{% if page.needs[1:] %}
+{% call ui.card("Also yours", level=3, cls="home-more") %}
+<div class="rows">
+{% for n in page.needs[1:] %}
+<article class="row leads home-also" id="{{ n.key }}">
+<div class="row-main"><h4>{{ n.title }}</h4><p class="sub">{% if n.failed %}<span class="is-bad">{{ n.line }}</span>{% else %}{% if n.plan %}{{ n.plan }}{% endif %}{% if n.quote %}{% if n.plan %}: {% endif %}&ldquo;{{ n.quote }}&rdquo;{% endif %}{% endif %}</p>{% if n.line and not n.failed %}<p class="sub">{{ n.line }}</p>{% endif %}</div>
+{% if n.n %}{{ ver(n.n, n.digest) }}{% endif %}
+{{ ui.obj(n.obj, block=True) }}
+</article>
+{% endfor %}
+</div>
+{% endcall %}
+{% endif %}
+{% endif %}
+</div>
+
+{# ---- the latest result, when nothing needs you #}
+<div class="stack" id="home-latest" data-live{% if not latest %} hidden{% endif %}>
+{% if latest %}
+<section class="card leads home-latest" aria-labelledby="home-latest-title">
+<header class="card-head"><h2 class="t-section" id="home-latest-title">Latest output</h2><p class="t-meta">{{ latest.plan }}, {{ latest.period }}</p>{% if latest.simulated %}{{ ui.simulated() }}{% endif %}{{ ui.obj(latest.obj, block=True) }}</header>
+{{ ui.figs(latest.figures[:3], latest.simulated) }}
+{% set rest = latest.more + (latest.figures|length - 3 if latest.figures|length > 3 else 0) %}
+{% if rest %}<div class="card-foot"><span>{{ rest }} more {{ "value" if rest == 1 else "values" }} in this run</span></div>{% endif %}
+</section>
+{% endif %}
+</div>
+
+{# ---- 2. Waiting for the other organisation #}
+<div class="stack" id="home-waiting" data-live{% if not page.waiting or page.first %} hidden{% endif %}>
+{% if page.waiting and not page.first %}
+{% call ui.card(page.waiting_title) %}
+<div class="rows">
+{% for w in page.waiting %}
+<div class="row leads home-wait">
+<span class="row-main">{{ w.text }}</span>
+{{ ui.obj(w.obj, block=True) }}
+</div>
+{% endfor %}
+</div>
+{% endcall %}
+{% endif %}
+</div>
+
+{# ---- 3. Plans #}
+<div class="stack" id="home-plans" data-live{% if not page.plans or page.first %} hidden{% endif %}>
+{% if page.plans and not page.first %}
+{% call ui.card("Plans", link={"text": "All plans", "href": "/plans"}) %}
+{{ plan_table(page.plans[:4]) }}
+{% endcall %}
+{% endif %}
+</div>
+
+{# ---- 4. Latest runs #}
+<div class="stack" id="home-runs" data-live{% if page.first %} hidden{% endif %}>
+{% if not page.first %}
+<section class="card">
+<header class="card-head"><h2 class="t-section">Latest runs</h2>{% if page.runs.rows and page.runs.note %}{{ ui.simulated(page.runs.note|trim(".")) }}{% endif %}{{ ui.link_out({"text": "All runs", "href": "/plan-runs"}) }}</header>
+{% if page.runs.rows %}{{ runs_table(page.runs.rows[:4], names_plan=True, label="Latest runs", short=True, sim=not page.runs.note) }}
+{% elif page.runs.empty %}{{ ui.empty(page.runs.empty, small=True) }}{% endif %}
+</section>
+{% endif %}
+</div>
+
+<div class="home-pair">
+{# ---- 5. Data: the sessions of each day, and the totals by month #}
+<div class="stack" id="home-data" data-live>
+{% call ui.card("Data", link={"text": "All data", "href": "/data"}) %}
+{% for b in page.data %}
+<div class="home-source">
+<div class="home-source-in">
+<p class="home-source-line"><code>{{ b.id }}</code><span>{{ b.line }}</span></p>
+{% if b.days %}
+{% set days = b.days + (b.quiet if b.quiet is defined else ()) %}
+<div>
+<p class="chart-top"><span>Sessions a day</span><span>Most {{ b.most|number }}</span></p>
+{{ ui.bars(days|map(attribute="sessions")|list, "Sessions a day in " ~ b.id ~ ", " ~ days[0].text.split(":")[0] ~ " to " ~ days[-1].text.split(":")[0], labels=(days[0].text.split(":")[0], days[-1].text.split(":")[0]), titles=days|map(attribute="text")|list) }}
+</div>
+{% endif %}
+</div>
+{% if b.months %}
+<table class="table table-s home-months">
+<thead><tr><th scope="col">Month</th><th scope="col" class="r">Sessions</th><th scope="col">Runs</th></tr></thead>
+<tbody>
+{% for m in b.months[-3:]|reverse %}
+<tr><th scope="row" class="nw">{{ m.period }}{% if not m.over %}<span class="sub">Not over yet</span>{% endif %}</th><td class="r num">{{ m.sessions|number }}</td>
+<td class="nw">{% if m.covered %}<span class="home-mark">{{ ui.icon("check") }}A run covered it</span>{% else %}<span class="t-3">No run yet</span>{% endif %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+</div>
+{% endfor %}
+{% if not page.data and page.data_empty %}{{ ui.empty(page.data_empty, small=True) }}{% endif %}
+{% endcall %}
+</div>
+
+{# ---- 6. Activity: the same rows as the Activity page #}
+<div class="stack" id="home-activity" data-live{% if page.first %} hidden{% endif %}>
+{% if not page.first %}
+{% call ui.card("Activity", link={"text": "All activity", "href": "/activity"}) %}
+{% if page.days %}{{ activity_days(page.days, plan=(page.plans|length > 1), level=3) }}
+{% elif page.activity %}{{ activity_rows(page.activity, plan=(page.plans|length > 1)) }}
+{% elif page.activity_empty %}{{ ui.empty(page.activity_empty, small=True) }}{% endif %}
+{% endcall %}
+{% endif %}
+</div>
+</div>
+{% endblock %}

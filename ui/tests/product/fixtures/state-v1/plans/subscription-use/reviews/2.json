@@ -1,0 +1,129 @@
+{
+ "schema": "snoopy-review/v1",
+ "n": 2,
+ "opened": "2026-12-28T09:38:00Z",
+ "title": "Count the share over labelled sessions only",
+ "description": "",
+ "author": "Ines Moreau",
+ "base": 2,
+ "versions": [
+  3
+ ],
+ "current": 3,
+ "closed": {
+  "at": "2026-12-28T09:49:00Z",
+  "why": "reverted",
+  "n": 2
+ },
+ "events": [
+  {
+   "id": "e1",
+   "at": "2026-12-28T09:38:00Z",
+   "kind": "version",
+   "by": null,
+   "n": 3,
+   "replaces": null,
+   "commit": "81dd9529aed1d98a47c667be2ecc938aedf8280d",
+   "author": "Ines Moreau",
+   "thread": null,
+   "party": null,
+   "body": ""
+  },
+  {
+   "id": "e2",
+   "at": "2026-12-28T09:38:00Z",
+   "kind": "thread",
+   "by": {
+    "party": "auditor",
+    "username": "samir",
+    "name": "Samir Haddad"
+   },
+   "n": null,
+   "replaces": null,
+   "commit": null,
+   "author": null,
+   "thread": "t1",
+   "party": null,
+   "body": ""
+  },
+  {
+   "id": "e3",
+   "at": "2026-12-28T09:39:00Z",
+   "kind": "resolved",
+   "by": {
+    "party": "auditor",
+    "username": "samir",
+    "name": "Samir Haddad"
+   },
+   "n": null,
+   "replaces": null,
+   "commit": null,
+   "author": null,
+   "thread": "t1",
+   "party": null,
+   "body": ""
+  },
+  {
+   "id": "e4",
+   "at": "2026-12-28T09:39:30Z",
+   "kind": "request",
+   "by": {
+    "party": "auditor",
+    "username": "samir",
+    "name": "Samir Haddad"
+   },
+   "n": 3,
+   "replaces": null,
+   "commit": null,
+   "author": null,
+   "thread": null,
+   "party": null,
+   "body": "The share should not be over labelled sessions only."
+  },
+  {
+   "id": "e5",
+   "at": "2026-12-28T09:49:00Z",
+   "kind": "reverted",
+   "by": null,
+   "n": 2,
+   "replaces": null,
+   "commit": "7512d0e14c3b19cb2f5846f5ce78370ae2d6b742",
+   "author": "Ines Moreau",
+   "thread": null,
+   "party": null,
+   "body": ""
+  }
+ ],
+ "threads": [
+  {
+   "id": "t1",
+   "file": "plan.yaml",
+   "line": 6,
+   "text": "  company work? Synthetic demo data.",
+   "n": 3,
+   "open": false,
+   "comments": [
+    {
+     "id": "c1",
+     "at": "2026-12-28T09:38:00Z",
+     "by": {
+      "party": "auditor",
+      "username": "samir",
+      "name": "Samir Haddad"
+     },
+     "body": "Is the title still right?"
+    },
+    {
+     "id": "c2",
+     "at": "2026-12-28T09:39:00Z",
+     "by": {
+      "party": "lab",
+      "username": "ines",
+      "name": "Ines Moreau"
+     },
+     "body": "Yes."
+    }
+   ]
+  }
+ ]
+}

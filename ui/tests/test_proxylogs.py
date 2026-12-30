@@ -334,10 +334,12 @@ def test_logs_page_pages_sessions_and_shows_metadata_never_the_text(tmp_path, mo
     client = _client(monkeypatch, settings)
 
     first = client.get("/logs").text  # no ?logs: Dev Agent Logs
-    assert "page 1 of 2" in first and "older →" in first
+    assert "Sessions 1 to 50 of 55" in first and "Older sessions" in first
+    assert "Newer sessions" not in first
     assert first.count('class="logs-item') == web.LOGS_PAGE_SIZE
     second = client.get("/logs?page=2").text
-    assert second.count('class="logs-item') == 5 and "← newer" in second
+    assert second.count('class="logs-item') == 5 and "Newer sessions" in second
+    assert "Sessions 51 to 55 of 55" in second and "Older sessions" not in second
 
     assert 'class="logs-detail"' not in first  # a list only: no session is picked for you
     assert client.get("/logs?session=nope").text.count('class="logs-item') == web.LOGS_PAGE_SIZE
@@ -345,7 +347,8 @@ def test_logs_page_pages_sessions_and_shows_metadata_never_the_text(tmp_path, mo
     oldest = client.get("/logs?page=2&session=s0").text
     # One session's page: no list beside it, and a way back to the page it came from.
     assert 'class="logs-item' not in oldest and 'class="logs-detail"' in oldest
-    assert '<a href="/logs?logs=dev&amp;who=&amp;q=&amp;page=2" class="link">← Logs</a>' in oldest
+    back = '<a class="head-back" href="/logs?logs=dev&amp;who=&amp;q=&amp;page=2">'
+    assert oldest.split(back)[1].split("</a>")[0].endswith("Logs")
     # Metadata only: who, when, how many messages. The text is for the box (MAC-377).
     assert "Messages in the request</dt><dd>10</dd>" in oldest
     assert "turn " not in oldest and "/logs/earlier/" not in oldest and "/logs/raw/" not in oldest
@@ -365,13 +368,13 @@ def test_logs_page_selector_switches_source_and_keeps_it_in_every_link(tmp_path,
     dev = client.get("/logs").text
     assert 'class="srcsel-item on" href="/logs?logs=dev"' in dev
     assert 'class="srcsel-item " href="/logs?logs=prod"' in dev
-    assert "prod only" not in dev and "tester · " in dev  # titles name who, not what
-    assert 'name="logs" value="dev"' in dev and "Dev Agent Logs · 3 requests on disk" in dev
+    assert "prod only" not in dev and 'aria-label="tester, ' in dev  # rows name who, not what
+    assert 'name="logs" value="dev"' in dev and "3 requests on disk" in dev
 
     prod = client.get("/logs?logs=prod").text
     assert 'class="srcsel-item on" href="/logs?logs=prod"' in prod
-    assert "prod-user · " in prod and "prod only" not in prod and FIRST not in prod
-    assert "Prod Agent Logs · 1 requests on disk" in prod
+    assert 'aria-label="prod-user, ' in prod and "prod only" not in prod and FIRST not in prod
+    assert "1 request on disk" in prod
     assert "&amp;logs=prod&amp;who=" in prod  # session links stay on the source
 
     unconfigured = _client(monkeypatch, _settings(tmp_path, prod_key=None)).get("/logs?logs=prod")
@@ -383,12 +386,13 @@ def test_logs_page_selector_switches_source_and_keeps_it_in_every_link(tmp_path,
     _slack_export(settings.log_source("slack").path(settings))
     client = _client(monkeypatch, settings)
     listing = client.get("/logs?logs=slack").text
-    assert "Slack Logs · 4 messages on disk" in listing and "a static copy" in listing
+    assert 'class="srcsel-item on" href="/logs?logs=slack"' in listing
+    assert "4 messages on disk" in listing and "a static copy" in listing
     # Session ids start with "#": a raw one would become the URL fragment and drop &logs=.
     assert 'href="/logs?session=%23eng%20%C2%B7%201700000000.1&amp;logs=slack&amp;' in listing
     assert "/logs?session=#" not in listing
     assert 'name="logs" value="slack"><button class="btn btn--ghost" disabled' in listing
-    assert "<td>2 msg</td>" in listing  # the session table counts messages
+    assert 'data-unit="messages">2</td>' in listing  # the session table counts messages
     slack = client.get("/logs?logs=slack&session=%23eng+%C2%B7+1700000000.1")
     assert "/logs?session=#" not in slack.text
     detail = slack.text.split('class="logs-detail"')[1]
@@ -521,13 +525,14 @@ def test_plant_session_view_and_runs_show_metadata_only(tmp_path, monkeypatch):
     _plant_export(settings.log_source("plant").path(settings))
     client = _client(monkeypatch, settings)
     listing = client.get("/logs?logs=plant").text
-    assert (
-        "Plant Logs · " in listing and "records on disk" in listing and "a static copy" in listing
-    )
+    assert 'class="srcsel-item on" href="/logs?logs=plant"' in listing
+    assert "records on disk" in listing and "a static copy" in listing
     assert "secret" not in listing
     page = client.get("/logs?logs=plant&session=s1").text
     detail = page.split('class="logs-detail"')[1]
-    assert "s/1-first · 2026-01-01 10:00:00 to 2026-01-01 10:10:00 UTC" in detail
+    assert "<h2>s/1-first</h2>" in detail and "10:10 UTC" in detail
+    assert 'datetime="2026-01-01T10:00:00Z"' in detail
+    assert 'datetime="2026-01-01T10:10:00Z"' in detail
     assert detail.count('class="plant-run"') == 2 and "plant-line" in detail
     assert "secret" not in page
     page = client.get("/runs?logs=plant").text
@@ -616,7 +621,8 @@ def test_slack_source_opens_the_bundle_at_start_when_it_holds_the_key(tmp_path, 
     monkeypatch.setattr(P, "_states", {})
     assert [r.who for r in P.load_index(settings, slack)] == ["Ada", "Bob", "Ada", "Cy"]
     page = _client(monkeypatch, settings).get("/logs?logs=slack").text
-    assert "Slack Logs · 4 messages on disk" in page and str(slack.path(settings)) in page
+    assert 'class="srcsel-item on" href="/logs?logs=slack"' in page
+    assert "4 messages on disk" in page and str(slack.path(settings)) in page
 
     # A named folder wins over the key: read in place, nothing opened.
     named = _bundle_settings(tmp_path, key, folder=scrape)
@@ -754,14 +760,16 @@ def test_logs_and_runs_pages_show_github_threads_as_posts(tmp_path, monkeypatch)
     _github_export(settings.log_source("github").path(settings))
     client = _client(monkeypatch, settings)
     listing = client.get("/logs?logs=github").text
-    assert "GitHub Logs · 5 posts on disk" in listing and "a static copy" in listing
+    assert 'class="srcsel-item on" href="/logs?logs=github"' in listing
+    assert "5 posts on disk" in listing and "a static copy" in listing
     assert 'href="/logs?session=aiab%237&amp;logs=github&amp;' in listing
-    assert "<td>3 post</td>" in listing
+    assert 'data-unit="posts">3</td>' in listing
     page = client.get("/logs?logs=github&session=aiab%237").text
     detail = page.split('class="logs-detail"')[1]
     # Metadata only: who, when, the kind of post and its length, never the text.
     assert "A new source." not in detail and "looks fine" not in detail
-    assert "Add GitHub Logs" not in detail and "aiab#7 · 3 posts" in detail
+    assert "Add GitHub Logs" not in detail and "aiab#7" in detail
+    assert "3 posts" in detail and "opened pull request #7" in detail
     assert "<td>ada</td>" in detail and "characters" in detail
     for proxy_only in ("raw JSON", "System prompt", "this reply"):
         assert proxy_only not in detail, proxy_only
@@ -887,7 +895,8 @@ def test_an_auditor_sees_only_the_slack_threads_they_wrote_in(tmp_path, monkeypa
     ids = [s["id"] for s in client.get("/logs/sessions.json?logs=slack").json()["sessions"]]
     assert ids == ["#eng · 1700000000.1"]  # Ada's thread, which Bob answered in
     page = client.get("/logs?logs=slack").text
-    assert "2 messages on disk, the threads you wrote in" in page and "next day" not in page
+    assert "1 session, the threads you wrote in" in page and "next day" not in page
+    assert "2 messages on disk" in page
 
     rob = Account("robert", "auditor", "Robert", "unused")  # no email, no matching name
     client.cookies.set(web.COOKIE, web.signer.issue(rob))

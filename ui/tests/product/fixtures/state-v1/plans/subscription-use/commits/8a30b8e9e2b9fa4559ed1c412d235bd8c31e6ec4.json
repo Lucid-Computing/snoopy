@@ -1,0 +1,19 @@
+{
+ "schema": "snoopy-commit/v1",
+ "sha": "8a30b8e9e2b9fa4559ed1c412d235bd8c31e6ec4",
+ "seen": "2026-12-28T09:22:00Z",
+ "committed": "2026-12-28T09:22:00Z",
+ "author": "Ines Moreau",
+ "subject": "Release the count of unsure sessions, raise the threshold to 0.8",
+ "body": "",
+ "result": "built",
+ "version": 2,
+ "changed": [
+  "demo/results.json",
+  "plan.yaml",
+  "steps/summary.py"
+ ],
+ "changed_more": 0,
+ "stage": null,
+ "reasons": []
+}

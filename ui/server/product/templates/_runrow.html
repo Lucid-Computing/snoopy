@@ -1,0 +1,50 @@
+{# Runs as a table. rows: tuple of views.RunRow.
+
+       {% from "_runrow.html" import runs_table with context %}
+       {{ runs_table(page.runs.rows, names_plan=True) }}           Runs: across plans
+       {{ runs_table(page.runs.rows) }}                            a plan's own Runs tab
+       {{ runs_table(rows, names_plan=True, short=True) }}         Home's latest runs
+
+   A row is one link and opens its run. Across plans its first cell is the run over its plan's name;
+   in one plan the state comes first. The output is each value over its name, behind an amber square when it left the box and a hollow
+   grey one when the run was simulated. A run on its way shows its five stages as small bars;
+   one that failed says where it stopped. The table is display: grid on narrow windows only. #}
+{% import "_ui.html" as ui with context %}
+
+{# v2 f795ebca. tag: (number, digest) or None; then the version's own words. #}
+{% macro version_tag(tag, fallback="") -%}
+{% if tag %}{{ ui.version(tag[0], tag[1]) }}{% else %}<span class="ver"><b>{{ fallback }}</b></span>{% endif %}
+{%- endmacro %}
+
+{% macro _state(row, sim=True) -%}
+{% set states = {"completed": ("Done", "ok"), "running": ("Running", "now"), "failed": ("Failed", "bad"), "interrupted": ("Interrupted", "bad")} %}
+{% set s = states.get(row.state, ("Done", "ok")) %}
+<span class="pills runs-c-state">{{ ui.pill({"text": s[0], "tone": s[1]}) }}{% for p in row.pills %}{% if p.tone == "sim" and sim %}{{ ui.pill(p) }}{% endif %}{% endfor %}</span>
+{%- endmacro %}
+
+{% macro _output(row) -%}
+{% if row.figures %}{{ ui.vals(row.figures, row.simulated, row.more, 3) }}
+{% elif row.stage %}{% set at = row.stage[0].split(" ") %}{% if row.state == "running" and at|length > 1 and at[1].isdigit() %}{{ ui.prog(at[1]|int) }}{% endif %}<span class="runs-said{% if row.state in ("failed", "interrupted") %} is-bad{% endif %}">{% if row.state == "running" %}{{ row.stage[0] }}: {{ row.stage[1] }}{% else %}{{ row.sentence or row.stage[1] }}{% endif %}</span>
+{% elif row.sentence %}<span class="runs-said{% if row.state in ("failed", "interrupted") %} is-bad{% endif %}">{{ row.sentence }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro runs_table(rows, names_plan=False, label="Runs", short=False, sim=True) -%}
+<div class="table-wrap">
+<table class="table table-rows runs-t" aria-label="{{ label }}">
+<thead><tr>{% if not names_plan %}<th scope="col">State</th>{% endif %}<th scope="col">Run</th><th scope="col">{{ "Period" if short else "Data" }}</th><th scope="col">Version</th><th scope="col">Output</th>{% if names_plan %}<th scope="col">State</th>{% endif %}<th scope="col" class="r">When, UTC</th></tr></thead>
+<tbody>
+{% for row in rows %}
+<tr class="runs-r" data-state="{{ row.state }}">
+{% if not names_plan %}<td>{{ _state(row) }}</td>{% endif %}
+<td class="nw">{% if row.obj.href %}<a class="table-link" href="{{ row.obj.href }}">{{ row.obj.text }}</a>{% else %}<strong>{{ row.obj.text }}</strong>{% endif %}{% if names_plan %}<span class="sub">{{ row.plan }}</span>{% endif %}</td>
+<td class="nw">{{ row.period }}{% if row.source and not short %}<span class="sub"><code>{{ row.source }}</code></span>{% endif %}</td>
+<td>{{ version_tag(row.tag, row.version.text|replace("Version ", "v")) }}</td>
+<td class="runs-c-out">{{ _output(row) }}</td>
+{% if names_plan %}<td>{{ _state(row, sim) }}</td>{% endif %}
+<td class="r nw">{% if short %}<time class="when" datetime="{{ row.at }}">{{ (row.at|moment)|replace(" UTC", "") }}</time>{% else %}<time datetime="{{ row.at }}">{{ (row.at|moment)|replace(" UTC", "") }}</time>{% if row.by %}<span class="sub">{{ row.by }}</span>{% endif %}{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{%- endmacro %}

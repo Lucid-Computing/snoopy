@@ -1,0 +1,45 @@
+{
+ "schema": "snoopy-commit/v1",
+ "sha": "fadc0562605d184cf2e265137db8b0733821f8d2",
+ "seen": "2026-12-28T09:59:00Z",
+ "committed": "2026-12-28T09:59:00Z",
+ "author": "Ines Moreau",
+ "subject": "Move the sessions step",
+ "body": "",
+ "result": "failed",
+ "version": null,
+ "changed": [
+  "plan.yaml"
+ ],
+ "changed_more": 0,
+ "stage": "build",
+ "reasons": [
+  {
+   "file": "plan.yaml",
+   "line": 21,
+   "path": null,
+   "message": "plan.yaml names steps/none.py, which is not in the repository at fadc056.",
+   "code": null,
+   "excerpt_from": 13,
+   "excerpt": [
+    "      source: assistant-prod",
+    "      input_scope: { agents: [] }   # every employee; the period is chosen for each run",
+    "      filter: { kinds: [request], keywords: [] }",
+    "  - id: sessions",
+    "    type: run_python",
+    "    title: One text per session",
+    "    inputs: { records: logs.records }",
+    "    config:",
+    "      code: { $file: steps/none.py }",
+    "      output: { name: items, type: Items, fields: {} }",
+    "  - id: work_related",
+    "    type: classifier",
+    "    title: Related to company work?",
+    "    inputs: { items: sessions.items }",
+    "    config:",
+    "      model: { id: gpt-oss-safeguard-120b, temperature: 0, max_output_tokens: 512 }",
+    "      group_by: session   # required by the format, unused here: sessions.py gives one item per session"
+   ]
+  }
+ ]
+}

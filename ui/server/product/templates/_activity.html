@@ -1,0 +1,31 @@
+{# The events of a timeline, for Home and Activity.
+
+       {% from "_activity.html" import activity_rows, activity_days with context %}
+       {{ activity_days(page.days) }}        grouped by day: a block, the day in its band
+       {{ activity_rows(rows) }}             the rows alone
+
+   days: tuple of views.DayGroup. rows: tuple of views.ActivityRow. A row is the kit's
+   ui.event: an icon coloured by its kind, one sentence, the object it is about as an object
+   link with its arrow, and the time in mono at the right. The whole row leads to that object;
+   a row without one (a removed plan) leads nowhere.
+   plan=False leaves the plan's name out, where there is one plan only.
+   level: the heading level of a day's title.
+   pages/simple.js reads .plain-day[data-day] and the .activity inside it. #}
+{% import "_ui.html" as ui with context %}
+
+{% macro activity_rows(rows, plan=True) -%}
+<ol class="activity">
+{% for r in rows %}
+{{ ui.event(r, plan) }}
+{% endfor %}
+</ol>
+{%- endmacro %}
+
+{% macro activity_days(days, plan=True, level=2) -%}
+{% for group in days %}
+<div class="card plain-day" data-day="{{ group.title }}">
+<header class="card-head"><h{{ level }} class="t-section">{{ group.title }}</h{{ level }}></header>
+{{ activity_rows(group.rows, plan) }}
+</div>
+{% endfor %}
+{%- endmacro %}

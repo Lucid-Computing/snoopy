@@ -1,19 +1,21 @@
-{# The Logs page's detail for a GitHub session, by metadata only: who posted, when, what
-   kind of post and how long it is. The text is for the box and is not shown here. Included
-   by logs.html with current, req, keep. #}
-<h2 class="logs-h">{{ current.title }}</h2>
-<p class="logs-sub">started {{ current.started_short }} by {{ current.who }} · session {{ current.id }}</p>
-<table class="table">
-  <thead><tr><th>Who</th><th>When</th><th>Kind</th><th>Length</th></tr></thead>
-  <tbody>
-  {% for m in current.records %}
-  <tr>
-    <td>{{ m.who }}</td>
-    <td class="mono">{{ m.when_short }}</td>
-    <td>{{ m.kind }}</td>
-    <td class="mono">{{ m.text | length }} characters</td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
-<p class="text-muted">The text of this session is not shown here. It is sent sealed to the box, which alone can open it for an agreed audit.</p>
+{# The sheet of a GitHub thread, or a repository's day of commits, by metadata only: who
+   posted, when, what kind of post and how long it is. The text is for the box and is not
+   shown here. Included by logs.html with current, detail. #}
+<section class="sec"><div class="sec-name"><h2>Posts</h2><p>A bar is as long as its post.</p></div>
+  <div class="sec-body">
+    <table class="table logs-posts">
+      <caption class="sr">{{ current.records | length | plural("post") }}, oldest first</caption>
+      <colgroup><col class="logs-col-name"><col class="logs-col-{{ "date" if detail.time_form == "day_time_short" else "time" }}"><col class="logs-col-what"><col></colgroup>
+      <thead><tr><th>Who</th><th>Sent (UTC)</th><th>What</th><th><span class="logs-length-head">Length</span></th></tr></thead>
+      <tbody>
+      {% for p in detail.posts %}
+      <tr{% if p.answer %} class="is-reply"{% endif %}>
+        <td>{{ p.post.who }}</td>
+        <td class="q">{{ p.post.time | time_tag(detail.time_form) }}</td>
+        <td>{{ p.post.action }}</td>
+        <td><div class="logs-length"><span>{{ p.length | plural("character") }}</span><i><b style="width:{{ "%.1f" | format(p.share) }}%"></b></i></div></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div></section>

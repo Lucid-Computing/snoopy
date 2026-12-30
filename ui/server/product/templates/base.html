@@ -1,0 +1,111 @@
+{# The shell of every signed-in page: the window (the sidebar with its counts and the box's
+   line, the top bar with where you are and the page's actions) and the sheet that lies in it.
+
+       {% extends "base.html" %}
+       {% import "_ui.html" as ui with context %}
+       {% block head %}<link rel="stylesheet" href="{{ asset("pages/run.css") }}">{% endblock %}
+       {% block bar %} the actions of the page, at the right of the top bar {% endblock %}
+       {% block content %} ... {% endblock %}
+       {% block scripts %}<script src="{{ asset("pages/run.js") }}" defer></script>{% endblock %}
+
+   The context is shell (views.Shell), page, message and theme (render.py). The page
+   gives page.frame (views.Frame): the browser title, the breadcrumb, the seconds between two
+   live reads. The content is a stack of blocks, 16 px apart, under the page's one name.
+
+   How the pages move: juice.css and juice.js, then one small sheet and script for each area
+   (pages/juice-overview, -review, -runs), all on every page, so that flow.js can put any page in
+   the place of another. juice.js is waited for before the first picture: a page arrives once.
+
+   Live regions of the shell (flow.js swaps them): nav-home, nav-runs, box-line, bar-acts. #}
+{% import "_ui.html" as ui with context %}
+<!doctype html>
+<html lang="en-GB" data-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="{{ "light" if theme == "light" else "light dark" if theme == "system" else "dark" }}">
+<title>{{ page.frame.title }}</title>
+<link rel="icon" type="image/svg+xml" href="{{ asset("icon.svg") }}">
+<link rel="preload" href="/assets/product/fonts/uncut-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/product/fonts/commit-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ asset("tokens.css") }}">
+<link rel="stylesheet" href="{{ asset("base.css") }}">
+<link rel="stylesheet" href="{{ asset("parts.css") }}">
+<link rel="stylesheet" href="{{ asset("code.css") }}">
+{% block head %}{% endblock %}
+<link rel="stylesheet" href="{{ asset("juice.css") }}">
+{% for area in ("overview", "review", "runs") %}<link rel="stylesheet" href="{{ asset("pages/juice-" ~ area ~ ".css") }}">
+{% endfor %}
+{% if page.frame.reload %}<noscript><meta http-equiv="refresh" content="{{ page.frame.reload }}"></noscript>{% endif %}
+<script src="{{ asset("juice.js") }}" defer blocking="render"></script>
+<script src="{{ asset("ui.js") }}" defer></script>
+<script src="{{ asset("flow.js") }}" defer></script>
+{% block scripts %}{% endblock %}
+{% for area in ("overview", "review", "runs") %}<script src="{{ asset("pages/juice-" ~ area ~ ".js") }}" defer></script>
+{% endfor %}
+</head>
+<body class="app" data-party="{{ shell.org.party }}" data-refresh="{{ page.frame.refresh }}">
+<a class="skip" href="#main">Skip to content</a>
+{{ ui.sprite() }}
+<svg class="sprite" aria-hidden="true" focusable="false"><linearGradient id="bar-ink" x1="0" y1="1" x2="0" y2="0"><stop class="bar-foot" offset="0"/><stop class="bar-top" offset="1"/></linearGradient></svg>
+<div class="side">
+<div class="side-top">
+<a class="brand" href="/" aria-label="Snoopy, Home"><span class="brand-mark">{{ ui.mark() }}</span><span class="brand-name">Snoopy</span></a>
+<button class="side-menu" type="button" data-nav-toggle aria-expanded="false" aria-controls="side-list" aria-label="Menu">{{ ui.icon("menu", 20) }}</button>
+</div>
+<div class="side-list" id="side-list">
+<div class="org"><span class="org-mark" aria-hidden="true">{{ shell.org.initials }}</span><span class="org-text"><strong>{{ shell.org.name }}</strong><span>{{ shell.org.role }}</span></span></div>
+<nav class="nav" aria-label="Main">
+<a class="nav-item" href="/"{% if shell.active == "home" %} aria-current="page"{% endif %}>{{ ui.icon("home", 20) }}<span class="nav-label">Home</span><span class="nav-live" id="nav-home" data-live>{% if shell.needs %}<span class="nav-count" aria-label="{{ shell.needs }} {{ "thing needs" if shell.needs == 1 else "things need" }} you">{{ shell.needs }}</span>{% endif %}</span></a>
+<a class="nav-item" href="/plans"{% if shell.active == "plans" %} aria-current="page"{% endif %}>{{ ui.icon("plans", 20) }}<span class="nav-label">Plans</span></a>
+<a class="nav-item" href="/plan-runs"{% if shell.active == "runs" %} aria-current="page"{% endif %}>{{ ui.icon("runs", 20) }}<span class="nav-label">Runs</span><span class="nav-live" id="nav-runs" data-live>{% if shell.running %}<span class="nav-run" aria-label="{{ shell.running }} {{ "run" if shell.running == 1 else "runs" }} in progress"><span class="ring"></span>{{ shell.running }}</span>{% endif %}</span></a>
+<a class="nav-item" href="/data"{% if shell.active == "data" %} aria-current="page"{% endif %}>{{ ui.icon("data", 20) }}<span class="nav-label">Data</span></a>
+<a class="nav-item" href="/activity"{% if shell.active == "activity" %} aria-current="page"{% endif %}>{{ ui.icon("activity", 20) }}<span class="nav-label">Activity</span></a>
+</nav>
+<div class="side-foot">
+{% set said = shell.box.text.split(". ", 1) if ". " in shell.box.text else shell.box.text.split(", attested", 1) %}
+<a class="boxnote boxnote-{{ shell.box.state }}" id="box-line" data-live href="/how-it-works#box" data-help="box">
+{{ ui.icon("box", 20) }}
+<span class="boxnote-text">{% if said|length == 2 and shell.box.state == "attested" %}<strong>{{ said[0] }}, </strong>attested{{ said[1] }}{% elif said|length == 2 %}<strong>{{ said[0] }}.</strong> {{ said[1] }}{% else %}<strong>{{ shell.box.text }}</strong>{% endif %}</span>
+</a>
+<nav class="nav" aria-label="Help and settings">
+<a class="nav-item" href="/how-it-works"{% if shell.active == "how" %} aria-current="page"{% endif %}>{{ ui.icon("how", 20) }}<span class="nav-label">How it works</span></a>
+<a class="nav-item" href="/settings"{% if shell.active == "settings" %} aria-current="page"{% endif %}>{{ ui.icon("settings", 20) }}<span class="nav-label">Settings</span></a>
+</nav>
+<details class="menu menu-up account" data-menu>
+<summary aria-label="Account: {{ shell.person }}">{{ ui.avatar(shell.initials) }}<span class="org-text"><strong>{{ shell.person }}</strong></span>{{ ui.icon("chevrons", 16) }}</summary>
+<div class="menu-pop">
+<form class="menu-form" method="post" action="/theme">
+<span class="t-meta menu-label">Theme</span>
+{% for value, label in (("dark", "Dark"), ("light", "Light"), ("system", "Match system")) %}
+<button class="menu-item" type="submit" name="theme" value="{{ value }}" data-theme-set="{{ value }}" aria-pressed="{{ "true" if theme == value else "false" }}"><span>{{ label }}</span>{{ ui.icon("check", 16, "menu-tick") }}</button>
+{% endfor %}
+</form>
+<div class="menu-sep"></div>
+<form class="menu-form" method="post" action="/logout">
+<button class="menu-item" type="submit"><span>Sign out</span></button>
+</form>
+</div>
+</details>
+</div>
+</div>
+</div>
+<div class="main">
+{% set places = {"home": "Home", "plans": "Plans", "runs": "Runs", "data": "Data", "activity": "Activity", "how": "How it works", "settings": "Settings"} %}
+{% set trail = page.frame.crumbs %}
+<div class="topbar">
+{% if trail|length > 1 %}{{ ui.crumbs(trail) }}
+{% elif places.get(shell.active) %}<p class="where"><span>{{ shell.org.name }}</span><strong>{{ places[shell.active] }}</strong></p>
+{% else %}<p class="where"><span>{{ shell.org.name }}</span></p>{% endif %}
+<div class="bar-acts" id="bar-acts" data-live>{% block bar %}{% endblock %}</div>
+</div>
+<div class="sheet"><div class="edge" aria-hidden="true"></div>
+<main class="page" id="main" tabindex="-1">
+{% block content %}{% endblock %}
+</main>
+</div>
+</div>
+<aside class="panel" id="panel" aria-label="Details" hidden></aside>
+<div class="sr-only" id="announce" role="status" aria-live="polite"></div>
+</body>
+</html>

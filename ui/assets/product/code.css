@@ -1,0 +1,89 @@
+/* Snoopy, the product: code, a well with a band head. Needs tokens.css. Code lines, diffs with
+   comments under a line, and the syntax theme, written on the short class names of Pygments
+   (pygments.token.STANDARD_TYPES), which server/product/code.py prints. */
+
+/* ---------------------------------------------------------------- the block */
+.code, .file { min-width: 0; background: var(--well); border: 1px solid var(--line); border-radius: var(--r-control); overflow: hidden; }
+.file { overflow: clip; border-radius: var(--r-block); }
+.code-head, .file-head { display: flex; align-items: center; gap: 4px 9px; min-height: 40px; padding: 5px 6px 5px 12px; background: var(--band); border-bottom: 1px solid var(--line); }
+.code-head > .ico, .file-head > .ico { color: var(--ink-3); }
+.code-name { min-width: 0; font: 500 var(--fs-mono)/var(--lh-mono) var(--mono); overflow-wrap: anywhere; }
+.code-note { flex: 1; min-width: 0; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--ink-3); }
+.code-head > .btn-icon { margin-left: auto; }
+.code-note + .btn-icon { margin-left: 0; }
+.code-body { overflow-x: auto; }
+.count { font: 500 12px/1 var(--mono); white-space: nowrap; }
+.count-add { color: var(--green); }
+.count-del { color: var(--red); }
+/* a file that folds: its bar is the summary, and stays in sight while its lines go by */
+.file > summary { position: sticky; top: var(--bar); z-index: 3; list-style: none; cursor: pointer; }
+.file > summary::-webkit-details-marker { display: none; }
+.file:not([open]) > summary { border-bottom-color: transparent; }
+.file-head:hover .code-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+
+/* ---------------------------------------------------------------- lines
+   .lines: a whole file, one gutter. .diff: two gutters and a sign. */
+.highlight { font: 400 var(--fs-mono)/var(--lh-mono) var(--mono); color: var(--c-text); tab-size: 4; font-variant-ligatures: none; }
+.lines, .diff { padding: 10px 0; min-width: 0; }
+.ln { position: relative; display: grid; grid-template-columns: 46px 46px 22px minmax(0, 1fr); scroll-margin-top: 110px; }
+.lines .ln { grid-template-columns: 48px minmax(0, 1fr); }
+.ln-n { position: relative; text-align: right; padding-right: 12px; color: var(--ink-3); user-select: none; }
+.lines .ln-n { padding-right: 16px; }
+.ln-s { user-select: none; }
+.ln-t { min-width: 0; padding-right: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ln-t:empty::before { content: "\00a0"; }
+.ln-add { background: var(--add); }
+.ln-del { background: var(--del); }
+.ln-add .ln-s, .ln-add .ln-n { color: var(--green); }
+.ln-del .ln-s, .ln-del .ln-n { color: var(--red); }
+.ln mark, .ln .dw { color: inherit; background: var(--line); border-radius: 2px; }
+.ln-add mark, .ln-add .dw { background: var(--add-mark); }
+.ln-del mark, .ln-del .dw { background: var(--del-mark); }
+.ln-hunk { margin: 8px 0; padding: 0 14px 0 114px; border-block: 1px solid var(--line-soft); background: var(--band); color: var(--ink-3); font: 400 12px/26px var(--mono); }
+.lines .ln-hunk { padding-left: 48px; }
+.ln-hunk:first-child { margin-top: -10px; border-top: 0; }
+/* the line a claim or a reason points at */
+.ln.is-marked:not(.ln-add):not(.ln-del) { background: var(--blue-wash); }
+.ln.is-marked .ln-n { color: var(--ink); }
+.ln:target, .ln.is-target { outline: 1px solid var(--blue); outline-offset: -1px; }
+/* a line number that opens the comment form under its line; dragged over, or with Shift, a range */
+.ln-btn { all: unset; box-sizing: border-box; display: block; width: 100%; text-align: right; cursor: pointer; color: inherit; }
+.ln-btn::before { content: "+"; position: absolute; z-index: 1; right: -12px; top: 0; width: 20px; height: 20px; display: grid; place-items: center; border-radius: var(--r-tile); background: var(--blue-solid); color: var(--on-blue); font: 500 16px/1 var(--sans); opacity: 0; transition: opacity var(--t-fast) var(--ease); }
+.ln:hover .ln-btn::before, .ln-btn:focus-visible::before { opacity: 1; }
+.ln-btn:hover { color: var(--ink); }
+.is-picking { cursor: ns-resize; user-select: none; }
+.is-picking .ln-btn { cursor: ns-resize; }
+.is-picking .ln:hover .ln-btn::before { opacity: 0; }
+/* the lines of a comment on several: a blue rule beside them, and while they are chosen a wash */
+.ln.is-ranged .ln-n:first-child::after, .ln.is-picked .ln-n:first-child::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--blue); }
+/* the two quiet inks of the code go up a step here: over an added line they fall under 4.5:1 */
+.ln.is-picked { --c-note: var(--ink-2); --c-punct: var(--ink-2); background-image: linear-gradient(var(--pick), var(--pick)); }
+.ln.is-picked .ln-n { color: var(--ink); }
+.ln-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: -1px; }
+/* what stands under a line: a thread, a pending comment, the comment form */
+.under { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 16px 10px 114px; background: var(--well); }
+.lines .under { padding-left: 48px; }
+@media (max-width: 760px) {
+  .ln { grid-template-columns: 32px 32px 16px minmax(0, 1fr); }
+  .lines .ln { grid-template-columns: 40px minmax(0, 1fr); }
+  .ln-n, .lines .ln-n { padding-right: 8px; }
+  .ln-hunk, .under, .lines .ln-hunk, .lines .under { padding-left: 12px; padding-right: 12px; }
+  .file-head { flex-wrap: wrap; }
+}
+
+/* ---------------------------------------------------------------- the syntax theme */
+.highlight .c, .highlight .c1, .highlight .cm, .highlight .ch, .highlight .cs, .highlight .cp, .highlight .cpf, .highlight .sd { color: var(--c-note); font-style: normal; }
+.highlight .k, .highlight .kn, .highlight .kd, .highlight .kr, .highlight .kp, .highlight .ow, .highlight .kc, .highlight .kt, .highlight .nt, .highlight .nl, .highlight .na { color: var(--c-key); }
+.highlight .s, .highlight .s1, .highlight .s2, .highlight .sa, .highlight .sb, .highlight .sc, .highlight .dl, .highlight .sh, .highlight .sx, .highlight .ss, .highlight .se, .highlight .si, .highlight .no, .highlight .ld { color: var(--c-str); }
+.highlight .m, .highlight .mi, .highlight .mf, .highlight .mh, .highlight .mo, .highlight .mb, .highlight .il { color: var(--c-num); }
+.highlight .nf, .highlight .fm, .highlight .nc, .highlight .nb, .highlight .bp, .highlight .ne, .highlight .nd { color: var(--c-name); }
+.highlight .o, .highlight .p, .highlight .pi { color: var(--c-punct); }
+/* on the ground of a changed word the notes, the keywords, the signs and an error would be too faint */
+.ln :is(mark, .dw) :is(.c, .c1, .cm, .ch, .cs, .cp, .cpf, .sd, .go, .k, .kn, .kd, .kr, .kp, .ow, .kc, .kt, .nt, .nl, .na, .o, .p, .pi, .err),
+.ln :is(.c, .c1, .cm, .ch, .cs, .cp, .cpf, .sd, .go, .k, .kn, .kd, .kr, .kp, .ow, .kc, .kt, .nt, .nl, .na, .o, .p, .pi, .err) :is(mark, .dw) { color: var(--ink); }
+.highlight .nn, .highlight .n, .highlight .nx, .highlight .w, .highlight .l, .highlight .nv, .highlight .vc, .highlight .vi, .highlight .vg, .highlight .vm { color: var(--c-text); }
+.highlight .err { color: var(--red); }
+/* two short names of Pygments are also classes of the kit: inside code they are only colours */
+.highlight span.go, .highlight span.sr { all: revert; font: inherit; }
+.highlight span.go { color: var(--c-note); }
+.highlight span.sr { color: var(--c-str); }

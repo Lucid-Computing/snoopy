@@ -50,6 +50,8 @@ export UI_ACCOUNTS_FILE="$DATA/accounts.json"  # admins.json is the committed on
 export AIAB_RUNS_DIR="$DATA/runs" AIAB_DEMO_KEYS="$DATA/demo-keys" AIAB_LOGS_DIR="$DATA/logs"
 # The Feedback form's entries and the post-it notes (server/feedback.py), kept across deploys.
 export AIAB_FEEDBACK_DIR="$DATA/feedback"
+# The product's plans, versions, reviews and runs (server/product), kept across deploys.
+export AIAB_PRODUCT_DIR="$DATA/product"
 # Runs verify the box against the release pins in the checkout, which follows its branch.
 export AIAB_RELEASE_FILE="${AIAB_RELEASE_FILE:-$DATA/repo/static/deploy/tinfoil/audit/release.json}"
 

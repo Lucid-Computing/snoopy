@@ -1,0 +1,60 @@
+{# A run: one page from its first second to its values. page: views.RunPage. In order:
+     the header   Run N, its state, the plan's question; then its facts
+                  in one strip: version, data source, period, sessions, records, who started it
+     one line     a simulated run says so, once, in dashes
+     no result    a run that failed or was interrupted: why, what came out, what to do
+     Output       the released values (_result.html)
+     Stages       the five stages (_stages.html). What a stage recorded stands under its name.
+                  While the run is in progress they advance in place
+     Record       ids, times, signatures, the plan digest
+
+   The page's actions (download the report, print) are in the top bar. There are no tabs: the
+   old address .../how-it-ran leads here. Explanations and the limits of a result are help
+   topics, behind the information icon of a title.
+
+   Live regions (flow.js, every second while the run is in progress): run-head, run-stages, bar-acts. When the run ends #run-body changes its data-kind and <main> is
+   replaced, at the same address; pages/juice-runs.js then shows the values coming out, once. Without a script the page reloads itself (Frame.reload). #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_stages.html" as st with context %}
+{% import "_result.html" as res with context %}
+{% from "_runrow.html" import version_tag with context %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ asset("pages/run.css") }}">
+<link rel="stylesheet" href="{{ asset("pages/print.css") }}" media="print">
+{% endblock %}
+{% block scripts %}<script src="{{ asset("pages/run.js") }}" defer></script>{% endblock %}
+
+{% block bar %}{% for a in page.head.actions %}{{ ui.action(a) }}{% endfor %}{% endblock %}
+
+{% block content %}
+{% set head = page.head %}
+{# The first line on paper: what Snoopy is. Not shown on the screen (run.css, print.css). #}
+<p class="run-about">{{ page.about }}</p>
+<header class="band has-tex run-band" id="run-head" data-live>
+{{ ui.texture() }}
+<div class="band-top">
+<div class="band-main">
+<div class="band-title"><h1 class="t-title">{{ head.title }}</h1>{{ ui.pill(head.state) }}{% for p in head.pills %}{{ ui.pill(p) }}{% endfor %}{% if head.plan.href %}<a class="obj run-plan" href="{{ head.plan.href }}"><span class="obj-name">{{ head.plan.text }}</span>{{ ui.icon("arrow-right") }}</a>{% endif %}</div>
+<p class="band-lead"><span class="run-question">{{ head.question }}</span> <span class="run-status" role="status">{{ head.status }}</span></p>
+</div>
+</div>
+<dl class="band-facts run-facts">
+<div><dt>Version</dt><dd>{{ version_tag(head.tag) }}</dd></div>
+{% for f in head.facts %}{% if f["values"] and f["values"][0] %}
+<div><dt>{{ f.label }}</dt><dd>{% for value in f["values"] %}{% if f.code %}<code>{{ value }}</code>{% else %}<span>{{ value }}</span>{% endif %}{% endfor %}{% if f.note %}<small>{{ f.note }}</small>{% endif %}</dd></div>
+{% endif %}{% endfor %}
+</dl>
+</header>
+{{ ui.message(message) }}
+
+<div class="stack" id="run-body" data-kind="{{ "live" if page.live else "result" if page.output else "failed" }}">
+{% if head.simulated %}{{ ui.sim_note(head.simulated, head.simulated_help) }}{% endif %}
+{% if page.failed %}{{ res.failed(page.failed) }}{% endif %}
+{% if page.output %}{{ res.output(page.output) }}{% endif %}
+{% set took = head.facts|selectattr("label", "equalto", "Duration")|list %}
+{{ st.stages(page.stages, page.live, simulated=head.simulated is not none and head.simulated != "", took=(took[0]["values"][0] if took and took[0]["values"] else "")) }}
+{{ res.record(page) }}
+</div>
+{% endblock %}

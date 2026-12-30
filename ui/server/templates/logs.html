@@ -1,32 +1,95 @@
 {% extends "base.html" %}
-{% set active = "logs" %}
-{% block main_class %}page--logs{% endblock %}
-{% block content %}
-{% from "_logmsgs.html" import block, message %}
+{% from "_icons.html" import icon, copy_button %}
 {% from "_logsource.html" import selector %}
+{# Everything after the source in an address: kept by every link, so a session's page leads
+   back to the list it came from. #}
 {% set src = "logs=" ~ source.id %}
 {% set unsorted = "&" ~ src ~ "&who=" ~ (who | urlencode) ~ "&q=" ~ (q | urlencode) ~ ("&empty=1" if show_empty else "") %}
 {% set sorted_by = ("&sort=" ~ sort ~ "&order=" ~ order) if sort else "" %}
 {% set filters = unsorted ~ sorted_by %}
 {% set keep = filters ~ "&page=" ~ page %}
 {% set chat = source.chat %}{# posts people wrote (_logslack.html, _loggithub.html), not calls a model answered #}
-{% set unit = "post" if source.kind == "github" else "msg" if chat else "rec" if source.kind == "plant" else "req" %}
-{% set models = not chat and source.kind not in ("github", "plant") %}
-{% if current and req %}
-<p class="crumb"><a href="/logs?{{ keep[1:] }}" class="link">← Logs</a></p>
-<section class="logs-detail">
+{% set calls = source.kind not in ("slack", "github", "plant") %}
+{% set nothing = not current and not everything and not empty %}
+{% set fetching = nothing and fetch.running %}
+{% block title %}{{ detail.title if current else "Logs" }} | Snoopy{% endblock %}
+{% block head %}{% if fetching %}<meta name="live" content="5">{% endif %}{% endblock %}
+{% block main_class %}page--logs{% endblock %}
+
+{% block top %}
+{% if current %}
+<div class="head">
+  <a class="head-back" href="/logs?{{ keep[1:] }}">{{ icon("back") }}Logs</a>
+  <div class="head-body">
+    <div class="head-line"><h1{% if detail.title | length > 28 %} class="is-long"{% endif %}>{{ detail.title }}</h1></div>
+    <p class="facts">{% if hub %}{{ req.size | size("B", "size not listed") }} on the hub.{% else %}{{ detail.summary }}{% endif %}</p>
+  </div>
+</div>
+{% else %}
+<div class="head head--tabs"><div class="head-body">
+  <div class="head-line"><h1>Logs</h1></div>
+  {{ selector(sources, source, "/logs?") }}
+</div></div>
+{% endif %}
+{% endblock %}
+
+{# What bounds the list stands above it: a fetch that failed, runs the hub could not read. A
+   Refresh that just failed has said so already (?err=). #}
+{% block messages %}
+{{ super() }}
+{% if not current and fetch.error and not err %}<p class="form-message error" role="alert"><span class="mark mark--bad">Last fetch failed:</span> {{ fetch.error }}.{% if fetch.at %} The list is from {{ fetch.at | time_tag }} UTC.{% endif %}</p>{% endif %}
+{% if not current and hub and hub.unread %}<p class="form-message error" role="alert"><span class="mark mark--bad">{{ hub.unread | length | plural("more run") }} the hub could not read.</span> {{ "It is" if hub.unread | length == 1 else "They are" }} not in this list.</p>{% endif %}
+{% endblock %}
+
+{# Where this copy of the log comes from, and how fresh it is. #}
+{% macro origin() %}
+{%- if (chat or source.kind == "plant") and not hub -%}
+  {%- if source.configured %}This is a static copy, read from <code>{{ source.path(settings) }}</code>.{% else %}There is no export configured (<code>{{ source.key_env }}</code>).{% endif -%}
+{%- elif not source.configured %}No proxy key is configured (<code>{{ source.key_env }}</code>), so nothing is fetched.
+{%- elif fetch.running %}Fetching now.
+{%- elif fetch.ago is not none %}Fetched {% if fetch.ago < 5 %}just now{% else %}{{ fetch.ago | duration }} ago{% endif %}, and again every {{ fetch.every | duration }} in the background.
+{%- elif not fetch.error %}Not fetched yet.
+{%- endif -%}
+{% endmacro %}
+{% macro refresh() %}
+<form method="post" action="/logs/sync" data-busy="Fetching {{ source.label }}"><input type="hidden" name="logs" value="{{ source.id }}"><button class="btn btn--ghost" {% if not source.fetches %}disabled{% endif %}>Refresh logs</button></form>
+{% endmacro %}
+
+{# A sortable head: the first click sorts largest or newest first, the next reverses it. The
+   sort is over the whole filtered list, so it starts again at page 1. #}
+{% macro sorter(key, label, cls="", hint="") %}
+{% set on = sort == key or (not sort and key == "started") %}
+<th{% if cls %} class="{{ cls }}"{% endif %}{% if on %} aria-sort="{{ "ascending" if order == "asc" else "descending" }}"{% endif %}><a class="sorter" href="/logs?{{ unsorted[1:] }}&sort={{ key }}&order={{ "asc" if on and order == "desc" else "desc" }}"{% if hint %} title="{{ hint }}"{% endif %}>{{ label }}{% if on %}{{ icon("up" if order == "asc" else "down") }}{% endif %}</a></th>
+{% endmacro %}
+
+{# The columns keep their widths on every tab. A run of the plant has a long name and nothing
+   that can fail, so its name takes the place of the marks. A thread's place in the log
+   matters more than its marks where there is no room for both. #}
+{% macro columns() %}
+<colgroup><col class="col-m"><col class="logs-col-start"><col class="logs-col-who">{% if not hub %}<col style="width:96px">{% endif %}<col{% if chat %} class="hide-m"{% endif %}><col class="hide-m" style="width:96px">{% if calls %}<col class="hide-m" style="width:148px">{% elif chat %}<col class="logs-col-place">{% endif %}<col style="width:16px"></colgroup>
+<thead><tr><th></th>
+  {{ sorter("started", "Started (UTC)") }}
+  <th>{{ "Plant" if hub else "Who" }}</th>
+  {% if not hub %}{{ sorter("count", (unit ~ "s") | capitalize, "num") }}{% endif %}
+  <th{% if chat %} class="hide-m"{% endif %}>{% if source.kind == "plant" %}Run{% elif calls %}One mark each, red if it failed{% else %}One mark each{% endif %}</th>
+  {{ sorter("size", "Size", "num hide-m", "How much the hub holds" if hub else "What a run sends for the session") }}
+  {% if calls %}<th class="hide-m">Model</th>{% elif chat %}<th>{{ "Channel" if source.kind == "slack" else "Thread" }}</th>{% endif %}
+  <th></th></tr></thead>
+{% endmacro %}
+
+{% block content %}
+{% if current %}
+<div class="logs-detail">
+<div class="sheet">
   {% if hub %}
   {# A part of a run on the plant's hub: metadata only. Its records are fetched by a run. #}
-  <h2 class="logs-h">{{ current.title }}</h2>
-  <p class="logs-sub">session {{ current.id }}</p>
-  <dl class="req-facts">
-    <dt>Run</dt><dd class="mono">{{ req.run }}</dd>
-    <dt>Plant</dt><dd>{{ req.who }}</dd>
-    <dt>State</dt><dd>{{ req.state or "—" }}</dd>
-    <dt>Started</dt><dd>{{ req.when }} UTC</dd>
-    <dt>On the hub</dt><dd>{{ req.size_text }}</dd>
-  </dl>
-  <p class="text-muted">Nothing of this run is kept here. A run fetches it from the hub and sends it sealed to the box.</p>
+  <section class="sec"><div class="sec-name"><h2>Run</h2></div><div class="sec-body">
+    <dl class="kv">
+      <dt>Run</dt><dd class="mono">{{ req.run }}</dd>
+      <dt>Plant</dt><dd>{{ req.who }}</dd>
+      <dt>State</dt><dd>{{ req.state or "not known" }}</dd>
+      <dt>Started</dt><dd>{{ req.time | time_tag }} UTC</dd>
+    </dl></div></section>
   {% elif plant is not none %}
   {% include "_logplant.html" %}
   {% elif source.kind == "github" %}
@@ -34,78 +97,133 @@
   {% elif chat %}
   {% include "_logslack.html" %}
   {% else %}
-  <h2 class="logs-h">{{ current.title }}</h2>
-  <p class="logs-sub">{{ current.who }} · started {{ current.started_short }} · session {{ current.id }}{% if req.raw._file %} · from {{ req.raw._file }}{% endif %}</p>
-
-  <details class="fold fold--plain">
-    <summary>Requests in this session ({{ current.records | length }})</summary>
-    <ol class="req-list">
-      {% for r in current.records %}
-      <li><a class="{% if r.id == req.id %}on{% endif %}" href="/logs?session={{ current.id | urlencode }}&req={{ r.id | urlencode }}{{ keep }}">{{ loop.index }} · {{ r.when_short }} · {{ r.model or "?" }} · <span class="{% if r.status and r.status < 300 %}ok{% else %}bad{% endif %}">{{ r.status or "?" }}</span>{% if r.duration_s %} · {{ "%.3f" | format(r.duration_s) }}s{% endif %} · {{ r.size_kb }}</a></li>
-      {% endfor %}
-    </ol>
-  </details>
-
+  {% if detail.strip %}
+  <section class="sec"><div class="sec-name"><h2>In time</h2><p>One bar per request, as tall as its size.</p></div>
+    <div class="sec-body">
+      <svg class="strip" role="img" aria-label="{{ detail.strip.label }}">
+        <line x1="0" y1="88.5" x2="100%" y2="88.5"/>
+        {% for b in detail.strip.bars %}<rect{% if b.bad or b.on %} class="{{ "is-bad" if b.bad }}{{ " is-on" if b.on }}"{% endif %} x="{{ b.x }}%" y="{{ "%.1f" | format(88 - b.height) }}" width="3" height="{{ b.height }}" style="transform:translateX(-{{ b.back }}px)"/>{% if b.bad and b.on %}<rect class="is-on" x="{{ b.x }}%" y="89" width="3" height="3" style="transform:translateX(-{{ b.back }}px)"/>{% endif %}{% endfor %}
+      </svg>
+      <div class="logs-axis" aria-hidden="true">{% for t in detail.strip.axis %}<span>{{ t }}{% if loop.last %} UTC{% endif %}</span>{% endfor %}</div>
+    </div></section>
+  {% endif %}
   {# Metadata only. What was said is for the box: it travels sealed and is never shown or
      served by this server (MAC-377). #}
-  <p class="req-meta">request {{ current.records.index(req) + 1 }} of {{ current.records | length }} · {{ req.when_short }} · {{ req.model or "?" }} · <span class="{% if req.status and req.status < 300 %}ok{% else %}bad{% endif %}">{{ req.status or "?" }}</span>{% if req.duration_s %} · {{ "%.3f" | format(req.duration_s) }}s{% endif %} · {{ req.size_kb }}</p>
-  <dl class="req-facts">
-    <dt>Messages in the request</dt><dd>{{ req.message_count }}</dd>
-    <dt>Stop reason</dt><dd>{{ req.stop_reason or "—" }}</dd>
-    <dt>Session</dt><dd class="mono">{{ current.id }}</dd>
-  </dl>
-  <p class="text-muted">The text of this session is not kept readable here. It is sent sealed to the box, which alone can open it for an agreed audit.</p>
+  <section class="sec"><div class="sec-name"><h2>Requests</h2></div>
+    <div class="sec-body"><div class="logs-split">
+      {% set dated = detail.time_form == "day_time_short" %}
+      <table class="table logs-requests">
+        <colgroup><col style="width:56px"><col style="width:{{ 144 if dated else 112 }}px"><col style="width:{{ 96 if dated else 112 }}px"><col style="width:104px"><col></colgroup>
+        <thead><tr><th>No.</th><th>Sent (UTC)</th><th class="num">Took</th><th class="num">Size</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for r in current.records %}
+        {% set chosen = loop.index == detail.number %}
+        {% set bad = failed(r) %}
+        <tr id="r-{{ loop.index }}"{% if chosen %} aria-current="true"{% endif %}>
+          <td class="qq">{{ loop.index }}</td>
+          <td><a class="open{% if chosen %} list-name{% endif %}" href="/logs?session={{ current.id | urlencode }}&req={{ r.id | urlencode }}{{ keep }}#r-{{ loop.index }}" aria-label="Request {{ loop.index }}, {{ r.time | day_time_short if dated else r.time | clock }} UTC, {% if bad %}{{ r.status }}, failed{% else %}status {{ r.status or "not recorded" }}{% endif %}">{{ r.time | time_tag(detail.time_form) }}</a></td>
+          <td class="num{% if r.duration_s is none %} qq{% endif %}">{{ r.duration_s | duration("not known") }}</td>
+          <td class="num">{{ r.size | size }}</td>
+          <td class="q">{% if bad %}<span class="mark mark--bad">{{ r.status }}, failed</span>{% else %}{{ r.status or "not recorded" }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div class="logs-pick"><h3>Request {{ detail.number | number }} of {{ current.records | length | number }}</h3>
+        <dl>
+          <div><dt>Messages in the request</dt><dd>{{ req.message_count | number }}</dd></div>
+          <div><dt>Stop reason</dt><dd>{{ req.stop_reason or "not recorded" }}</dd></div>
+          {% if detail.models > 1 %}<div><dt>Model</dt><dd>{{ req.model or "not recorded" }}</dd></div>{% endif %}
+          <div><dt>Took</dt><dd>{{ req.duration_s | duration("not known") }}</dd></div>
+          <div><dt>Size</dt><dd>{{ req.size | size }}</dd></div>
+        </dl></div>
+    </div></div></section>
   {% endif %}
-</section>
-{% else %}
-<h1>Logs</h1>
-{{ selector(sources, source, "/logs?") }}
-<div class="logs-tools">
-  <form method="get" action="/logs" class="logs-filters">
-    <input type="hidden" name="logs" value="{{ source.id }}">
-    {% if sort %}<input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="order" value="{{ order }}">{% endif %}
-    {% if whos | length > 1 %}<select name="who" onchange="this.form.submit()"><option value="">everyone</option>{% for w in whos %}<option value="{{ w }}" {% if w == who %}selected{% endif %}>{{ w }}</option>{% endfor %}</select>{% endif %}
-    <input name="q" value="{{ q }}" placeholder="Search titles">
-    <button class="btn btn--ghost">Search</button>
-  </form>
-  <form method="post" action="/logs/sync" class="inline" data-busy="Asking the proxy for new segments."><input type="hidden" name="logs" value="{{ source.id }}"><button class="btn btn--ghost" {% if not source.fetches %}disabled{% endif %}>Refresh</button></form>
+  <section class="sec"><div class="sec-name"><h2>Session</h2></div>
+    <div class="sec-body"><div class="copy-line"><code>{{ current.id }}</code>{{ copy_button(current.id, "Copy the session id") }}</div></div></section>
+  <section class="sec"><div class="sec-name"><h2>Text</h2></div>
+    <div class="sec-body"><p>{% if hub %}Nothing of this run is kept here. A run fetches it from the hub and sends it sealed to the box.{% elif plant is not none %}Record text is not shown here. A run sends it sealed to the box.{% elif chat %}The text of this session is not shown here. It is sent sealed to the box, which alone can open it for an agreed audit.{% else %}The text of this session is not kept readable here. It is sent sealed to the box, which alone can open it for an agreed audit.{% endif %}</p></div></section>
 </div>
-<p class="logs-status">{{ source.label }} · {% if hub %}{{ hub.runs }} run{{ "s" if hub.runs != 1 }} on the hub{% if hub.unread %}, {{ hub.unread | length }} more the hub could not read{% endif %}{% else %}{{ total_requests }} {% if source.kind == "github" %}posts{% elif chat %}messages{% elif source.kind == "plant" %}records{% else %}requests{% endif %} on disk{% endif %}{% if mine %}{% if chat %}, the threads you wrote in{% else %}, sent as {{ mine | join(", ") }}{% endif %}{% endif %} ·
-    {% if (chat or source.kind == "plant") and not hub %}{% if source.configured %}a static copy, read from {{ source.path(settings) }}{% else %}no export configured (<span class="mono">{{ source.key_env }}</span>){% endif %}
-    {% elif not source.configured %}no proxy key configured (<span class="mono">{{ source.key_env }}</span>), nothing is fetched
-    {% elif fetch.running %}fetching now
-    {% elif fetch.error %}last fetch failed: {{ fetch.error }}
-    {% elif fetch.ago is not none %}fetched {% if fetch.ago < 5 %}just now{% else %}{{ fetch.ago }} s ago{% endif %}, again every {{ fetch.every }} s in the background
-    {% else %}not fetched yet{% endif %}{% if empty %} · <a class="link" href="/logs?{{ src }}&who={{ who | urlencode }}&q={{ q | urlencode }}{% if not show_empty %}&empty=1{% endif %}{{ sorted_by }}">{% if show_empty %}hide{% else %}show{% endif %} the {{ empty }} with no records</a>{% endif %}</p>
+</div>
 
-{% if shown %}
-{# A sortable header: the first click sorts largest or newest first, the next reverses it.
-   The sort is over the whole filtered list, so it starts again at page 1. #}
-{% macro sorter(key, label) %}{% set on = sort == key %}<th {% if on %}aria-sort="{{ "ascending" if order == "asc" else "descending" }}"{% endif %}><a class="link" href="/logs?{{ unsorted[1:] }}&sort={{ key }}&order={{ "asc" if on and order == "desc" else "desc" }}">{{ label }}</a>{% if on %} {{ "▲" if order == "asc" else "▼" }}{% endif %}</th>{% endmacro %}
-<table class="table">
-  <thead><tr><th>Session</th><th>Who</th>{{ sorter("started", "Started") }}{{ sorter("size", "Size") }}{% if models %}<th>Model</th>{% endif %}</tr></thead>
-  <tbody>
-  {% for s in shown %}
-  <tr>
-    <td><a class="logs-item link" href="/logs?session={{ s.id | urlencode }}{{ keep }}">{{ s.title }}</a></td>
-    <td>{{ s.who }}</td>
-    <td>{{ s.started_short }}</td>
-    <td>{% if hub %}{{ s.records[0].size_text }}{% else %}{{ s.records | length }} {{ unit }}{% endif %}</td>
-    {% if models %}<td>{{ s.model }}</td>{% endif %}
-  </tr>
-  {% endfor %}
+{% elif fetching %}
+{# The first fetch: the list's own shape at its own widths, until there is something to list. #}
+<div class="tools"><span class="logs-fetching" role="status">Fetching {{ source.label }}</span></div>
+<table class="list logs-list logs-list--wait" aria-hidden="true">
+  {{ columns() }}
+  <tbody><tr class="list-group"><th rowspan="9"><div></div></th><td></td></tr>
+  {% for w in (62, 48, 70, 54, 66, 44, 58, 50) %}<tr><td><i class="skel" style="width:88px"></i></td><td><i class="skel" style="width:{{ w + 24 }}px"></i></td>{% if not hub %}<td><i class="skel logs-skel-num"></i></td>{% endif %}<td{% if chat %} class="hide-m"{% endif %}><i class="skel" style="width:{{ w }}%"></i></td><td class="hide-m"><i class="skel logs-skel-num"></i></td>{% if calls %}<td class="hide-m"><i class="skel" style="width:88%"></i></td>{% elif chat %}<td><i class="skel" style="width:88%"></i></td>{% endif %}<td></td></tr>{% endfor %}
   </tbody>
 </table>
+
+{% elif nothing %}
+<div class="sec empty logs-empty"><div class="sec-body">
+  {% if mine %}<p class="lead">{% if chat %}No thread you wrote in{% else %}No session sent as {{ mine | join(", ") }}{% endif %}</p>
+  <p>{{ source.label }} lists only {% if chat %}the threads you wrote in{% else %}the sessions sent as you{% endif %}. {{ origin() }}</p>
+  {% else %}<p class="lead">{% if hub %}No runs listed yet{% else %}No {{ unit }}s on disk yet for {{ source.label }}{% endif %}</p>
+  <p>{{ origin() }}</p>{% endif %}
+  {% if source.fetches %}{{ refresh() }}{% endif %}
+</div></div>
+
 {% else %}
-<p class="text-muted">{% if total_requests %}Nothing matches.{% else %}No records on disk yet for {{ source.label }}.{% endif %}</p>
+{% set filtered = who or q %}
+{% set clear = "/logs?" ~ src ~ ("&empty=1" if show_empty else "") ~ sorted_by %}
+<form method="get" action="/logs" class="tools logs-filters">
+  <input type="hidden" name="logs" value="{{ source.id }}">
+  {% if sort %}<input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="order" value="{{ order }}">{% endif %}
+  {% if show_empty %}<input type="hidden" name="empty" value="1">{% endif %}
+  <div class="search">{{ icon("search") }}<input class="input" name="q" value="{{ q }}" placeholder="Search sessions" aria-label="Search sessions" autocomplete="off"></div>
+  {% if whos | length > 1 %}<select name="who" aria-label="Who" onchange="this.form.submit()"><option value="">Everyone</option>{% for w in whos %}<option value="{{ w }}" {% if w == who %}selected{% endif %}>{{ w }}</option>{% endfor %}</select>{% elif who %}<input type="hidden" name="who" value="{{ who }}">{% endif %}
+  <button class="sr">Search</button>
+  <span class="q logs-count{% if mine and mine | join(", ") | length > 24 %} is-long{% endif %}">{% if filtered %}{{ matched | number }} of {% endif %}{{ everything | plural("session") }}{% if mine %}, {% if chat %}the threads you wrote in{% else %}sent as {{ mine | join(", ") }}{% endif %}{% endif %}{% if filtered and rows %} <a class="link" href="{{ clear }}">Clear</a>{% endif %}</span>
+</form>
+<table class="list logs-list logs-list--{{ "hub" if hub else source.kind }}{% if sort not in ("", "started") %} logs-list--flat{% endif %}">
+  {{ columns() }}
+  {% for name, group in (months(rows) if sort in ("", "started") else [("", rows)]) if group %}
+  <tbody>
+    <tr class="list-group"><th scope="rowgroup" rowspan="{{ group | length + 1 }}"><div>{% if name %}{{ name }}<small>{% if pages > 1 %}{{ group | length }} on this page{% else %}{{ group | length | plural("session") }}{% endif %}</small>{% endif %}</div></th><td></td></tr>
+    {% for row in group %}
+    {% set s = row.session %}
+    {% set n = s.records | length %}
+    <tr>
+      <td class="q">{{ s.records[0].time | time_tag("day_time_short" if name else "day_time") }}</td>
+      {% if source.kind == "plant" %}
+      {% set run, part = run_and_part(s.records[0]) %}
+      <td class="q">{{ s.who }}</td>
+      {% if not hub %}<td class="num" data-unit="{{ unit if n == 1 else unit ~ "s" }}">{{ n | number }}</td>{% endif %}
+      <td><a class="logs-item open list-name" href="/logs?session={{ s.id | urlencode }}{{ keep }}" aria-label="{{ row.name }}">{{ run }}</a> <span class="q">{{ part }}</span></td>
+      {% else %}
+      <td><a class="logs-item open list-name" href="/logs?session={{ s.id | urlencode }}{{ keep }}" aria-label="{{ row.name }}"{% if s.who | length > 15 %} title="{{ s.who }}"{% endif %}>{{ s.who }}</a></td>
+      <td class="num" data-unit="{{ unit if n == 1 else unit ~ "s" }}">{{ n | number }}</td>
+      <td{% if chat %} class="hide-m"{% endif %}><svg class="ticks" width="{{ row.marks.width }}" height="18" viewBox="0 0 {{ row.marks.width }} 18" preserveAspectRatio="none" role="img" aria-label="{{ row.marks.label }}">{% if row.marks.solid %}<rect y="5" width="{{ row.marks.width }}" height="12"/>{% elif row.marks.good %}<path d="{{ row.marks.good }}"/>{% endif %}{% if row.marks.bad %}<path class="is-bad" d="{{ row.marks.bad }}"/>{% endif %}</svg></td>
+      {% endif %}
+      <td class="num hide-m logs-size">{{ row.size | size("B", "not listed") }}</td>
+      {% if calls %}<td class="q small hide-m">{{ s.model or "not recorded" }}</td>{% elif chat %}<td class="q small logs-place">{{ place(s) }}</td>{% endif %}
+      <td>{{ icon("right", "chev") }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% endfor %}
+</table>
+{% if not rows %}
+<div class="sec empty"><div class="sec-body">
+  {% if filtered %}<p class="lead">No session matches.</p>
+  <p><a class="link" href="{{ clear }}">Clear filters</a></p>
+  {% else %}<p class="lead">No session with records</p>
+  <p>A run would have nothing to send from any of them.</p>{% endif %}
+</div></div>
 {% endif %}
 {% if pages > 1 %}
-<nav class="logs-pager">
-  {# Pages are in time order only with no sort chosen. #}
-  {% if page > 1 %}<a class="link" href="/logs?page={{ page - 1 }}{{ filters }}">← {{ "previous" if sort else "newer" }}</a>{% else %}<span></span>{% endif %}
-  <span class="text-muted">page {{ page }} of {{ pages }} · {{ matched }} sessions</span>
-  {% if page < pages %}<a class="link" href="/logs?page={{ page + 1 }}{{ filters }}">{{ "next" if sort else "older" }} →</a>{% else %}<span></span>{% endif %}
-</nav>
+{# In time order a page is older or newer than the next; by size or by count it is not. #}
+{% set back, on = ("Newer sessions", "Older sessions") if sort in ("", "started") and order == "desc" else ("Older sessions", "Newer sessions") if sort == "started" else ("Previous sessions", "Next sessions") %}
+<nav class="list-foot" aria-label="Pages"><span>Sessions {{ before + 1 }} to {{ before + rows | length }} of {{ matched | number }}</span>
+  <span class="logs-pages">{% if page > 1 %}<a class="btn btn--quiet" href="/logs?page={{ page - 1 }}{{ filters }}">{{ back }}</a>{% endif %}{% if page < pages %}<a class="btn btn--quiet" href="/logs?page={{ page + 1 }}{{ filters }}">{{ on }}</a>{% endif %}</span></nav>
 {% endif %}
+<section class="sec logs-copy"><div class="sec-name"><h2>This copy</h2></div>
+  <div class="sec-body"><div class="copy-line">
+    <p class="q">{% if hub %}{{ hub.runs | plural("run") }} on the hub.{% elif source.kind == "logger" %}{{ total_requests | plural(unit) }} listed by the log server.{% else %}{{ total_requests | plural(unit) }} on disk.{% endif %} {{ origin() }}
+      {%- if empty %} {% if show_empty %}{{ empty | plural("session") }} here {{ "has" if empty == 1 else "have" }} no records.{% else %}{{ empty | plural("more session") }} {{ "has" if empty == 1 else "have" }} no records.{% endif %} <a class="link" href="/logs?{{ src }}&who={{ who | urlencode }}&q={{ q | urlencode }}{% if not show_empty %}&empty=1{% endif %}{{ sorted_by }}">{% if show_empty %}Hide{% else %}Show{% endif %} {{ "it" if empty == 1 else "them" }}</a>{% endif %}</p>
+    {{ refresh() }}
+  </div></div></section>
 {% endif %}
 {% endblock %}

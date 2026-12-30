@@ -1,0 +1,218 @@
+/* Snoopy, the product: how the application moves and answers. Needs tokens.css, base.css, parts.css
+   and comes after the sheets of a page. What needs a script is in juice.js, which
+   says at its top what each piece is for.
+
+   One hand: what is pressed goes down at once and comes up on a spring; what arrives is quick to
+   come and sits down (--seat); a small sign clicks (--snap); what leaves is gone in 130 ms. Light is a
+   front of the squares of the texture. Nothing here changes a page at rest, nothing loops but
+   what says "this is running now", and all of it stands inside one question: may it move?
+
+   Order: 1 the hand, 2 controls, 3 what opens, 4 what is said, 5 a page arrives, 6 the texture,
+   7 what is running, 8 from page to page, 9 what juice.js draws. */
+
+/* what a script counts for a rule: the reach of the light in a corner, and of the new theme */
+@property --wake { syntax: "<length>"; inherits: false; initial-value: 900px; }
+@property --turn-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+
+/* ---------------------------------------------------------------- 1. the hand */
+/* down at once, up on a spring. Not on a link that covers its card (.obj-block): moved, it would
+   carry the card's surface away from under the pointer */
+.btn, .btn-icon, .info, .side-menu, .picker > summary, .account > summary, .menu-item {
+  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-seat) var(--snap);
+}
+:is(.btn:not(.obj-block, [disabled], [aria-disabled="true"], [aria-busy="true"]), .side-menu, .picker > summary):active { transform: translateY(1px) scale(.975); transition-duration: var(--t-press); transition-timing-function: ease-out; }
+:is(.btn-icon, .info):active { transform: scale(.88); transition-duration: var(--t-press); }
+:is(.menu-item, .account > summary):active { transform: scale(.985); transition-duration: var(--t-press); }
+.menu-item:active { background: var(--control-press); }
+/* places to go: the whole surface answers, nothing moves */
+.nav-item:not([aria-current]):active, .boxnote:active { background: var(--control-press); }
+:is(.table-rows tbody tr, a.row, .row.leads, .act.leads, .explorer-item:not([aria-current]), .open > summary, .plain > summary):active { background: var(--control-hover); transition-duration: var(--t-press); }
+
+/* arrows: they lean towards where they lead, and go when pressed */
+.go .ico, .obj .ico, .btn-primary .ico:last-child:not(:first-child), .row > .chev { transition: transform var(--t-seat) var(--snap), color var(--t-fast) var(--ease); }
+:is(.go:hover .ico, a.obj:hover .ico, .leads:hover .obj-block .ico, .btn-primary:hover .ico:last-child:not(:first-child), .home-need.beam:hover .btn-primary .ico, a.row:hover > .chev) { transform: translateX(3px); }
+:is(.go:active .ico, a.obj:active .ico, .leads:active .obj-block .ico, .btn-primary:active .ico:last-child:not(:first-child), .home-need.beam:active .btn-primary .ico, a.row:active > .chev) { transform: translateX(7px); transition-duration: var(--t-press); }
+
+/* the signs of what can be asked, chosen or gone to stir under the pointer */
+.nav-item > .ico, .boxnote > .ico, .tab > .ico, .help .ico, .info .ico, .btn-icon > .ico, .account > summary > .ico, .picker > summary > .ico:last-child { transition: transform var(--t-seat) var(--snap), color var(--t-fast) var(--ease); }
+.nav-item:hover > .ico, .boxnote:hover > .ico, .tab:hover > .ico { transform: translateY(-1px) scale(1.09); }
+.nav-item:active > .ico, .tab:active > .ico { transform: scale(.9); transition-duration: var(--t-press); }
+.help:hover .ico, .info:hover .ico { transform: rotate(-14deg) scale(1.1); }
+.btn-icon[data-close]:hover > .ico { transform: rotate(90deg); }
+/* two halves hold one square: they open a little, and close */
+.brand .mark { overflow: visible; }
+.brand .mark path { transition: transform var(--t-seat) var(--snap); transform-origin: 12px 12px; }
+.brand:hover .mark path:nth-child(1) { transform: translate(-1.6px, -1.6px); }
+.brand:hover .mark path:nth-child(2) { transform: translate(1.6px, 1.6px); }
+.brand:hover .mark path:nth-child(3) { transform: scale(1.18); }
+.brand:active .mark path { transform: none; transition-duration: var(--t-press); }
+
+/* ---------------------------------------------------------------- 2. controls */
+/* a check is written from left to right in a box that clicks */
+.check input { transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-seat) var(--snap); }
+.check:active input { transform: scale(.84); transition-duration: var(--t-press); }
+.check input::before { transform: none; clip-path: polygon(14% 47%, 3% 59%, 39% 92%, 39% 92%, 39% 92%, 38% 68%); opacity: 0; transition: opacity 60ms linear; }
+.check input:checked::before { opacity: 1; clip-path: polygon(14% 47%, 3% 59%, 39% 92%, 97% 24%, 85% 13%, 38% 68%); transition: clip-path 200ms var(--ease) 30ms, opacity 1ms; }
+/* one of a few: the ring closes on its centre */
+.choice-mark, .period-mark { transition: border-width var(--t-seat) var(--snap), border-color var(--t-fast) var(--ease), transform var(--t-seat) var(--snap); }
+:is(.choice:not(:has(input:disabled)), .period, .newrun-month):active :is(.choice-mark, .period-mark) { transform: scale(.82); transition-duration: var(--t-press); }
+/* a field that refuses says no once; its reason comes from under it */
+.input[aria-invalid], .textarea[aria-invalid] { animation: refuse 260ms ease-out; }
+@keyframes refuse { 20% { transform: translateX(-5px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+.error, .said:not(:empty), [data-said]:not(:empty) { animation: from-above var(--t-base) var(--ease); }
+@keyframes from-above { from { transform: translateY(-5px); opacity: 0; } }
+@keyframes from-below { from { transform: translateY(8px); opacity: 0; } }
+.input, .textarea { transition: border-color var(--t-fast) var(--ease); }
+
+/* ---------------------------------------------------------------- 3. what opens */
+/* a menu grows from its button and its lines follow; it goes back to it */
+.menu > .menu-pop { transform-origin: 24px 0; }
+.menu-up > .menu-pop { transform-origin: 24px 100%; }
+.head-actions .picker > .menu-pop, .card-head .picker > .menu-pop { transform-origin: calc(100% - 24px) 0; }
+.menu::details-content { transition: content-visibility var(--t-leave) allow-discrete; }
+.menu > .menu-pop { transition: opacity var(--t-leave) var(--ease-off), transform var(--t-leave) var(--ease-off); }
+.menu:not([open]) > .menu-pop { opacity: 0; transform: scale(.96); pointer-events: none; }
+.menu[open] > .menu-pop { animation: grows 260ms var(--seat); }
+@keyframes grows { from { transform: scale(.92, .8); opacity: 0; } 30% { opacity: 1; } }
+.menu[open] > .menu-pop :is(.menu-item, .menu-label, .menu-sep) { animation: line-in 180ms var(--ease) backwards; }
+.menu[open] > .menu-pop :nth-child(2 of .menu-item, .menu-label, .menu-sep) { animation-delay: 18ms; }
+.menu[open] > .menu-pop :nth-child(3 of .menu-item, .menu-label, .menu-sep) { animation-delay: 36ms; }
+.menu[open] > .menu-pop :nth-child(n + 4 of .menu-item, .menu-label, .menu-sep) { animation-delay: 54ms; }
+@keyframes line-in { from { opacity: 0; } }
+.picker[open] > summary > .ico:last-child { transform: rotate(180deg); }
+.account[open] > summary > .ico { transform: scaleY(1.25); }
+
+/* a dialog comes from what opened it (juice.js) and goes quicker than it came */
+.dialog { transition: opacity var(--t-leave) var(--ease-off), transform var(--t-leave) var(--ease-off), display var(--t-leave) allow-discrete, overlay var(--t-leave) allow-discrete; }
+.dialog:not([open]) { opacity: 0; transform: translateY(6px) scale(.98); }
+.dialog::backdrop { opacity: 0; transition: opacity var(--t-leave) linear, display var(--t-leave) allow-discrete, overlay var(--t-leave) allow-discrete; }
+.dialog[open]::backdrop { opacity: 1; animation: line-in 220ms var(--ease); }
+
+/* a disclosure the reader opens (juice.js marks it) unfolds to its height */
+.caret { transition: transform var(--t-seat) var(--snap), color var(--t-fast) var(--ease); }
+summary:hover > .caret { color: var(--ink); }
+details[data-fold] { interpolate-size: allow-keywords; }
+details[data-fold][open]::details-content { overflow: clip; animation: unfolds 260ms var(--ease); }
+@keyframes unfolds { from { block-size: 0; opacity: 0; } }
+details[data-fold]:not([open])::details-content { overflow: clip; block-size: 0; opacity: 0; transition: block-size 180ms var(--ease), opacity var(--t-leave) linear, content-visibility 180ms allow-discrete; }
+/* a whole file is long: it comes in place */
+details.file[data-fold][open]::details-content { animation: line-in var(--t-base) var(--ease); }
+details.file[data-fold]:not([open])::details-content { block-size: auto; transition: none; }
+.inplace-help { animation: from-above var(--t-base) var(--ease); }
+
+/* the figure of the bar under the pointer. From one bar to the next only the figure changes */
+.chart-tip[data-first] { animation: from-below 140ms var(--ease); }
+/* the bar that speaks is there at once; the others step back, and come back, slowly */
+.chart-bar { transition: opacity var(--t-seat) var(--ease); }
+.chart-bar.is-told { transition-duration: var(--t-fast); }
+
+/* ---------------------------------------------------------------- 4. what is said */
+.message:not(:empty) { animation: says var(--t-seat) var(--seat); }
+@keyframes says { from { transform: translateY(-8px) scale(.99); opacity: 0; } }
+/* its sign is drawn after it: along its strokes, whose length is under 64 of the 24 units */
+.message:not(:empty) > .ico, .input[aria-invalid] ~ .error > .ico { animation: drawn 420ms cubic-bezier(.5, 0, .2, 1) 110ms backwards; }
+@keyframes drawn { from { stroke-dasharray: 64 64; stroke-dashoffset: 64; } to { stroke-dasharray: 64 64; stroke-dashoffset: 0; } }
+/* "Copied" is drawn by juice.js; the first word makes room at once */
+
+/* ---------------------------------------------------------------- 5. a page arrives */
+/* data-came (juice.js): how this page follows the last one. The blocks come in order, a blink apart;
+   the first is there at once. Tabs move sideways, and only what is under them. */
+html[data-came] { --came-x: 0px; --came-y: 10px; }
+html[data-came="in"] { --came-x: 16px; --came-y: 0px; }
+html[data-came="out"] { --came-x: -16px; --came-y: 0px; }
+html[data-came="next"] { --came-x: 22px; --came-y: 0px; }
+html[data-came="prev"] { --came-x: -22px; --came-y: 0px; }
+html:is([data-came="new"], [data-came="in"], [data-came="out"]) .page > :not(.message), html:is([data-came="next"], [data-came="prev"]) .page > :is(.tabs, .tabs-row) ~ * { animation: comes 320ms var(--ease) backwards; }
+@keyframes comes { from { transform: translate(var(--came-x), var(--came-y)); opacity: 0; } 30% { opacity: 1; } }
+html[data-came] .page > :nth-child(2) { animation-delay: 15ms; }
+html[data-came] .page > :nth-child(3) { animation-delay: 30ms; }
+html[data-came] .page > :nth-child(4) { animation-delay: 45ms; }
+html[data-came] .page > :nth-child(5) { animation-delay: 60ms; }
+html[data-came] .page > :nth-child(n + 6) { animation-delay: 75ms; }
+html:is([data-came="next"], [data-came="prev"]) .page > :is(.tabs, .tabs-row) + * { animation-delay: 0ms; }
+html:is([data-came="next"], [data-came="prev"]) .page > :is(.tabs, .tabs-row) + * ~ * { animation-delay: 35ms; }
+/* where one is, in the top bar */
+html:is([data-came="new"], [data-came="in"], [data-came="out"]) .topbar :is(.crumbs li:last-child, .where strong) { animation: here 260ms var(--ease) 40ms backwards; }
+@keyframes here { from { transform: translateX(-8px); opacity: 0; } }
+/* the bars of a chart stand up one after the other, from its first day to its last */
+html[data-came] .chart-bar, .chart-bar.is-new { transform-box: fill-box; transform-origin: 50% 100%; animation: stand 460ms var(--seat) backwards; }
+@keyframes stand { from { transform: scaleY(0); } }
+.chart-bar:nth-child(n + 6) { animation-delay: 30ms; }
+.chart-bar:nth-child(n + 11) { animation-delay: 60ms; }
+.chart-bar:nth-child(n + 16) { animation-delay: 90ms; }
+.chart-bar:nth-child(n + 21) { animation-delay: 120ms; }
+.chart-bar:nth-child(n + 26) { animation-delay: 150ms; }
+.chart-bar:nth-child(n + 31) { animation-delay: 180ms; }
+.chart-bar:nth-child(n + 36) { animation-delay: 210ms; }
+.chart-bar:nth-child(n + 41) { animation-delay: 240ms; }
+.chart-bar:nth-child(n + 46) { animation-delay: 270ms; }
+/* an empty place: its sign is drawn */
+html[data-came] .empty-mark .ico { animation: drawn 760ms cubic-bezier(.5, 0, .2, 1) 120ms backwards; }
+
+/* ---------------------------------------------------------------- 6. the texture */
+/* the light starts in the corner and the squares come out under it, the bright ones last */
+html:is([data-came="new"], [data-came="in"], [data-came="out"]) .tex::before { animation: wakes 760ms cubic-bezier(.3, .2, .3, 1) backwards; }
+html:is([data-came="new"], [data-came="in"], [data-came="out"]) .tex::after { animation: wakes 900ms cubic-bezier(.3, .2, .3, 1) 160ms backwards; }
+html[data-came] .tex::before, html[data-came] .tex::after { -webkit-mask: radial-gradient(circle at 100% 0, #000 var(--wake), transparent calc(var(--wake) + 110px)); mask: radial-gradient(circle at 100% 0, #000 var(--wake), transparent calc(var(--wake) + 110px)); }
+@keyframes wakes { from { --wake: -110px; } to { --wake: 620px; } }
+/* a run under way: its bright squares breathe */
+.has-tex:has(.ring) > .tex::after { animation: breathe 4s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: .5; } to { opacity: 1; } }
+
+/* ---------------------------------------------------------------- 7. what is running */
+/* the only things that go on: a ring that turns, a light along a stage, a button that is busy, a page
+   that is asked for */
+.ring { animation: turn 1.4s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+.prog > .is-now { background: linear-gradient(90deg, transparent, var(--blue), transparent) 0 0 / 60% 100% no-repeat, var(--blue-line); animation: along 1.6s linear infinite; }
+@keyframes along { from { background-position: -150% 0, 0 0; } to { background-position: 250% 0, 0 0; } }
+
+.btn[aria-busy="true"], .menu-item[aria-busy="true"] { position: relative; overflow: hidden; opacity: .82; cursor: progress; }
+.btn[aria-busy="true"]::after, .menu-item[aria-busy="true"]::after, html[data-going] .topbar::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; background: currentColor; opacity: .4;
+  --cells: linear-gradient(90deg, transparent 2px, #000 0) 0 0 / 5px 5px, linear-gradient(transparent 2px, #000 0) 0 0 / 5px 5px;
+  -webkit-mask: linear-gradient(90deg, transparent, #000, transparent) 0 0 / 44% 100% no-repeat, var(--cells); -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, transparent, #000, transparent) 0 0 / 44% 100% no-repeat, var(--cells); mask-composite: intersect;
+  animation: busy 1.1s linear infinite;
+}
+@keyframes busy { from { -webkit-mask-position: -80% 0, 0 0, 0 0; mask-position: -80% 0, 0 0, 0 0; } to { -webkit-mask-position: 180% 0, 0 0, 0 0; mask-position: 180% 0, 0 0, 0 0; } }
+html[data-going] .topbar::after { inset: auto 14px -1px 14px; z-index: 10; height: 3px; background: var(--blue); opacity: 1; -webkit-mask: linear-gradient(90deg, transparent, #000, transparent) 0 0 / 30% 100% no-repeat; mask: linear-gradient(90deg, transparent, #000, transparent) 0 0 / 30% 100% no-repeat; animation-duration: 1.3s; }
+
+/* ---------------------------------------------------------------- 8. from page to page */
+/* the page lies under the last one, which is gone in 100 ms, and arrives (5). A browser without this
+   simply changes page. The mark of what is chosen goes to its new place by Juice.slide (juice.js):
+   only its ground, under the words, which stay where they are. */
+@view-transition { navigation: auto; }
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 300ms; animation-timing-function: var(--seat); }
+::view-transition-old(root) { z-index: 1; mix-blend-mode: normal; animation: gone 100ms cubic-bezier(.1, .7, .3, 1) both; }
+::view-transition-new(root) { mix-blend-mode: normal; animation: none; }
+@keyframes gone { to { opacity: 0; } }
+/* the next page has no such thing: it goes with the page it was on */
+::view-transition-old(*):only-child { display: block; animation: gone 100ms cubic-bezier(.1, .7, .3, 1) both; }
+/* the theme: the old one lies under the new, which comes out from where it was asked (juice.js). Its
+   edge is the lattice of the texture */
+html[data-turning]::view-transition-old(root) { z-index: auto; animation: none; }
+html[data-turning]::view-transition-new(root) {
+  --edge: radial-gradient(circle at var(--turn-x) var(--turn-y), #000 calc(var(--turn-r) - 60px), transparent var(--turn-r));
+  --full: radial-gradient(circle at var(--turn-x) var(--turn-y), #000 calc(var(--turn-r) - 170px), transparent calc(var(--turn-r) - 120px));
+  mask: var(--full), linear-gradient(90deg, transparent 3px, #000 0) 0 0 / 9px 9px, linear-gradient(transparent 3px, #000 0) 0 0 / 9px 9px, var(--edge);
+  mask-composite: add, intersect, intersect;
+}
+
+}
+
+/* ---------------------------------------------------------------- 9. what juice.js draws */
+/* over the page, in the body or in the open dialog; it takes no room and no click */
+.juice-over { position: absolute; z-index: 65; pointer-events: none; }
+.juice-inks { mix-blend-mode: multiply; }
+.juice-adds { mix-blend-mode: screen; }
+.juice-tex { position: absolute; top: 0; right: 0; width: 100%; height: 100%; }
+/* the ground of what is chosen, on its way from one item to the next (Juice.slide) */
+.juice-host { position: relative; isolation: isolate; }
+.juice-ground { position: absolute; z-index: -1; top: -1px; left: -1px; box-sizing: border-box; border: 1px solid; border-radius: inherit; transform-origin: 0 0; pointer-events: none; }
+.juice-ground.is-under { top: 0; left: 0; }
+@media print { .juice-over, .juice-tex { display: none; } }
+@media (forced-colors: active) { .juice-over, .juice-tex { display: none; } }

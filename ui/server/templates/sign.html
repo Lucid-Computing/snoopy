@@ -1,115 +1,148 @@
 {% extends "base.html" %}
-{% set active = "agreements" %}
+{% from "_icons.html" import icon, party_icon %}
+{% block title %}Sign {{ view.plan_id if view else aid }} | Snoopy{% endblock %}
 {% block head %}{% if keys and keys.busy and not key_wait %}<meta name="live" content="20">{% endif %}<script src="/assets/sign.js" defer></script>{% endblock %}
+{% set can_run = view and view.signed_by_both and not view.issue and not view.hold %}
+{% block top %}
+{% set acts %}{% if can_run %}<a class="btn btn--primary" href="/runs?agreement={{ aid | urlencode }}">Run</a>{% endif %}{% endset %}
+{% with tab = "sign" %}{% include "_agreement_head.html" %}{% endwith %}
+{% endblock %}
+
+{% block messages %}
+{% if msg %}<p class="form-message success" role="status"{% if just_signed %} data-once{% endif %}>{{ msg }}</p>{% endif %}
+{% if err %}<p class="form-message error" role="alert">{{ err | mark_first }}</p>{% endif %}
+{% if why %}<p class="form-message sign-why" role="status">{{ why }}</p>{% endif %}
+{% for party, problem in server_problems.items() if problem %}<p class="form-message error" role="alert"><span class="mark mark--bad">The server cannot sign as the {{ party }}:</span> {{ problem }}.</p>{% endfor %}
+{% include "_copy_behind.html" %}
+{% endblock %}
+
 {% block content %}
-<p class="crumb"><a href="/agreements" class="link">← Agreements</a>{% if view %} · <a href="{{ base }}/plan" class="link">{{ view.plan_id }}</a>{% endif %}</p>
-<h1>Sign</h1>
-{% if why %}<div class="notice"><p>{{ why }}</p></div>{% endif %}
-{% if copy and (copy.behind or copy.last_pull.error or copy.error) %}<div class="form-message error"><p style="margin:0">This server's copy of <span class="mono">{{ copy.branch }}</span> is at {{ copy.head }}{% if copy.behind %}, {{ copy.behind }} commit{{ "s" if copy.behind != 1 }} behind GitHub{% endif %}.{% if copy.last_pull.error %} Last catch-up failed: <span class="mono">{{ copy.last_pull.error }}</span>.{% elif copy.error %} <span class="mono">{{ copy.error }}</span>.{% endif %}</p>
-{% if copy.changes %}<p style="margin: var(--space-2) 0 0">Local changes in the copy:{% for line in copy.changes %} <span class="mono">{{ line }}</span>{% endfor %}{% if copy.dirty > copy.changes | length %} …{% endif %}</p>{% endif %}
-<p style="margin: var(--space-3) 0 0"><form method="post" action="/copy/pull" class="inline"><button class="btn btn--ghost btn--sm">Catch up now</button></form>{% if copy.dirty %} <form method="post" action="/copy/reset" class="inline" data-confirm="This moves the copy's local changes into a git stash (nothing is deleted; git stash list shows them) and then catches up with GitHub. Continue?"><button class="btn btn--ghost btn--sm">Set local changes aside and catch up</button></form>{% endif %}</p></div>{% endif %}
-{% for party, problem in server_problems.items() if problem %}<p class="form-message error">The server cannot sign as the {{ party }}: {{ problem }}.</p>{% endfor %}
-{% if view %}
-{% if view.issue %}<p class="form-message error">The box would reject this plan: <span class="mono">{{ view.issue }}</span> ({{ view.issue_where }}). Fix it before signing.</p>
-{% elif view.hold %}<p class="form-message error">Not ready to sign: {{ view.hold }}. <a class="link" href="{{ base }}/plan">Edit the plan</a> first.</p>{% endif %}
-{% if view.caution %}<p class="form-message warn">Check before signing: {{ view.caution }}.</p>{% endif %}
-<p class="plan-digest">{{ view.digest }}</p>
-{% if view.discloses %}<p class="plan-discloses">{{ view.discloses }}</p>{% endif %}
-{% with leaves = view.leaves, unfolded = true %}{% include "_released.html" %}{% endwith %}
+{% if not view %}
+<div class="sheet"><section class="sec"><div class="sec-name"><h2>Plan</h2></div><div class="sec-body plan-broken">
+  <p class="lead"><span class="mark mark--bad">This plan does not load</span></p>
+  <p class="q">The server could not read the plan folder, so there is nothing to show, edit or sign.</p>
+  <p><code>{{ error }}</code></p>
+  <a class="btn btn--ghost" href="/agreements">Back to agreements</a>
+</div></section></div>
+{% else %}
+{% set blocked = view.issue or view.hold %}
+<div class="sheet">
+  {% if view.discloses %}
+  <section class="sec"><div class="sec-name"><h2>Disclosure</h2></div><div class="sec-body"><p class="disclose">{{ view.discloses | mark_first("mark") }}</p></div></section>
+  {% endif %}
 
-<div class="stack">
-  {% for party in parties %}{% set s = view.signatures[party] %}
-  {% set k = keys.parties[party] if keys else None %}
-  {# The server signs as the lab for those who are not lab members, and for lab members
-     when it holds no lab root to certify their own keys (prototype). #}
-  {% set server_sign = party == 'lab' and lab_sign and s.status != 'ok' and (user.party != 'lab' or 'lab' not in issuer_parties) %}
-  <div class="card" id="sign-{{ party }}">
-    <div class="card-header">{{ party }}</div>
-    <div class="card-body sign-card">
-      <p class="sign-state {% if s.status == 'ok' %}ok{% elif s.status == 'invalid' %}bad{% endif %}">{% if s.auto %}Signed for the lab{% if s.pressed_by %} by {{ s.pressed_by }}{% endif %}{% if settings.lab_signer_authorized_by %}, authorized by {{ settings.lab_signer_authorized_by }}{% endif %}{% elif s.status == 'ok' %}Signed{% elif s.status == 'missing' %}Not signed{% else %}Signed an older version, sign again{% endif %}</p>
-
-      {# 1. Sign: one click when this server certifies the party's browser key; otherwise the
-            key is set up in this browser once. #}
-      {% if user.party != party %}
-      {% if not server_sign and not s.auto %}<p class="text-muted">Only the {{ party }} signs here.</p>{% endif %}
-      {% elif s.status == 'ok' %}
-      <form method="post" action="{{ base }}/sign/remove" class="inline" data-confirm="This removes your signature for this version. You will need to sign it again. Continue?">
-        <input type="hidden" name="party" value="{{ party }}">
-        <button class="btn btn--ghost">Re-sign</button>
-      </form>
-      {% elif party in issuer_parties %}
-      <p>{% if view.issue or view.hold %}<button class="btn btn--primary" disabled>Sign</button>{% else %}<a class="btn btn--primary quick-sign" href="{{ base }}/sign" data-party="{{ party }}" data-digest="{{ view.digest }}" data-trusted="{{ view.public_keys[party] or '' }}" data-upload="{{ base }}/sign/upload" data-next="{{ base }}/sign" data-certify="/sign/certificate">Sign</a>{% endif %}</p>
-      {% elif view.hold %}
-      {# Held back: no key set-up either. The lab card's server Sign below shows its own disabled button. #}
-      {% if not server_sign %}<p><button class="btn btn--primary" disabled>Sign</button></p>{% endif %}
-      {% else %}
-      {# The browser's Sign posts its signature and certificate through this form (sign.js). #}
-      <form id="upload-form-{{ party }}" method="post" action="{{ base }}/sign/upload" hidden>
-        <input type="hidden" name="party" value="{{ party }}">
-        <input type="hidden" name="next" value="{{ base }}/sign">
-        <input type="hidden" id="sig-{{ party }}" name="signature">
-        <input type="hidden" id="cert-{{ party }}" name="certificate">
-      </form>
-      <div class="browser-key" data-party="{{ party }}" data-digest="{{ view.digest }}" data-trusted="{{ view.public_keys[party] or '' }}" data-live-keep>
-        <p class="field-hint browser-key-note" hidden></p>
-        <div data-state="unsupported" hidden>
-          <p class="explain">This browser cannot make signing keys. Use a newer Safari, Firefox or Chrome.</p>
-        </div>
-        <div data-state="none" hidden>
-          <form class="browser-make">
-            <div class="field"><label for="make-password-{{ party }}">Password for your key file</label><input id="make-password-{{ party }}" name="password" type="password" autocomplete="new-password" required></div>
-            <div class="field"><label for="make-again-{{ party }}">Again</label><input id="make-again-{{ party }}" name="again" type="password" autocomplete="new-password" required></div>
-            <p style="margin-top: var(--space-4)"><button class="btn btn--primary">Set up signing</button></p>
-          </form>
-        </div>
-        <div data-state="ready" hidden>
-          <p class="explain keyline"><span class="text-muted">Signing key in this browser</span> <span class="mono browser-public-key"></span> <span class="browser-key-verdict"></span></p>
-          <p class="row">
-            <button type="button" class="btn btn--primary browser-sign" hidden>Sign</button>
-            <button type="button" class="btn btn--primary browser-continue" hidden>Continue with this key</button>
-            <button type="button" class="btn btn--ghost browser-submit-root" hidden>Submit my key</button>
-            <button type="button" class="btn btn--ghost btn--sm browser-forget">Forget this key</button>
-          </p>
-        </div>
-      </div>
-      {% endif %}
-
-      {# Sign as the lab with the server's lab key, certified by the lab root (prototype). #}
-      {% if server_sign %}
-      <form method="post" action="{{ base }}/sign/lab" class="server-sign">
-        <input type="hidden" name="digest" value="{{ view.digest }}">
-        <button class="btn btn--primary"{% if view.issue or view.hold %} disabled{% endif %}>Sign</button>
-        {% if settings.lab_signer_authorized_by %}<span class="server-sign-by"><span class="text-muted">Authorized by:</span> {{ settings.lab_signer_authorized_by }}</span>{% endif %}
-      </form>
-      {% endif %}
-
-      {# 2. The root key the box trusts for this party, and a way to submit a new one. #}
-      <p class="explain keyline"><span class="text-muted">Root key</span> <span class="mono">{{ view.public_keys[party] or "none" }}</span>{% if k and k.busy %} <span class="text-muted">· a new key is on its way to the box</span> <span class="spinner spinner--sm"></span>{% elif k and k.tone == 'bad' %} <span class="selected-label bad">{{ k.label }}</span>{% endif %}</p>
-      {# Replacing the root cuts off every key it certified, other members' included, so it
-         sits folded away behind a red button. #}
-      {% if user.party == party and (party not in issuer_parties or party == 'lab') %}
-      <details class="fold fold--plain root-replace">
-        <summary>Replace root key</summary>
-        <form id="key-form-{{ party }}" method="post" action="{{ base }}/sign/key" class="sign-root" data-confirm="Submitting a new root key makes the box trust it instead of the current one. Every signing key the old root certified, other {{ party }} members' included, stops counting{% if party in issuer_parties or (party == 'lab' and lab_sign) %}, and this server stops signing for the {{ party }}{% endif %}. Continue?" data-busy="Submitting your root key.">
-          <input type="hidden" name="party" value="{{ party }}">
-          <input id="key-{{ party }}" name="public_key" class="json" placeholder="New root public key" aria-label="New root public key" required>
-          <button class="btn btn--danger">Submit root key</button>
-        </form>
-      </details>
-      {% endif %}
+  <section class="sec"><div class="sec-name"><h2>This version</h2><p>SHA-256 of the plan. A signature is for this version only.</p></div><div class="sec-body">
+    <div class="copy-line">
+      <p class="digits" title="{{ view.digest }}">{{ view.digest | digits }}</p>
+      <div class="copy-acts"><button type="button" class="btn btn--quiet" data-copy="{{ view.digest }}">Copy the digest</button><a class="btn btn--quiet" title="The plan files, to check the digest yourself" href="{{ base }}/plan/bundle.zip" download>Download plan.zip</a></div>
     </div>
-  </div>
-  {% endfor %}
+  </div></section>
 
-  <div class="notice">
-    {% if view.signed_by_both %}
-    <p>Signed by both. The agreement can run.</p>
-    <a class="btn btn--primary" href="/runs?agreement={{ aid | urlencode }}">Run</a>
-    {% else %}
-    <p>{% for party in parties %}{% set s = view.signatures[party] %}{% if s.status == 'ok' %}Signed by the {{ party }}{% elif s.status == 'missing' %}Waiting for the {{ party }}{% else %}The {{ party }} signed an older version{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}.</p>
-    <a class="btn btn--ghost" href="/agreements">Back to agreements</a>
-    {% endif %}
-  </div>
+  {% with leaves = view.leaves, unfolded = true %}{% include "_released.html" %}{% endwith %}
+
+  <section class="sec" id="sign-signatures"><div class="sec-name"><h2>Signatures</h2>{% if can_run %}<p>Signed by both. The agreement can run.</p>{% endif %}</div><div class="sec-body">
+    <div class="seats sign-seats{% if just_signed and view.signed_by_both %} is-joined{% endif %}" role="group" aria-label="{% for party in parties %}{% set s = view.signatures[party] %}{% if s.status == 'ok' %}Signed by the {{ party }}{% if s.auto %} (by the server){% endif %}{% elif s.status == 'missing' %}Waiting for the {{ party }}{% else %}The {{ party }} signed an older version{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}.">
+    {% for party in parties %}
+      {% set s = view.signatures[party] %}
+      {% set k = keys.parties[party] if keys else None %}
+      {% set mine = user.party == party %}
+      {# The server signs as the lab for those who are not lab members, and for lab members
+         when it holds no lab root to certify their own keys (prototype). #}
+      {% set server_sign = party == 'lab' and lab_sign and s.status != 'ok' and (user.party != 'lab' or 'lab' not in issuer_parties) %}
+      {% set by_link = mine and s.status != 'ok' and not blocked and party in issuer_parties %}
+      {% set by_browser = mine and s.status != 'ok' and not blocked and party not in issuer_parties %}
+      <div class="seat" id="sign-{{ party }}">
+        {% if by_browser %}
+        {# The browser's Sign posts its signature and certificate through this form (sign.js). #}
+        <form id="upload-form-{{ party }}" method="post" action="{{ base }}/sign/upload" hidden>
+          <input type="hidden" name="party" value="{{ party }}">
+          <input type="hidden" name="next" value="{{ base }}/sign">
+          <input type="hidden" id="sig-{{ party }}" name="signature">
+          <input type="hidden" id="cert-{{ party }}" name="certificate">
+        </form>
+        {# Everything sign.js shows for this browser's key, the line of the seat included: the button stands on it. #}
+        <div class="browser-key" data-party="{{ party }}" data-digest="{{ view.digest }}" data-trusted="{{ view.public_keys[party] or '' }}" data-live-keep>
+          <div class="seat-line seat-line--blank browser-line">
+            <span class="qq" data-state="none" hidden>Set up signing first</span>
+            <button type="button" class="btn btn--primary browser-sign" hidden>Sign as the {{ party }}</button>
+            <button type="button" class="btn btn--primary browser-continue" hidden>Continue with this key</button>
+          </div>
+          <h3 class="seat-name">{{ party_icon(party) }}{{ party | capitalize }}</h3>
+          <p class="q{{ " browser-plain" if s.status == "missing" and not why }}">{{ "Not signed" if s.status == "missing" else "Signed an older version, sign again" }}</p>
+          <div data-state="unsupported" hidden>
+            <p>This browser cannot make signing keys. Use a newer Safari, Firefox or Chrome.</p>
+          </div>
+          <div data-state="none" hidden>
+            {% if not why %}<p class="q">Signing is not set up in this browser yet</p>{% endif %}
+            <form class="browser-make">
+              <div class="field"><label for="make-password-{{ party }}">Password for your key file</label><input id="make-password-{{ party }}" name="password" type="password" autocomplete="new-password" required></div>
+              <div class="field"><label for="make-again-{{ party }}">Again</label><input id="make-again-{{ party }}" name="again" type="password" autocomplete="new-password" required></div>
+              <button class="btn btn--primary">Set up signing</button>
+            </form>
+          </div>
+          <div data-state="ready" hidden>
+            <p class="browser-key-verdict"></p>
+            <p class="seat-key">Signing key in this browser<span class="mono browser-public-key"></span></p>
+            <div class="btn-row browser-acts">
+              <button type="button" class="btn btn--primary browser-submit-root" hidden>Submit my key</button>
+              <button type="button" class="btn btn--quiet browser-forget">Forget this key</button>
+            </div>
+          </div>
+          <p class="field-hint browser-key-note" role="status"></p>
+        </div>
+        {% else %}
+        <div class="seat-line{% if s.status == "ok" %}{% if just_signed == party %} is-new{% endif %}{% elif by_link %} seat-line--yours{% elif s.status == "missing" %} seat-line--blank{% else %} seat-line--old{% endif %}">
+          {% if s.status == "ok" %}<span>{{ "Signed by the server" if s.auto else "Signed" }}</span>
+          {% elif by_link %}<a class="btn btn--primary quick-sign" href="{{ base }}/sign" data-party="{{ party }}" data-digest="{{ view.digest }}" data-trusted="{{ view.public_keys[party] or '' }}" data-upload="{{ base }}/sign/upload" data-next="{{ base }}/sign" data-certify="/sign/certificate">Sign as the {{ party }}</a>
+          {% elif s.status != "missing" %}<span class="mark">Older version</span>{% endif %}
+        </div>
+        <h3 class="seat-name">{{ party_icon(party) }}{{ party | capitalize }}</h3>
+        <p class="q">{% if s.auto %}Signed for the lab{% if s.pressed_by %} by {{ s.pressed_by }}{% endif %}{% if settings.lab_signer_authorized_by %}, authorized by {{ settings.lab_signer_authorized_by }}{% endif %}{% elif s.status == 'ok' %}Signed by the {{ party }}{% elif s.status == 'missing' %}{{ "Not signed" if mine or server_sign else "Waiting for the " ~ party }}{% else %}Signed an older version, sign again{% endif %}</p>
+        {% if mine and s.status == 'ok' %}
+        <form method="post" action="{{ base }}/sign/remove" class="seat-act" data-confirm="This removes your signature for this version. You will need to sign it again." data-confirm-title="Remove your signature?" data-confirm-label="Remove my signature">
+          <input type="hidden" name="party" value="{{ party }}">
+          <button class="btn btn--quiet">Remove my signature</button>
+        </form>
+        {% endif %}
+        {% endif %}
+
+        {# Sign as the lab with the server's lab key, certified by the lab root (prototype). Never the
+           same button as a party's own: it says whose signature it makes, and with which key. #}
+        {% if server_sign %}
+        <form method="post" action="{{ base }}/sign/lab" class="server-sign seat-more" data-loading="Signing for the lab">
+          <input type="hidden" name="digest" value="{{ view.digest }}">
+          <button class="btn btn--ghost"{% if blocked %} disabled{% endif %}>Sign for the lab</button>
+          <p>With the server's lab key{% if settings.lab_signer_authorized_by %}. Authorized by: {{ settings.lab_signer_authorized_by }}{% endif %}</p>
+        </form>
+        {% endif %}
+
+        {# What stands in the way, or must be checked first, beside the act it concerns. #}
+        {% if mine and (blocked or view.caution) %}
+        <div class="seat-more">
+          {% if view.issue %}<p><span class="mark mark--bad">The box would reject this plan</span><span class="sr">: </span><span class="sign-reason"><code>{{ view.issue }}</code>, {{ view.issue_where }}. <a class="link" href="{{ base }}/plan">Fix it</a> before signing.</span></p>
+          {% elif view.hold %}<p><span class="mark mark--bad">Not ready to sign</span><span class="sr">: </span><span class="sign-reason">{{ view.hold }}. <a class="link" href="{{ base }}/plan">Edit the plan</a> first.</span></p>{% endif %}
+          {% if view.caution %}<p><span class="mark">Check before signing</span><span class="sr">: </span><span class="sign-reason">{{ view.caution }}.</span></p>{% endif %}
+        </div>
+        {% endif %}
+
+        {# The root key the box trusts for this party, and a way to submit a new one. #}
+        <p class="seat-key">Root key{% if k and k.busy %}, a new key is on its way to the box{% if k.running %} <span class="spinner" aria-hidden="true"></span>{% endif %}{% elif k and k.tone == 'bad' %}{% set said = k.label.split(" · ") %}<span class="sr">: </span><span class="seat-key-state"><span class="mark mark--bad">{{ said[0][:1] | upper }}{{ said[0][1:] }}{% if said | length > 1 %},{% endif %}</span>{% if said | length > 1 %} {{ said[1:] | join(", ") }}{% endif %}</span>{% endif %}<span class="mono">{{ view.public_keys[party] or "none" }}</span></p>
+        {# Replacing the root cuts off every key it certified, other members' included, so it
+           sits folded away behind a red button. #}
+        {% if mine and (party not in issuer_parties or party == 'lab') %}
+        <details class="fold root-replace">
+          <summary>Replace root key</summary>
+          <form id="key-form-{{ party }}" method="post" action="{{ base }}/sign/key" data-confirm="Submitting a new root key makes the box trust it instead of the current one. Every signing key the old root certified, other {{ party }} members' included, stops counting{% if party in issuer_parties or (party == 'lab' and lab_sign) %}, and this server stops signing for the {{ party }}{% endif %}." data-confirm-title="Replace the {{ party }}'s root key?" data-confirm-label="Submit root key" data-confirm-tone="danger" data-busy="Submitting your root key.">
+            <input type="hidden" name="party" value="{{ party }}">
+            <div class="field"><label for="key-{{ party }}">New root public key</label><input id="key-{{ party }}" name="public_key" class="input mono" autocomplete="off" spellcheck="false" required><p class="field-hint">The 44-character line ending in =, or the ssh-ed25519 line</p></div>
+            <button class="btn btn--danger">Submit root key</button>
+          </form>
+        </details>
+        {% endif %}
+      </div>
+    {% endfor %}
+    </div>
+  </div></section>
 </div>
 {% endif %}
 {% endblock %}

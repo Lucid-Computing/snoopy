@@ -1,0 +1,35 @@
+/* Snoopy, the product: how these pages move: New run, a run, the lists of runs.
+   Needs tokens.css and juice.css. The pieces and their use: the top of juice.js. What happens once
+   (a stage that ends, the values that come out) is in juice-runs.js. */
+@media screen and (prefers-reduced-motion: no-preference) {
+
+/* ---------------------------------------------------------------- New run */
+/* a month goes down under the hand, and cobalt goes along its days from the first to the last */
+.newrun-month { transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), transform var(--t-seat) var(--seat); }
+/* the chosen one has its look at once: its frame comes from the card before it (juice-runs.js) */
+.newrun-month:has(input:checked) { transition: transform var(--t-seat) var(--seat); }
+.newrun-month > .juice-ground { box-shadow: inset 0 0 0 1px var(--blue); }
+.newrun-month:active { transform: translateY(1px); transition-duration: var(--t-press); }
+.newrun-month:has(input:checked) .chart-bar:nth-child(n + 4) { transition-delay: 25ms; }
+.newrun-month:has(input:checked) .chart-bar:nth-child(n + 7) { transition-delay: 50ms; }
+.newrun-month:has(input:checked) .chart-bar:nth-child(n + 10) { transition-delay: 75ms; }
+.newrun-month:has(input:checked) .chart-bar:nth-child(n + 13) { transition-delay: 100ms; }
+.newrun-month:has(input:checked) .chart-bar:nth-child(n + 16) { transition-delay: 125ms; }
+.newrun-month:has(input:checked) .chart-bar:nth-child(n + 19) { transition-delay: 150ms; }
+.newrun-month:has(input:checked) .chart-bar:nth-child(n + 22) { transition-delay: 175ms; }
+.newrun-month:has(input:checked) .chart-bar:nth-child(n + 25) { transition-delay: 200ms; }
+/* its centre fills while the ring closes on it, and not before: at night it is a white disc */
+.newrun-month:has(input:checked) .choice-mark { transition: border-width var(--t-seat) var(--snap), border-color var(--t-fast) var(--ease), background var(--t-base) var(--ease-off), transform var(--t-seat) var(--snap); }
+/* a source is a link that draws the page again: its ground goes to the one that is chosen */
+.newrun-sources .newrun-source { transition: background var(--t-fast) var(--ease); }
+.newrun-sources .newrun-source:not([aria-current]):active { background: var(--control-press); }
+
+/* ---------------------------------------------------------------- a run */
+/* the stage a run is at: a light goes along the foot of its row, for as long as it is */
+.stage-line[aria-current]:not([data-state="failed"]) { background: linear-gradient(90deg, transparent, var(--blue), transparent) no-repeat 0 100% / 34% 2px, var(--blue-wash); animation: runs-along 2.4s linear infinite; }
+@keyframes runs-along { from { background-position: -52% 100%, 0 0; } to { background-position: 152% 100%, 0 0; } }
+/* a run opened later: the bar of its time is drawn as the charts are. Not a second time (juice-runs.js
+   does it for a run that ends while it is watched) */
+html:is([data-came="new"], [data-came="in"], [data-came="out"]) .run-segs { animation: runs-drawn 520ms var(--ease) 120ms backwards; }
+@keyframes runs-drawn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+}

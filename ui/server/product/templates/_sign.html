@@ -1,0 +1,77 @@
+{# Signing: one deliberate step, the same for both organisations.
+
+       {% import "_sign.html" as signing with context %}
+       {{ signing.sign_dialog(head.sign, close) }}     the lab's dialog, <dialog id="sign">
+       {{ signing.sign_box(d, close, back=True, id="finish") }}   step 2 of the finish dialog
+       {{ signing.exact(e, id, True) }}                "Exactly what is signed", in the dialog
+
+   Short and plain: the version and its short digest, who signs, what follows. The exact
+   bytes are one disclosure away. d: views.SignDialog. e: views.Exact.
+
+   pages/sign.js reads the data attributes of [data-sign-box], fills [data-key-line], signs
+   on [data-sign] and writes a refusal in [data-said]. The key never leaves the browser, so
+   this one act needs a script: the <noscript> line says so. Styles: pages/version.css. #}
+{% import "_ui.html" as ui with context %}
+{% from "_topic.html" import topic with context %}
+
+{# "Exactly what is signed". in_dialog: the way to check it opens in place, because help
+   does not open a panel over a dialog. #}
+{% macro exact(e, id="exact", in_dialog=False) %}
+{% call ui.disclosure(id, "Exactly what is signed", plain=True) %}
+<div class="ver-exact">
+<p class="ver-exact-line">{{ e.line }}</p>
+<div class="ver-exact-digest">
+<span class="t-meta">Plan digest</span>
+{{ ui.digest(e.digest, id=id ~ "-digest") }}
+</div>
+<figure class="ver-exact-bits">{{ draw_bits(e.digest) }}<figcaption class="t-meta">{{ e.bits_label }}</figcaption></figure>
+<div class="ver-exact-acts">{{ ui.action(e.copy, small=True) }}{{ ui.action(e.download, small=True) }}{% if not in_dialog %}{{ ui.help(e.help) }}{% endif %}</div>
+{% if in_dialog %}
+<details class="plain ver-exact-check" id="{{ id }}-check" data-topic="{{ e.help.topic }}">
+<summary>{{ ui.icon("chevron-right", 16, "caret") }}<span>{{ e.help.text }}</span></summary>
+<div class="open-body">{{ topic(e.check, heading=0, disclosures=False) }}</div>
+</details>
+{% endif %}
+</div>
+{% endcall %}
+{% endmacro %}
+
+{# The signing step itself. back: it is the second step of the finish dialog. #}
+{% macro sign_box(d, close, back=False, id="sign") %}
+<div class="ver-sign" data-sign-box data-party="{{ d.party }}" data-member="{{ d.member }}" data-digest="{{ d.digest }}" data-trusted="{{ d.trusted }}" data-upload="{{ d.upload }}" data-org="{{ d.org }}"{% if d.review %} data-review="1"{% endif %}>
+{# The seal as it will be: the half you are about to sign is solid. #}
+{% set other = d.seal.signed if d.seal.signed in ("lab", "auditor") else "" %}
+<div class="ver-sign-top">
+<p class="ver-sign-under"><strong>{{ d.under }}</strong>{% if d.seal.digest %}<code class="ver-sign-digest">{{ d.seal.digest|short }}</code>{% endif %}</p>
+<span class="ver-sign-seal">{{ ui.seal_mark("both" if other and other != d.party else d.party, 36) }}</span>
+</div>
+<div class="ver-sign-who">
+<p><strong>{{ d.who }}</strong></p>
+<p class="t-meta" data-key-line></p>
+</div>
+<div class="ver-sign-if">
+<h3 class="sr-only">If you sign</h3>
+<ul class="ver-sign-lines">
+{% for line in d.lines %}{% if line %}<li>{{ line }}</li>{% endif %}{% endfor %}
+</ul>
+</div>
+{% if d.open_line %}<p class="notice ver-sign-open">{{ ui.icon("comment") }}<span>{{ d.open_line }}</span></p>{% endif %}
+{{ exact(d.exact, id ~ "-exact", True) }}
+{% if d.test_keys %}{{ ui.sim_note(d.test_keys) }}{% endif %}
+<noscript><p class="said">Signing needs JavaScript in this browser. Nothing was signed.</p></noscript>
+<p class="said" data-said role="alert" tabindex="-1"></p>
+<div class="dialog-actions">
+{% if back %}<button class="btn btn-ghost" type="button" data-sign-back>Back</button>
+{% else %}<a class="btn btn-ghost" href="{{ close }}" data-close>Cancel</a>
+{% endif %}
+<button class="btn btn-primary" type="button" data-sign>{{ d.button }}</button>
+</div>
+</div>
+{% endmacro %}
+
+{# The lab's dialog: "Sign version 2" in the header opens it. #}
+{% macro sign_dialog(d, close) %}
+{% call ui.dialog("sign", d.title, open=d.open, close=close) %}
+{{ sign_box(d, close) }}
+{% endcall %}
+{% endmacro %}

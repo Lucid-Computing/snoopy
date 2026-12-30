@@ -1,0 +1,31 @@
+{# Activity: what happened in Snoopy, newest first. page: views.ActivityPage.
+   One block a day, with the day in its band. The kinds and the plan picker are filters of
+   this page: they change the address's query, nothing else. A row leads to what the event is
+   about. "Show earlier" is a link to ?before=; pages/simple.js adds the older events in place
+   and the link stays a link without it. Nothing here is live: a list being read does not move. #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% from "_activity.html" import activity_days with context %}
+{% block head %}<link rel="stylesheet" href="{{ asset("pages/simple.css") }}">{% endblock %}
+{% block scripts %}<script src="{{ asset("pages/simple.js") }}" defer></script>{% endblock %}
+
+{% block content %}
+{{ ui.page_head("Activity") }}
+{{ ui.message(message) }}
+<div class="filter-row plain-filters">
+{{ ui.filters(page.kinds, "Kind of event") }}
+{% if page.plans %}<span class="plain-filter-plan"><span class="filter-label">Plan</span>{{ ui.picker(page.plans, "Plan") }}</span>{% endif %}
+</div>
+{% if page.days %}
+<section class="stack" aria-label="Events">
+<div class="stack" id="activity-days">
+{{ activity_days(page.days, plan=(page.plans|length > 0)) }}
+</div>
+{% if page.earlier and page.earlier.href %}
+<p class="plain-earlier" id="activity-earlier"><a class="btn" href="{{ page.earlier.href }}" data-earlier data-busy="Loading">{{ ui.icon("chevron-down", 16) }}{{ page.earlier.text }}</a></p>
+{% endif %}
+</section>
+{% elif page.empty %}
+{{ ui.empty(page.empty, mark="activity") }}
+{% endif %}
+{% endblock %}

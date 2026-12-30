@@ -9,7 +9,6 @@ import { type LogRecord, selectRecords, sourceRecords } from "./mockLogs";
 import { compilePattern, patternIssue } from "./pattern";
 import { splitRef } from "./ports";
 import {
-  type CombineLogs,
   FIELD_OPS,
   type FilterLogs,
   type FilterRules,
@@ -166,23 +165,6 @@ export function ruleText(rule: Rule): string {
     case "length":
       return `length ${op} ${rule.value}`;
   }
-}
-
-/** The block's one line: what it keeps, in a few words. */
-export function filterLine(node: FilterLogs): string {
-  const c = node.config;
-  if (c.mode === "llm") {
-    const q = c.llm.question.trim();
-    return q ? `per ${c.llm.judge}: ${q}` : "no question yet";
-  }
-  if (!c.rules.length) return "no rules yet";
-  const verb = c.exclude ? "drop" : "keep";
-  const more = c.rules.length > 1 ? ` +${c.rules.length - 1} (${c.match})` : "";
-  return `${verb}: ${ruleText(c.rules[0])}${more}`;
-}
-
-export function combineLine(node: CombineLogs): string {
-  return node.config.op === "and" ? "records in both A and B" : "records in A or B";
 }
 
 // ---- the sample count ------------------------------------------------------------------

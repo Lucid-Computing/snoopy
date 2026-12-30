@@ -1,10 +1,12 @@
-/* Requires Playwright and Chrome; see ui/README.md for the fixture and command. */
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/* Requires Playwright and Chrome; see ui/README.md for the fixture and command. The chat is in
+   no page of the site today: the fixture server puts it on its own plan page, and a post stands
+   in for the button that used to open it. */
+const {launch} = require('./launch.cjs');
 const assert = require('node:assert/strict');
 const base = 'http://127.0.0.1:8103';
 
 (async () => {
-  const browser = await chromium.launch({executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args:['--no-sandbox']});
+  const browser = await launch();
   try {
     for (const width of [1280, 390]) {
       const context = await browser.newContext({viewport:{width, height:900}});
@@ -16,16 +18,20 @@ const base = 'http://127.0.0.1:8103';
       await page.locator('#username').fill('author');
       await page.locator('#password').fill('browser-test-password');
       await page.getByRole('button', {name:'Log in', exact:true}).click();
-      await page.goto(base + '/agreements/new');
-      await page.locator('#plan_id').fill(id);
-      await page.locator('#problem').fill('Detect credential theft');
-      await page.getByRole('button', {name:'Create with AI', exact:true}).click();
-      await page.locator('#confirm').getByRole('button', {name:'Continue', exact:true}).click();
+      const made = await context.request.post(base + '/agreements/new', {
+        form: {plan_id: id, problem: 'Detect credential theft', chat: '1'}, maxRedirects: 0});
+      assert.equal(made.status(), 303);
+      await page.goto(base + made.headers().location);
       await page.waitForURL(`**/a/${id}/plan?**`);
       const input = page.locator('#chat-input');
       const users = page.locator('.chat-message[data-state]');
       const starters = page.locator('.chat-starters');
       const endpoint = `**/a/${id}/plan/chat`;
+      // The saved plan, read from the server: what a proposal must not touch until it is applied.
+      const savedThreshold = async () => {
+        const doc = await (await context.request.get(`${base}/a/${id}/plan.json`)).json();
+        return doc.plan.nodes.find(n => n.id === 'classifier').config.threshold;
+      };
       const send = async text => {
         await input.fill(text);
         await input.press(width === 1280 ? 'Control+Enter' : 'Meta+Enter');
@@ -55,31 +61,33 @@ const base = 'http://127.0.0.1:8103';
       await page.locator('#chat-proposal').waitFor({state:'visible'});
       await page.waitForFunction(() => !document.getElementById('chat-input').disabled);
       assert.equal(await input.evaluate(el => document.activeElement === el), true);
-      assert.equal(await page.locator('#chat-file-count').innerText(), '2 changed files');
+      assert.equal(await page.locator('#chat-file-count').innerText(), '1 changed file');
       assert((await page.locator('#chat-file-list').innerText()).includes('plan.json'));
-      assert((await page.locator('#chat-file-list').innerText()).includes('prompts/classifier_v1.txt'));
       assert((await page.locator('#chat-validation').innerText()).includes('Behavioral evaluation has not run'));
       assert.equal(await page.locator('.chat-file[open]').count(), 1);
-      await page.locator('.chat-file summary').nth(1).click();
-      assert.equal(await page.locator('.chat-file[open]').count(), 2);
+      await page.locator('.chat-file summary').click();
+      assert.equal(await page.locator('.chat-file[open]').count(), 0);
+      await page.locator('.chat-file summary').click();
+      assert.equal(await page.locator('.chat-file[open]').count(), 1);
       assert(await page.locator('.diff-added').count() > 0);
       assert(await page.locator('.diff-removed').count() > 0);
       assert.equal(await page.locator('#chat-files script').count(), 0); // Untrusted diff is text.
 
-      // Revision works without applying or discarding, and carries both changed files.
+      // Revision works without applying or discarding, and carries the changed file.
       await page.locator('#chat-revise').click();
       await input.press('Control+Enter');
       await page.waitForFunction(() => !document.getElementById('chat-input').disabled);
       assert((await page.locator('#chat-files').innerText()).includes('0.95'));
-      assert.equal(await page.locator('#chat-file-count').innerText(), '2 changed files');
-      assert((await page.locator('#plan-details').innerText()).includes('0.7'));
+      assert.equal(await page.locator('#chat-file-count').innerText(), '1 changed file');
+      assert.equal(await savedThreshold(), 0.7);
       assert.equal(await users.count(), 2);
 
       // New chat and navigation require confirmation while there is unsaved context.
-      let resetPrompt = false;
-      page.once('dialog', async dialog => { resetPrompt = true; await dialog.dismiss(); });
+      const confirm = page.locator('#confirm[open]');
       await page.locator('#chat-reset').click();
-      assert(resetPrompt);
+      await confirm.waitFor();
+      assert.match(await confirm.innerText(), /Start a new chat\?/);
+      await confirm.getByRole('button', {name:'Cancel', exact:true}).click();
       assert.equal(await users.count(), 2);
       const navigationPrompt = page.waitForEvent('dialog');
       const navigation = page.goto(base + '/agreements').catch(() => null);
@@ -89,19 +97,23 @@ const base = 'http://127.0.0.1:8103';
       await navigation;
       assert(page.url().includes(`/a/${id}/plan`));
 
+      // One black button at a time: Apply while there is a proposal to apply, Send otherwise.
+      assert.match(await page.locator('#chat-apply').getAttribute('class'), /btn--primary/);
+      assert.doesNotMatch(await page.locator('#chat-send').getAttribute('class'), /btn--primary/);
+
       // Invalid generated files remain visible and can be repaired in the next turn.
       await send('Make an invalid proposal');
       assert(await page.locator('#chat-apply').isDisabled());
-      assert((await page.locator('#chat-files').textContent()).includes('import os'));
+      assert((await page.locator('#chat-files').textContent()).includes('"result": "logs.records"'));
       await page.locator('#chat-revise').click();
       assert((await input.inputValue()).includes('Repair'));
       await input.press('Control+Enter');
       await page.waitForFunction(() => !document.getElementById('chat-input').disabled);
       assert(await page.locator('#chat-apply').isEnabled());
-      assert(!(await page.locator('#chat-files').textContent()).includes('import os'));
-      assert.equal(await page.locator('#chat-file-count').innerText(), '2 changed files');
+      assert(!(await page.locator('#chat-files').textContent()).includes('"result": "logs.records"'));
+      assert.equal(await page.locator('#chat-file-count').innerText(), '1 changed file');
 
-      await page.screenshot({path:`/tmp/aiab-plan-chat-round1-${width}.png`, fullPage:true});
+      await page.screenshot({path:`${process.env.CHAT_TEST_DIR || '/tmp'}/aiab-plan-chat-round1-${width}.png`, fullPage:true});
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await page.locator('#chat-discard').click();
       await send('State check');
@@ -139,19 +151,21 @@ const base = 'http://127.0.0.1:8103';
       assert.equal(await users.count(), beforeExpiry + 1);
       assert(await page.locator('#chat-session').isHidden());
 
-      // Applying keeps the conversation and refreshes the authoritative plan details.
+      // Applying keeps the conversation and saves the plan on the server.
       const beforeApply = await users.count();
       await page.locator('#chat-apply').click();
       await page.waitForFunction(() => !document.getElementById('chat-input').disabled);
       assert.equal(await users.count(), beforeApply);
       assert((await page.locator('#chat-messages').innerText()).includes('Proposal applied to the draft'));
-      assert((await page.locator('#plan-details').innerText()).includes('0.85'));
+      assert.equal(await savedThreshold(), 0.85);
       assert(await page.locator('#chat-proposal').isHidden());
       await send('State check');
       assert((await page.locator('.chat-message').last().innerText()).includes('Proposal applied'));
       assert((await page.locator('.chat-message').last().innerText()).includes('"has_candidate": false'));
-      page.once('dialog', dialog => dialog.accept());
       await page.locator('#chat-reset').click();
+      await confirm.getByRole('button', {name:'Start a new chat', exact:true}).click();
+      await confirm.waitFor({state:'hidden'});
+      await page.waitForFunction(() => !document.querySelector('.chat-message'));
       assert.equal(await users.count(), 0);
       assert.equal(await input.inputValue(), '');
       assert(await starters.isVisible());
