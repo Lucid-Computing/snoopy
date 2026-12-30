@@ -501,7 +501,9 @@ async def send_feedback(
         return back(target)
     entry = await asyncio.to_thread(feedback.record, settings, who, target, text, name)
     feedback.notify(settings, entry, "form", public_origin(request))
-    return back(target, msg="Thanks, sent to the team")
+    if feedback.email_ready(settings):
+        return back(target, msg="Thanks, sent to the team")
+    return back(target, msg="Thanks, your feedback was saved")  # on this server's disk only
 
 
 @app.get("/feedback")
@@ -771,6 +773,23 @@ def _plan_sessions(plan: Any) -> set[str]:
         return set()
 
 
+def _sort_sessions(sessions: list, by: str, order: str) -> list:
+    """The Logs table in the order its headers ask for, over the whole filtered list. Size
+    is what the Size column shows: a part's bytes on the plant's hub, else the record count;
+    a size not known goes last either way. Started is the first record's time. Ties keep
+    the default order (newest activity first), since the sort is stable."""
+    if by == "started":
+        return sorted(sessions, key=lambda s: s.records[0].time, reverse=order == "desc")
+
+    def size(s: Any) -> int | None:
+        return s.records[0].size if proxylogs.on_hub(s.records) else len(s.records)
+
+    known = [s for s in sessions if size(s) is not None]
+    return sorted(known, key=size, reverse=order == "desc") + [
+        s for s in sessions if size(s) is None
+    ]
+
+
 @app.get("/logs")
 async def logs_page(request: Request) -> Response:
     user = user_of(request)
@@ -795,6 +814,12 @@ async def logs_page(request: Request) -> Response:
     if q:
         needle = q.lower()
         matched = [s for s in matched if needle in s.title.lower()]
+    # A sort chosen by the table's headers; none, or an unknown one, keeps the default order.
+    sort = request.query_params.get("sort", "")
+    sort = sort if sort in ("size", "started") else ""
+    order = "asc" if sort and request.query_params.get("order") == "asc" else "desc"
+    if sort:
+        matched = _sort_sessions(matched, sort, order)
     pages = max(1, -(-len(matched) // LOGS_PAGE_SIZE))
     try:
         page = min(max(1, int(request.query_params.get("page", "1"))), pages)
@@ -826,6 +851,8 @@ async def logs_page(request: Request) -> Response:
         q=q,
         who=who,
         whos=whos,
+        sort=sort,
+        order=order,
         page=page,
         pages=pages,
         recent=LOGS_RECENT,
@@ -1184,6 +1211,41 @@ def _most_sent() -> int | None:
     return int(settings.max_send_mb * (1 << 20)) or None
 
 
+def _signers(target: Settings) -> list[dict]:
+    """Who signed the version a run sends, per party, as the agreement's change log tells
+    it: a name only when the party's newest signature entry is for this version (and, for
+    an uploaded signature, names its key). The log is outside the digest, so a name here is
+    a record, not proof; the signature check is what makes the agreement runnable."""
+    try:
+        view = pv.load_plan_view(target)
+    except Exception:  # noqa: BLE001 - a plan that does not load names no signer
+        return []
+    out = []
+    for party in PARTIES:
+        sig = view.signatures[party]
+        entry = next((h for h in view.history if h.get("where") == f"signature: {party}"), {})
+        detail = str(entry.get("detail", ""))
+        name, authorized = None, None
+        if sig["status"] == "ok" and detail.startswith(f"signed version {view.digest[7:19]}"):
+            if sig.get("auto"):
+                found = re.search(r"Sign pressed by (.+?); authorized by (.+)$", detail)
+                if found:
+                    name = found[1]
+                    authorized = None if found[2] == "nobody named" else found[2]
+            elif (sig.get("signing_key") or "")[:12] in detail:
+                name = entry.get("user")
+        out.append(
+            {
+                "party": party,
+                "ok": sig["status"] == "ok",
+                "auto": bool(sig.get("auto")),
+                "name": name,
+                "authorized": authorized,
+            }
+        )
+    return out
+
+
 @app.get("/runs")
 async def runs_index(request: Request) -> Response:
     user = user_of(request)
@@ -1242,6 +1304,15 @@ async def runs_index(request: Request) -> Response:
         # Sessions whose records a run fetches from a plant's hub: counted only then.
         "on_hub": sum(1 for i in fits if proxylogs.on_hub(i["session"].records)),
     }
+    for i in fits:
+        i["on_hub"] = proxylogs.on_hub(i["session"].records)
+    # The agreement's own sessions that this run does not send, each with why. Sessions it
+    # does not name are not listed: they were never part of it.
+    left_out = [i for i in outside if i["session"].id in named] + [
+        {**i, "notes": ["no records to send"]} for i in empty if i["session"].id in named
+    ]
+    seen = {i["session"].id for i in fits + outside + empty}
+    most = _most_sent()
     return render(
         request,
         "runs.html",
@@ -1257,6 +1328,12 @@ async def runs_index(request: Request) -> Response:
         empty=empty,
         all_count=len(all_sessions),
         totals=totals,
+        left_out=left_out,
+        not_found=len(named - seen),
+        signers=_signers(target) if target else [],
+        agreement=next((c for c in choices if c["id"] == chosen), None),
+        limit_mb=settings.max_send_mb or None,
+        too_large=proxylogs.too_large(most) if most and totals["kb"] * 1024 > most else None,
         none_named=folder is not None and not named,
         scope=runs.plan_scope(folder) if folder else None,
         past=_past_runs(qp, chosen, source.id),
@@ -1461,6 +1538,9 @@ async def plan_document(request: Request, aid: str) -> Response:
         {
             "plan": view.plan,
             "digest": view.digest,
+            # Seconds since the plan last changed, for "last saved ... ago". An age, not a
+            # time, so a browser clock that is off does not matter.
+            "saved_ago": max(0.0, time.time() - (target.plan_dir / pv.PLAN_FILE).stat().st_mtime),
             "plan_id": view.plan_id,
             "frozen": view.frozen,
             "editable": aid != "plan"
@@ -1469,8 +1549,14 @@ async def plan_document(request: Request, aid: str) -> Response:
             and holder["user"] == actor.get("username"),
             "issues": list(view.issues),
             "issue": view.issue,
+            # Why this site does not sign it yet, and what to check first: the plan page
+            # shows both while the builder edits it (plan.js).
+            "hold": view.hold,
+            "caution": view.caution,
             # The log sources this server offers, for the Input filter's choice.
             "sources": [{"id": s.id, "label": s.label} for s in settings.log_sources],
+            # The models the box runs, the pinned one first: the builder offers no other.
+            "models": pv.model_ids(pv.load_trust(settings)),
         }
     )
 
@@ -1525,7 +1611,15 @@ async def plan_save(request: Request, aid: str) -> Response:
                 status_code=422,
             )
         saved(actor)
-        return JSONResponse({"digest": digest, "message": "Saved. This is a new version."})
+        # The saved file is this plan in canonical JSON, so these describe the new version.
+        return JSONResponse(
+            {
+                "digest": digest,
+                "message": "Saved. This is a new version.",
+                "hold": pv.sign_hold(payload["plan"]),
+                "caution": pv.sign_caution(payload["plan"]),
+            }
+        )
 
 
 @app.post("/archive/{name}/delete")
@@ -1610,7 +1704,7 @@ async def start_editing(request: Request, aid: str) -> Response:
     where = str(form.get("next", ""))
     if not where.startswith(f"/a/{aid}/plan"):
         where = f"/a/{aid}/plan"
-    return back(f"{where}?edit=1", msg="Editing. Every save makes a new version." + note)
+    return back(f"{where}?edit=1", msg="Editing. Changes are saved as you make them." + note)
 
 
 @app.post("/a/{aid}/plan/finish")

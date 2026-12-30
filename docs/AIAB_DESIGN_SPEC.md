@@ -19,8 +19,12 @@
 > Tokenizer preflight checks all assembled queries before inference, asynchronously
 > after admission; overflow is a signed failure. Idempotency is per authenticated
 > role and boot.
-> No persistence is not proof of memory erasure. The current build repository is
-> private, so public-source compliance remains outstanding.
+> No persistence is not proof of memory erasure. The repository is public under
+> Apache-2.0; a public, reproducible build of the runtime image is still outstanding
+> (REQUIREMENTS_COMPLIANCE.md, B1).
+
+> This is the original design (October 2026), kept for background. It names its authors and
+> carries their open `TODO` markers. Current behaviour: [BAKED_PLAN_OPERATIONS.md](BAKED_PLAN_OPERATIONS.md).
 
 > Status: DRAFT v0.5 · Audience: internal team
 > Owners: Jonathan Ng (static part) · Teddy Chang (dynamic part, UI) · Reviewer: Caleb Parikh
@@ -49,7 +53,7 @@ Merits of the split:
 Repository layout:
 
 ```
-aiab-introspection/
+snoopy/
 ├── static/        the box: aiab/ auditor/ deploy/ tests/ demo/; Python project root (pyproject.toml, uv.lock, Makefile)
 ├── plan/          the plan (3.2)
 ├── ui/            the agreement UI (4)

@@ -3,6 +3,7 @@ name = "aiab-ui"
 version = "0.1.0"
 description = "Agreement UI for AIAB: edit, dry-run, sign and track the plan"
 requires-python = ">=3.12"
+license = "Apache-2.0"
 dependencies = [
     # The plan tooling the box and CI use: digest, checks, signatures, dry run.
     "aiab-introspection",
@@ -15,7 +16,7 @@ dependencies = [
     # OpenID Connect login: the ID token is a signed JWT.
     "pyjwt[crypto]>=2.9,<3",
     # The Slack export bundle: AES-256-GCM (server.slackexport); also PyJWT's crypto extra.
-    "cryptography>=43,<47",
+    "cryptography>=48,<52",
     "zstandard>=0.25.0",
 ]
 

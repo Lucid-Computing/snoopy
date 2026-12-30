@@ -9,7 +9,7 @@ only part of AIAB that reads what was said. It gives the agreement UI two things
   box's current key. Only the box can open them.
 
 So the agreement UI (on Render) picks the input from metadata and forwards ciphertext. The
-readable logs stay on the proxy's machine (MAC-377).
+readable logs stay on the proxy's machine.
 
 ```
 logging proxy ──proxy-data (read-only)──► this server ──metadata──────► agreement UI ──► the box
@@ -156,12 +156,11 @@ The dev UI is given `DEV_API_KEY` and the production UI `PROD_API_KEY`. Two boxe
 share a key. All callers see the same sessions; only the box an export is sealed to differs. The image runs as
 uid 10001, which must be able to read the proxy's files.
 
-The container can run with a read-only root if it has a tmpfs at `/tmp`. Checking the box's
-attestation writes sigstore's trust root and the Tinfoil SDK's cache there (the image points
-`XDG_CACHE_HOME` and `XDG_DATA_HOME` at it). Without it, `/v1/export` answers `502`.
+The container can run with a read-only root: it writes nothing, and the Tinfoil SDK checks
+the box's attestation in memory.
 
 ```bash
-docker run -d -p 8080:8080 --read-only --tmpfs /tmp \
+docker run -d -p 8080:8080 --read-only \
   -v proxy-data:/proxy-data:ro \
   -e API_KEY=… \
   -e BOX_HOST=aiab-dev.lucid-computing.containers.tinfoil.dev \
