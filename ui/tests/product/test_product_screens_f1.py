@@ -652,9 +652,10 @@ def test_data_says_what_it_is_in_one_line_then_shows_it():
     covered = november.one(cls="data-runs").all("a", cls="data-run")
     assert [a.attrs["href"] for a in covered] == [f"{common.PLAN}/runs/{n}" for n in (2, 1)]
     assert [a.one("strong").text for a in covered] == ["Run 2", "Run 1"]
-    # Each is simulated and says so, then says its state.
-    said = [[pill.text for pill in a.all(cls="pill")] for a in covered]
-    assert said == [["Simulated", "Done"], ["Simulated", "Failed"]]
+    # Both are simulated: the list says so once, above them, and each says its state.
+    above = november.one("header", cls="data-covered-head")
+    assert [pill.text for pill in above.all(cls="pill-sim")] == ["Simulated"]
+    assert [[pill.text for pill in a.all(cls="pill")] for a in covered] == [["Done"], ["Failed"]]
     assert all(common.SHORT in a.text and a.all(cls="ver") for a in covered)
     # The way to start a run on a month: New run, with the source and the month chosen.
     (new_run,) = december.one(cls="data-new").all("a", cls="btn")
@@ -672,7 +673,8 @@ def test_data_says_what_it_is_in_one_line_then_shows_it():
 
 
 def test_a_simulated_run_says_so_among_the_runs_over_a_month():
-    """No list says above these rows that all are simulated, so each row says it for itself."""
+    """Among real runs, nothing above the list can say that all are simulated: each simulated
+    row says it for itself."""
     template, shell, page = SAMPLES["data-a"]
     source = page.sources[0]
     month = replace(source.periods[0], runs=(common.run_row(3), common.REAL_ROW))
@@ -681,6 +683,7 @@ def test_a_simulated_run_says_so_among_the_runs_over_a_month():
     simulated, real = drawn.all("a", cls="data-run")
     assert "Simulated" not in real.text
     assert [pill.text for pill in simulated.all(cls="pill-sim")] == ["Simulated"]
+    assert not drawn.one("header", cls="data-covered-head").all(cls="pill-sim")
 
 
 def test_activity_filters_this_page_and_its_rows_lead_to_their_object():

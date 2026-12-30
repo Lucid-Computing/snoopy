@@ -55,11 +55,14 @@
 {% if p.days %}<figure class="chart data-chart">{{ p.days.svg }}<figcaption class="t-meta">{{ p.days.caption }}</figcaption></figure>{% endif %}
 <p class="data-share"><span>Records, beside the largest month</span>{{ ui.bar(p.share, label=p.share ~ " of 100") }}<b aria-hidden="true">{{ p.share }}%</b></p>
 <div class="data-covered">
-<header class="data-covered-head"><h4>Runs over this month</h4>{% if p.new_runs %}<span class="data-new">{% for a in p.new_runs %}{{ ui.action(a, small=True) }}{% endfor %}</span>{% endif %}</header>
+{# Simulated runs say so: once above the list when all of them are, else each for itself. #}
+{% set simulated = p.runs|selectattr("simulated")|list|length %}
+{% set all_simulated = simulated and simulated == p.runs|length %}
+<header class="data-covered-head"><h4>Runs over this month</h4>{% if all_simulated %}{{ ui.simulated() }}{% endif %}{% if p.new_runs %}<span class="data-new">{% for a in p.new_runs %}{{ ui.action(a, small=True) }}{% endfor %}</span>{% endif %}</header>
 {% if p.runs %}
 <ul class="data-runs">
 {% for row in p.runs %}
-<li>{% if row.obj.href %}<a class="data-run" href="{{ row.obj.href }}">{% else %}<span class="data-run">{% endif %}<span class="data-run-name"><strong>{{ row.obj.text }}</strong><span class="data-run-plan">{{ row.plan }}</span>{% if row.simulated %}{{ ui.simulated() }}{% endif %}</span>{{ version_tag(row.tag, row.version.text) }}{{ _state(row) }}<time datetime="{{ row.at }}">{{ row.at|moment }}</time>{% if row.obj.href %}{{ ui.icon("arrow-right") }}</a>{% else %}</span>{% endif %}</li>
+<li>{% if row.obj.href %}<a class="data-run" href="{{ row.obj.href }}">{% else %}<span class="data-run">{% endif %}<span class="data-run-name"><strong>{{ row.obj.text }}</strong><span class="data-run-plan">{{ row.plan }}</span>{% if row.simulated and not all_simulated %}{{ ui.simulated() }}{% endif %}</span>{{ version_tag(row.tag, row.version.text) }}{{ _state(row) }}<time datetime="{{ row.at }}">{{ row.at|moment }}</time>{% if row.obj.href %}{{ ui.icon("arrow-right") }}</a>{% else %}</span>{% endif %}</li>
 {% endfor %}
 </ul>
 {% else %}
