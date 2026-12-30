@@ -1,7 +1,7 @@
 {
   "schema": "aiab-baked-manifest/v1",
   "aiab_id": "aiab-baked-audit",
-  "image_digest": "sha256:117402241b584aea6dbd2b2736a9f90abe5be60c7f005bb78f2487ba67b135d9",
+  "image_digest": "sha256:1fef66edaf576bdb8005435c3cdcd7a766adcb762c10fe1c0f0b33ba21398ad8",
   "restrictions": {
     "version": "0.2.0",
     "plan_format": "aiab-plan-ir/v0",
@@ -27,6 +27,27 @@
         "release_digest": "sha256:28993b6de54ae31936dfb8dddda06d3f71e84f33840c3cfadf8f33abfeb5aedd",
         "repo": "tinfoilsh/confidential-gpt-oss-safeguard-120b",
         "temperature": 0
+      },
+      {
+        "id": "kimi-k3-1-pro",
+        "context_tokens": 1048576,
+        "host": "inference.tinfoil.sh",
+        "temperature": 0,
+        "binding": "attested-router-names-model/v1"
+      },
+      {
+        "id": "glm-5-3",
+        "context_tokens": 1048576,
+        "host": "inference.tinfoil.sh",
+        "temperature": 0,
+        "binding": "attested-router-names-model/v1"
+      },
+      {
+        "id": "deepseek-v4-1-flash",
+        "context_tokens": 1048576,
+        "host": "inference.tinfoil.sh",
+        "temperature": 0,
+        "binding": "attested-router-names-model/v1"
       }
     ],
     "limits": {
