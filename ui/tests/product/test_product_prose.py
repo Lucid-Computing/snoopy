@@ -107,13 +107,33 @@ def test_markup_given_as_text_is_escaped_too():
     assert html(Markup("`<b>`")) == "<p><code>&lt;b&gt;</code></p>"
 
 
-def test_a_review_full_of_comments_is_formatted_once_and_quickly():
-    """The largest review: each page of it formats all of its comments."""
+def test_a_review_full_of_comments_is_formatted_once():
+    """The largest review: each page of it shows all of its comments, and formats each once.
+    The first time takes about 1.5 s of processor time on a laptop and about 10 s on a small
+    shared machine; before, every page took that long. Seconds depend on the machine, so the
+    test compares the two passes with each other."""
     bodies = [(f"{n} " + "`a` <" * MAX_BODY)[:MAX_BODY] for n in range(MAX_COMMENTS)]
     started = time.process_time()
     first = [html(body) for body in bodies]
     assert first[0].startswith("<p>0 <code>a</code> &lt;<code>a</code>")
     again = time.process_time()
-    assert again - started < 3  # 0.5 s here; 3.4 s before, at each page
     assert all(html(body) is made for body, made in zip(bodies, first, strict=True))
-    assert time.process_time() - again < 0.2
+    assert time.process_time() - again < (again - started) / 20
+
+
+def test_a_comment_twice_as_long_takes_about_twice_as_long():
+    """A stranger chooses the text: formatting must not grow faster than the text does. Each
+    body is new, so none is answered from memory; the best of five runs is compared."""
+
+    def best(length: int, mark: str) -> float:
+        took = []
+        for run in range(5):
+            bodies = [(f"{mark}{run}{n} " + "`a` <" * length)[:length] for n in range(20)]
+            started = time.process_time()
+            for body in bodies:
+                html(body)
+            took.append(time.process_time() - started)
+        return min(took)
+
+    short, long = best(MAX_BODY // 4, "s"), best(MAX_BODY, "l")
+    assert long < short * 8  # four times the text: four times the work, with room for noise
